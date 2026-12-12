@@ -7,7 +7,7 @@ import ScrollZoomImage from './ScrollZoomImage';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { SafeImage, useGlobalProductsWithStatus, useGlobalImages, resolveProductImage, normalizeCategory } from '../imageRegistry';
-import { formatCurrency } from '../utils';
+import { formatCurrency, arabicProductDescription } from '../utils';
 import { categoryApi } from '../lib/categoryApi';
 
 interface StoreProps {
@@ -238,12 +238,12 @@ export default React.memo(function Store({
       'Fresh Baked Daily Lot': 'دفعة مخبوزة طازجة يومياً',
       'Sealed Presentation Pack': 'عبوة عرض مغلقة آمنة',
       'Standard Burlap Bag': 'كيس خيش قياسي',
-      'Hermetically Sealed Tin (+0.00 SAR)': 'علبة معدنية محكمة الإغلاق (+٠.٠٠ ر.س)',
-      'Standard Fit drape (4.5m)': 'قطعة قياسية مفصلة (٤.٥ م)',
-      'Premium Presentation Box (+0.00 SAR)': 'صندوق عرض فاخر (+٠.٠٠ ر.س)',
+      'Hermetically Sealed Tin (+0.00 SAR)': 'علبة معدنية محكمة (+0.00 ر.س)',
+      'Standard Fit drape (4.5m)': 'ثوب جاهز (4.5 متر)',
+      'Premium Presentation Box (+0.00 SAR)': 'صندوق هدايا فاخر (+0.00 ر.س)',
       'Standard Fit': 'مقاس قياسي',
-      'Tailored Fit (+0.00 SAR)': 'تفصيل مخصص (+٠.٠٠ ر.س)',
-      'Standard Luxury Pack': 'عبوة فاخرة قياسية'
+      'Tailored Fit (+0.00 SAR)': 'خياطة حسب المقاس (+0.00 ر.س)',
+      'Standard Luxury Pack': 'عبوة فاخرة'
     };
     return optionsMap[opt] || opt;
   };
@@ -298,7 +298,7 @@ export default React.memo(function Store({
       },
       thobes: {
         title: t('scroll.t_t', { defaultValue: 'Timeless Sudanese Style' }),
-        subtitle: isAr ? 'الثياب وملابس رجالية - THOBES & MEN\'S WEAR' : "THOBES & MEN'S WEAR",
+        subtitle: isAr ? 'الثياب والملابس الرجالية' : "THOBES & MEN'S WEAR",
         desc: t('scroll.t_d', { defaultValue: "Discover authentic Sudanese thobes and traditional men's attire, carefully selected for comfort, quality, and timeless elegance." })
       }
     };
@@ -391,14 +391,14 @@ export default React.memo(function Store({
           {/* Results count & Browse Categories indicator */}
           <div className="flex justify-between items-center text-[8.5px] md:text-[10px] tracking-[0.15em] text-zinc-500 uppercase border-t border-white/5 pt-1.5 sm:pt-2 md:pt-3.5 mt-1 sm:mt-2 md:mt-3.5 mb-1.5 sm:mb-[4px] md:mb-0">
             <span className="font-semibold text-gold-pure/90">{isAr ? 'تصفح الفئات' : 'Browse Categories'}</span>
-            <span className="text-zinc-500 font-medium">
-              {filteredProducts.length} {isAr ? 'نتائج تم العثور عليها' : 'RESULTS FOUND'}
+                                <span className="text-zinc-500 font-medium">
+              {isAr ? `${filteredProducts.length} نتيجة` : `${filteredProducts.length} RESULTS FOUND`}
             </span>
           </div>
 
           {/* Category Cards */}
           <div className="flex flex-nowrap md:grid md:grid-cols-6 gap-1.5 md:gap-2.5 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 category-scroll-indicator snap-x snap-mandatory touch-pan-x pt-0 md:pt-1">
-            {categories.map((cat, index) => {
+            {categories.map((cat) => {
               const candidates = [
                 (cat as any).featuredImage,
                 (cat as any).bannerImage,
@@ -433,74 +433,25 @@ export default React.memo(function Store({
                 >
                   {/* Background Image filling the card perfectly */}
                   <div className="absolute inset-0 z-0 overflow-hidden">
-                    <img 
-                      src={imgSrc || undefined} 
-                      alt={cat.name} 
-                      className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                      loading="eager"
-                      decoding="sync"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = '/images/branding/zoal%20logo.4.jpeg';
-                      }}
-                    />
+                    {imgSrc ? (
+                      <img
+                        src={imgSrc}
+                        alt={cat.name}
+                        className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                        loading="eager"
+                        decoding="sync"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-[#1a1510] via-[#0d0b08] to-black" />
+                    )}
                     <div className="absolute inset-0 bg-black/60 transition-opacity duration-300 group-hover:bg-black/50" />
                   </div>
 
-                  <span 
-                    style={(() => {
-                      switch (index) {
-                        case 0:
-                          return {
-                            marginBottom: '-68px',
-                            fontWeight: 'bold'
-                          };
-                        case 1:
-                          return {
-                            marginBottom: '-68px',
-                            fontWeight: 'bold',
-                            color: '#9f9fa9'
-                          };
-                        case 2:
-                          return {
-                            fontWeight: 'bold',
-                            marginBottom: '-68px',
-                            height: '24px'
-                          };
-                        case 3:
-                          return {
-                            marginBottom: '-66px',
-                            fontWeight: 'bold',
-                            height: '24px'
-                          };
-                        case 4:
-                          return {
-                            marginBottom: '-68px',
-                            fontWeight: 'bold',
-                            width: '140.667px',
-                            height: '28px'
-                          };
-                        case 5:
-                          return {
-                            marginBottom: '-68px',
-                            fontWeight: 'bold',
-                            height: '32px',
-                            width: '110.667px',
-                            paddingTop: '0px',
-                            paddingLeft: '0px',
-                            paddingRight: '0px',
-                            paddingBottom: '0px',
-                            marginLeft: '0px',
-                            marginTop: '0px',
-                            marginRight: '0px'
-                          };
-                        default:
-                          return undefined;
-                      }
-                    })()}
-                    className={`text-[7px] sm:text-[8px] uppercase font-display tracking-[0.2em] relative z-10 transition-colors duration-300 ${
-                      isActive ? 'text-gold-pure font-bold' : 'text-zinc-400 group-hover:text-zinc-200'
-                    } absolute bottom-1.5 sm:relative sm:bottom-auto`}
+                  <span
+                    className={`text-[7px] sm:text-[9px] text-center leading-tight uppercase font-display tracking-[0.12em] relative z-10 transition-colors duration-300 px-1 ${
+                      isActive ? 'text-gold-light font-bold' : 'text-zinc-300 group-hover:text-gold-light'
+                    }`}
                   >
                     {cat.name}
                   </span>
@@ -613,7 +564,7 @@ export default React.memo(function Store({
                     {/* Floating popular or out of stock badge */}
                     {product.inventory !== undefined && product.inventory <= 0 ? (
                       <span className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 z-10 text-[6.5px] sm:text-[9px] uppercase font-display tracking-widest text-white bg-zinc-800/90 font-medium px-1.5 py-0.5 sm:px-2.5 sm:py-1 border border-white/10 select-none">
-                        {isAr ? 'نفد المخزون' : 'Out of Stock'}
+                        {t('store.out_of_stock', { defaultValue: 'Out of Stock' })}
                       </span>
                     ) : product.popular ? (
                       <span className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 z-10 text-[6.5px] sm:text-[9px] uppercase font-display tracking-widest text-black bg-gold-pure font-bold px-1.5 py-0.5 sm:px-3 sm:py-1 bg-gradient-to-r from-gold-dark to-gold-pure select-none">
@@ -716,7 +667,9 @@ export default React.memo(function Store({
                         {i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}
                       </h3>
                       <p className="hidden sm:block text-zinc-500 text-[10px] sm:text-[10.5px] font-sans mt-1 sm:mt-1 line-clamp-2 leading-snug font-light sm:min-h-0">
-                        {i18n.language === 'ar' ? (product.short_description_ar || product.description_ar || t(`products.${product.id}.description`, { defaultValue: product.description })) : (product.shortDescription || product.subDescription || product.description)}
+                        {i18n.language === 'ar'
+                          ? arabicProductDescription(product, product.short_description_ar || product.description_ar || t(`products.${product.id}.description`, { defaultValue: product.description }))
+                          : (product.shortDescription || product.subDescription || product.description)}
                       </p>
                     </div>
 

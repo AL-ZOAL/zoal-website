@@ -594,14 +594,14 @@ export async function getStaffRoster(req: Request, res: Response) {
       .from('zoal_users')
       .select('*')
       .in('role', ['owner', 'admin', 'manager', 'staff'])
-      .order('name', { ascending: true });
+      .order('first_name', { ascending: true });
 
     if (error) {
       return res.status(500).json({ error: error.message });
     }
 
     const staffMembers = (users || []).map((u: any) => {
-      const name = u.name || u.email || 'Staff';
+      const name = u.name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email || 'Staff';
       const initials = name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
       return {
         id: u.id,

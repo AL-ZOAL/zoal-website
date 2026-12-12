@@ -306,6 +306,22 @@ export async function aiGatewayBatch(req: Request, res: Response) {
 }
 
 export async function getAIProviderStatus(_req: Request, res: Response) {
+  if (!process.env.DATABASE_URL) {
+    // The provider registry lives in Postgres. Without DATABASE_URL we report the
+    // environment key instead of failing the request (and the whole server).
+    return res.json({
+      ok: true,
+      providers: [{
+        name: 'gemini',
+        enabled: Boolean(process.env.GEMINI_API_KEY),
+        configuredByEnvironment: Boolean(process.env.GEMINI_API_KEY),
+        credentialStatus: process.env.GEMINI_API_KEY ? 'environment' : 'unconfigured',
+        lastVerifiedAt: null,
+        rotatedAt: null
+      }],
+      concurrency: { maxPerUser: MAX_CONCURRENT_PER_USER }
+    });
+  }
   const client = getPgClient();
   await client.connect();
   try {

@@ -127,8 +127,11 @@
     const button = document.createElement('button');
     button.id = 'zoal-global-seo-launcher';
     button.type = 'button';
-    button.textContent = 'CMS Global SEO';
-    style(button, { position: 'fixed', right: '24px', bottom: '24px', zIndex: '2147483000', padding: '11px 16px', border: '1px solid rgba(212,175,55,.45)', borderRadius: '999px', background: 'rgba(0,0,0,.92)', color: '#f5d76e', font: '600 13px Inter, sans-serif', boxShadow: '0 12px 35px rgba(0,0,0,.35)', cursor: 'pointer' });
+    // Compact launcher: the full-width pill covered dashboard cards on smaller screens.
+    button.textContent = 'SEO';
+    button.title = 'CMS Global SEO';
+    button.setAttribute('aria-label', 'CMS Global SEO');
+    style(button, { position: 'fixed', right: '20px', bottom: '20px', zIndex: '2147483000', width: '44px', height: '44px', padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(212,175,55,.45)', borderRadius: '999px', background: 'rgba(0,0,0,.85)', color: '#f5d76e', font: '700 10px Inter, sans-serif', letterSpacing: '.08em', boxShadow: '0 12px 35px rgba(0,0,0,.35)', cursor: 'pointer', opacity: '.9' });
     button.onclick = openEditor;
     document.body.appendChild(button);
   }

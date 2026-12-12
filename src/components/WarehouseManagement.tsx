@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Plus, Search, Building2, MapPin, Phone, Mail, UserCheck, BarChart3, 
   Trash2, Edit, RefreshCw, Sliders, Package, CheckCircle2, AlertTriangle, 
@@ -489,7 +490,7 @@ export const WarehouseManagement: React.FC<WarehouseManagementProps> = ({
                       <h4 className="text-white font-semibold text-xs uppercase tracking-wide font-display mt-0.5">{wh.warehouse_name}</h4>
                     </div>
                     <span className={`text-[8.5px] px-2 py-0.5 rounded-full font-mono uppercase tracking-wider ${statusBadgeStyle}`}>
-                      {status}
+                      {humanizeStatus(status)}
                     </span>
                   </div>
 

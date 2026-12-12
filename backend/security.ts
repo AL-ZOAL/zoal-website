@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { createHash } from 'crypto';
 
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
  const isProd = process.env.NODE_ENV === 'production';
@@ -29,15 +30,28 @@ export function rateLimiterMiddleware(maxRequests: number = 100, windowMs: numbe
  return (req: Request, res: Response, next: NextFunction) => {
  const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
  const ip = Array.isArray(rawIp) ? rawIp[0] : (typeof rawIp === 'string' ? rawIp.split(',')[0].trim() : 'unknown');
+ // Signed-in traffic gets its own bucket with a much larger budget. One admin
+ // panel load fires many API calls, so an IP-only bucket locks real users out.
+ const authHeader = req.headers.authorization;
+ const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
+ const token = typeof headerValue === 'string' && headerValue.startsWith('Bearer ') ? headerValue.slice(7).trim() : '';
+ const key = token ? `user:${createHash('sha256').update(token).digest('hex').slice(0, 24)}` : `ip:${ip}`;
+ const limit = token ? Math.max(maxRequests * 20, 3000) : maxRequests;
  const now = Date.now();
- let limitInfo = ipCache.get(ip);
+ let limitInfo = ipCache.get(key);
  if (!limitInfo || now > limitInfo.resetTime) limitInfo = { count: 0, resetTime: now + windowMs };
  limitInfo.count++;
- ipCache.set(ip, limitInfo);
- res.setHeader('X-RateLimit-Limit', maxRequests);
- res.setHeader('X-RateLimit-Remaining', Math.max(0, maxRequests - limitInfo.count));
+ ipCache.set(key, limitInfo);
+ if (ipCache.size > 20000) {
+   for (const [cacheKey, info] of ipCache) if (now > info.resetTime) ipCache.delete(cacheKey);
+ }
+ res.setHeader('X-RateLimit-Limit', limit);
+ res.setHeader('X-RateLimit-Remaining', Math.max(0, limit - limitInfo.count));
  res.setHeader('X-RateLimit-Reset', Math.ceil(limitInfo.resetTime / 1000));
- if (limitInfo.count > maxRequests) return res.status(429).json({ error: 'Too Many Requests', message: 'Too many requests originating from this source. Protection rate limit exceeded. Please retry in 15 minutes.' });
+ if (limitInfo.count > limit) {
+   res.setHeader('Retry-After', Math.max(1, Math.ceil((limitInfo.resetTime - now) / 1000)));
+   return res.status(429).json({ error: 'Too Many Requests', message: 'Too many requests originating from this source. Protection rate limit exceeded. Please retry in 15 minutes.' });
+ }
  next();
  };
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock3, PackageCheck, Search, Truck } from 'lucide-react';
 import { Order } from '../types';
+import { useTranslation } from 'react-i18next';
 
 interface TrackOrderProps {
   orders: Order[];
@@ -54,6 +55,8 @@ const statusIcon = (status: Order['status']) => {
 };
 
 export default function TrackOrder({ orders: _orders, setCurrentPage, isEmbedded = false }: TrackOrderProps) {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language === 'ar';
   const [authoritativeOrders, setAuthoritativeOrders] = useState<Order[]>([]);
   const [orderId, setOrderId] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -69,7 +72,7 @@ export default function TrackOrder({ orders: _orders, setCurrentPage, isEmbedded
         if (!cancelled) {
           setAuthoritativeOrders([]);
           setLoading(false);
-          setError('Authentication is required to view order tracking.');
+          setError(isAr ? 'سجّل الدخول لعرض تتبع طلباتك.' : 'Authentication is required to view order tracking.');
         }
         return;
       }
@@ -135,12 +138,12 @@ export default function TrackOrder({ orders: _orders, setCurrentPage, isEmbedded
     <section className={`space-y-5 ${isEmbedded ? '' : 'max-w-4xl mx-auto'}`} aria-label="Customer order tracking">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[9px] uppercase tracking-[0.3em] text-zinc-500">Customer Area</p>
-          <h2 className="text-xl font-semibold text-white mt-1">Track Orders</h2>
-          <p className="text-xs text-zinc-500 mt-1">Tracking data is loaded from your authenticated orders.</p>
+          <p className="text-[9px] uppercase tracking-[0.3em] text-zinc-500">{isAr ? 'حسابك' : 'Customer Area'}</p>
+          <h2 className="text-xl font-semibold text-white mt-1">{isAr ? 'تتبع الطلب' : 'Track Orders'}</h2>
+          <p className="text-xs text-zinc-500 mt-1">{isAr ? 'نعرض تحديثات الطلبات المسجلة في حسابك.' : 'Tracking data is loaded from your authenticated orders.'}</p>
         </div>
         <button type="button" onClick={() => setCurrentPage('dashboard')} className="inline-flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/10 text-zinc-300 rounded-sm text-xs">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back
+          <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" /> {isAr ? 'رجوع' : 'Back'}
         </button>
       </div>
 
@@ -148,23 +151,23 @@ export default function TrackOrder({ orders: _orders, setCurrentPage, isEmbedded
         <input
           value={orderId}
           onChange={(event) => setOrderId(event.target.value)}
-          placeholder="Enter your order ID"
-          aria-label="Order ID"
+          placeholder={isAr ? 'أدخل رقم الطلب' : 'Enter your order ID'}
+          aria-label={isAr ? 'رقم الطلب' : 'Order ID'}
           className="flex-1 bg-black/30 border border-white/10 rounded-sm px-3 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]/50"
         />
         <button type="submit" disabled={loading || searching} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#D4AF37] text-black rounded-sm text-xs font-semibold disabled:opacity-50">
-          <Search className="w-3.5 h-3.5" /> {searching ? 'Searching…' : 'Track Order'}
+          <Search className="w-3.5 h-3.5" /> {searching ? (isAr ? 'جارٍ البحث…' : 'Searching…') : (isAr ? 'تتبع الطلب' : 'Track Order')}
         </button>
       </form>
 
-      {loading && <div className="bg-zinc-950 border border-white/5 rounded-sm p-8 text-center text-sm text-zinc-500">Loading your orders…</div>}
+      {loading && <div className="bg-zinc-950 border border-white/5 rounded-sm p-8 text-center text-sm text-zinc-500">{isAr ? 'جارٍ تحميل طلباتك…' : 'Loading your orders…'}</div>}
       {!loading && error && <div className="bg-zinc-950 border border-red-500/20 rounded-sm p-4 text-sm text-red-300">{error}</div>}
 
       {!loading && !selectedOrder && !error && (
         <div className="bg-zinc-950 border border-white/5 rounded-sm p-5 space-y-2">
-          <p className="text-[10px] uppercase tracking-wider text-zinc-500">Your orders</p>
+          <p className="text-[10px] uppercase tracking-wider text-zinc-500">{isAr ? 'طلباتك' : 'Your orders'}</p>
           {orders.length === 0 ? (
-            <p className="text-sm text-zinc-500 py-4">No orders are available for this account.</p>
+            <p className="text-sm text-zinc-500 py-4">{isAr ? 'لا توجد طلبات في هذا الحساب.' : 'No orders are available for this account.'}</p>
           ) : orders.map((order) => (
             <button key={order.id} type="button" onClick={() => { setOrderId(order.id); setSelectedOrder(order); }} className="w-full text-left flex items-center justify-between gap-3 py-3 border-t border-white/5 hover:bg-white/[0.02]">
               <span className="text-xs text-white font-medium">{order.id}</span>

@@ -5,7 +5,7 @@ import { Product, Review, BusinessCategory, Order } from '../types';
 import ScrollZoomImage from './ScrollZoomImage';
 import { useTranslation } from 'react-i18next';
 import { SafeImage, getFallbackImage, useGlobalProducts, resolveProductImage } from '../imageRegistry';
-import { formatCurrency } from '../utils';
+import { formatCurrency, arabicProductDescription } from '../utils';
 
 interface ProductDetailProps {
   product: Product;
@@ -42,12 +42,12 @@ export default function ProductDetail({
       'Fresh Baked Daily Lot': 'دفعة مخبوزة طازجة يومياً',
       'Sealed Presentation Pack': 'عبوة عرض مغلقة آمنة',
       'Standard Burlap Bag': 'كيس خيش قياسي',
-      'Hermetically Sealed Tin (+0.00 SAR)': 'علبة معدنية محكمة الإغلاق (+٠.٠٠ ر.س)',
-      'Standard Fit drape (4.5m)': 'قطعة قياسية مفصلة (٤.٥ م)',
-      'Premium Presentation Box (+0.00 SAR)': 'صندوق عرض فاخر (+٠.٠٠ ر.س)',
+      'Hermetically Sealed Tin (+0.00 SAR)': 'علبة معدنية محكمة (+0.00 ر.س)',
+      'Standard Fit drape (4.5m)': 'ثوب جاهز (4.5 متر)',
+      'Premium Presentation Box (+0.00 SAR)': 'صندوق هدايا فاخر (+0.00 ر.س)',
       'Standard Fit': 'مقاس قياسي',
-      'Tailored Fit (+0.00 SAR)': 'تفصيل مخصص (+٠.٠٠ ر.س)',
-      'Standard Luxury Pack': 'عبوة فاخرة قياسية'
+      'Tailored Fit (+0.00 SAR)': 'خياطة حسب المقاس (+0.00 ر.س)',
+      'Standard Luxury Pack': 'عبوة فاخرة'
     };
     return optionsMap[opt] || opt;
   };
@@ -64,20 +64,20 @@ export default function ProductDetail({
       'Baked Daily': 'يخبز يومياً',
       'Preservative Free': 'خالٍ من المواد الحافظة',
       'Authentic Sourcing': 'مصادر موثوقة وأصيلة',
-      'Premium Quality': 'جودة استثنائية ممتازة',
-      'Natural Ingredients': 'مكونات طبيعية نقية',
-      'Heritage Selection': 'مختارات تراثية مميزة',
-      'Premium boutique selection': 'تشكيلة بوتيك فاخرة',
-      'Luxury Fabrics': 'أقمشة فاخرة راقية',
-      'Exquisite Details': 'تفاصيل متقنة رائعة',
-      'Elegant Drape': 'تصميم منسدل أنيق',
-      'Premium Stitching': 'خياطة فاخرة ممتازة',
-      'Premium Materials': 'خامات ممتازة فاخرة',
-      'Tailored Fit': 'تفصيل مخصص دقيق',
-      'Traditional Styling': 'طراز سوداني تقليدي أصيل',
-      'Breathable Fabric': 'نسيج مريح قابل للتنفس',
-      'Authentic Design': 'تصميم أصيل فاخر',
-      'Luxury Finish': 'لمسات نهائية راقية',
+      'Premium Quality': 'جودة عالية',
+      'Natural Ingredients': 'مكونات طبيعية',
+      'Heritage Selection': 'مختارات تراثية',
+      'Premium boutique selection': 'تشكيلة بوتيك مختارة',
+      'Luxury Fabrics': 'أقمشة فاخرة',
+      'Exquisite Details': 'تفاصيل متقنة',
+      'Elegant Drape': 'انسدال أنيق',
+      'Premium Stitching': 'خياطة متقنة',
+      'Premium Materials': 'خامات فاخرة',
+      'Tailored Fit': 'قصة مفصّلة',
+      'Traditional Styling': 'طراز تقليدي',
+      'Breathable Fabric': 'نسيج قابل للتنفس',
+      'Authentic Design': 'تصميم أصيل',
+      'Luxury Finish': 'لمسة نهائية راقية',
       'Handcrafted Details': 'تفاصيل يدوية دقيقة'
     };
     return featuresMap[feature] || feature;
@@ -173,7 +173,7 @@ export default function ProductDetail({
 
   const resolvedStory = useMemo(() => {
     if (i18n.language === 'ar') {
-      return product.description_ar || product.story || product.description;
+      return arabicProductDescription(product, product.description_ar || product.story || product.description);
     }
     return product.story || product.description;
   }, [product, i18n.language]);
@@ -611,7 +611,9 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
             </div>
 
             {/* Short Narrative intro */}
-            <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed font-sans font-light line-clamp-3">{i18n.language === 'ar' ? (product.short_description_ar || product.shortDescription || product.subDescription || t(`products.${product.id}.description`, { defaultValue: product.description })) : (product.shortDescription || product.subDescription || product.description)}</p>
+            <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed font-sans font-light line-clamp-3">{i18n.language === 'ar'
+              ? arabicProductDescription(product, product.short_description_ar || product.shortDescription || product.subDescription || t(`products.${product.id}.description`, { defaultValue: product.description }))
+              : (product.shortDescription || product.subDescription || product.description)}</p>
 
             {/* Product Feature Badges */}
             <div className="grid grid-cols-2 gap-1.5 sm:gap-2 mt-2 sm:mt-4">

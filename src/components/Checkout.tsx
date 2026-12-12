@@ -7,9 +7,10 @@ import {
 } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import { ZOAL_BRANCH } from '../constants';
 import { CartItem, Order, Product } from '../types';
 import { useTranslation } from 'react-i18next';
-import { formatCurrency } from '../utils';
+import { formatCurrency, localizedOptionLabel } from '../utils';
 import { SafeImage } from '../imageRegistry';
 import { getShippingConfig } from '../data/shippingData';
 import { supabaseClient } from '../lib/supabaseClient';
@@ -531,17 +532,17 @@ export default function Checkout({
             const cityLower = cityVal.toLowerCase();
             if (cityLower.includes('dammam') || cityVal.includes('دمام') || cityLower.includes('khobar') || cityVal.includes('خبر') || cityLower.includes('hofuf') || cityVal.includes('هفوف')) {
               etaVal = (cityLower.includes('hofuf') || cityVal.includes('هفوف'))
-  ? (i18n.language === 'ar' ? 'اليوم • ١-٢ ساعة' : 'Today • 1–2 Hours')
-  : (i18n.language === 'ar' ? 'اليوم • ٢-٣ ساعات' : 'Today • 2–3 Hours');
+  ? (i18n.language === 'ar' ? 'اليوم • خلال 1–2 ساعة' : 'Today • 1–2 Hours')
+  : (i18n.language === 'ar' ? 'اليوم • خلال 2–3 ساعات' : 'Today • 2–3 Hours');
               originalCity = cityLower.includes('hofuf') ? 'Hofuf' : (cityLower.includes('khobar') ? 'Khobar' : 'Branch B');
             } else if (cityLower.includes('riyadh') || cityVal.includes('رياض')) {
-              etaVal = i18n.language === 'ar' ? 'غداً • خلال ٢٤ ساعة' : 'Next Day • 24 Hours';
+              etaVal = i18n.language === 'ar' ? 'غداً • خلال 24 ساعة' : 'Next Day • 24 Hours';
               originalCity = 'Branch A';
             } else if (cityLower.includes('jeddah') || cityVal.includes('جدة')) {
-              etaVal = i18n.language === 'ar' ? 'خلال ٢-٣ أيام' : '2–3 Days';
+              etaVal = i18n.language === 'ar' ? 'خلال 2–3 أيام' : '2–3 Days';
               originalCity = 'Jeddah';
             } else {
-              etaVal = i18n.language === 'ar' ? 'خلال ٣-٤ أيام' : '3–4 Days';
+              etaVal = i18n.language === 'ar' ? 'خلال 3–4 أيام' : '3–4 Days';
               originalCity = 'Branch B';
             }
           } else {
@@ -653,6 +654,15 @@ export default function Checkout({
       .setLngLat([lng, lat])
       .addTo(map);
 
+    // Fixed ZOAL branch pin. The route always starts here.
+    const branchElement = document.createElement('div');
+    branchElement.className = 'zoal-branch-marker';
+    branchElement.setAttribute('aria-label', ZOAL_BRANCH.name);
+    branchElement.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none"><div style="width:28px;height:28px;border-radius:9999px;background:#111;border:2px solid #D4AF37;box-shadow:0 0 14px rgba(212,175,55,.65);display:flex;align-items:center;justify-content:center;font-size:14px">🏪</div><div style="padding:2px 6px;border-radius:9999px;background:rgba(0,0,0,.9);border:1px solid rgba(212,175,55,.5);color:#fff;font:700 9px/1.2 Inter,Arial,sans-serif;white-space:nowrap">ZOAL</div></div>';
+    const branchMarker = new mapboxgl.Marker({ element: branchElement, anchor: 'bottom' })
+      .setLngLat([ZOAL_BRANCH.lng, ZOAL_BRANCH.lat])
+      .addTo(map);
+
     const updateSelectedLocation = (newLat: number, newLng: number) => {
       setIsGeocoding(true);
       setNominatimAddress(null);
@@ -687,6 +697,7 @@ export default function Checkout({
 
     return () => {
       if (mapInstanceRef.current === map) {
+        branchMarker.remove();
         marker.remove();
         map.remove();
         mapInstanceRef.current = null;
@@ -702,6 +713,76 @@ export default function Checkout({
       mapInstanceRef.current.panTo([lng, lat]);
     }
   }, [lat, lng]);
+
+  // Draw and measure the delivery route from the fixed ZOAL branch to the pin.
+  useEffect(() => {
+    if (!hasSelectedDeliveryLocation) {
+      setDeliveryRouteInfo(null);
+      return;
+    }
+
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    const token = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
+    if (!token.startsWith('pk.')) return;
+
+    let cancelled = false;
+
+    const drawRoute = async () => {
+      try {
+        const url = new URL(`https://api.mapbox.com/directions/v5/mapbox/driving/${ZOAL_BRANCH.lng},${ZOAL_BRANCH.lat};${lng},${lat}`);
+        url.searchParams.set('geometries', 'geojson');
+        url.searchParams.set('overview', 'full');
+        url.searchParams.set('access_token', token);
+        const response = await fetch(url.toString());
+        if (!response.ok) throw new Error('Directions request failed');
+        const data = await response.json();
+        const route = data?.routes?.[0];
+        if (!route?.geometry || cancelled) return;
+
+        const feature = { type: 'Feature', properties: {}, geometry: route.geometry };
+        const source = map.getSource('zoal-delivery-route') as mapboxgl.GeoJSONSource | undefined;
+        if (source) {
+          source.setData(feature as any);
+        } else {
+          map.addSource('zoal-delivery-route', { type: 'geojson', data: feature as any });
+          map.addLayer({
+            id: 'zoal-delivery-route-casing',
+            type: 'line',
+            source: 'zoal-delivery-route',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': '#111111', 'line-width': 7, 'line-opacity': 0.4 },
+          });
+          map.addLayer({
+            id: 'zoal-delivery-route-line',
+            type: 'line',
+            source: 'zoal-delivery-route',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': '#D4AF37', 'line-width': 3.5, 'line-opacity': 0.95 },
+          });
+        }
+
+        setDeliveryRouteInfo({
+          distanceKm: Number((route.distance / 1000).toFixed(1)),
+          durationMin: Math.max(1, Math.round(route.duration / 60)),
+        });
+      } catch (error) {
+        console.warn('Unable to load the delivery route:', error);
+        if (!cancelled) setDeliveryRouteInfo(null);
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      if (map.isStyleLoaded()) void drawRoute();
+      else map.once('load', () => { void drawRoute(); });
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [lat, lng, hasSelectedDeliveryLocation]);
 
   // Sync zoom level to Mapbox
   useEffect(() => {
@@ -1012,7 +1093,7 @@ export default function Checkout({
       return;
     }
     if (!name.trim() || !phone.trim() || !address.trim() || !city.trim()) {
-      alert(i18n.language === 'ar' ? 'يرجى إدخال كافة الحقول المطلوبة لبيانات العميل.' : 'Kindly fill in all required customer coordinates.');
+      alert(i18n.language === 'ar' ? 'يرجى إكمال بيانات العميل المطلوبة.' : 'Please complete the required customer details.');
       return;
     }
     if (!isPhoneValid) {
@@ -1864,7 +1945,7 @@ export default function Checkout({
                           </div>
                         </div>
 
-                        {/* RESTORED EMBEDDED INTERACTIVE LEAFLET MAP FOR FINE-TUNING */}
+                        {/* EMBEDDED MAPBOX MAP FOR FINE-TUNING */}
                         <div className="mt-3.5 sm:mt-4 pt-3 sm:pt-4 border-t border-white/5 space-y-2">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5 text-gold-pure text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
@@ -2450,7 +2531,7 @@ export default function Checkout({
                       </p>
                       {item.selectedOption && (
                         <span className="inline-block mt-0.5 text-[8.5px] font-mono tracking-wide text-zinc-600 bg-white/5 px-1 py-0.5 rounded-xs">
-                          {item.selectedOption}
+                          {localizedOptionLabel(item.selectedOption)}
                         </span>
                       )}
                     </div>

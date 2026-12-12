@@ -11,11 +11,15 @@ import {
   Layers, Video, MessageSquare, UploadCloud, Globe, LifeBuoy, HardDrive, Camera, Copy, Plug
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import {
+  ResponsiveContainer, AreaChart, Area, LineChart, Line, BarChart, Bar,
+  XAxis, YAxis, Tooltip, CartesianGrid, Legend, Cell, PieChart, Pie
+} from 'recharts';
 import { categoryApi } from '../lib/categoryApi';
 import { Product, Order, BusinessCategory, Question, DeliveryType, ProductVariant, Review } from '../types';
 import { useGlobalProducts, updateProductInventory, SafeImage, resolveProductImage, normalizeCategory } from '../imageRegistry';
 import { saveProductToSupabase, deleteProductFromSupabase, triggerProductFetch } from '../lib/productSync';
-import { formatCurrency } from '../utils';
+import { formatCurrency, humanizeStatus } from '../utils';
 import { BRANDING } from '../constants';
 
 const lazyWithRetry = (importFn: () => Promise<any>) => {
@@ -108,7 +112,7 @@ export default function AdminDashboard({
   onOpenNotifications
 }: AdminDashboardProps) {
   // 1. Route Guard & RBAC Protection
-  const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'owner' || currentUser.role === 'manager');
+  const isAdmin = currentUser && ['admin', 'owner', 'manager', 'staff'].includes(String(currentUser.role || '').toLowerCase());
 
   // State management for navigation
   const [activeTab, setActiveTab] = useState<string>(initialTab || 'dashboard');
@@ -1037,6 +1041,39 @@ export default function AdminDashboard({
     { id: 'reports_view', name: 'Reports View', description: 'Query revenue details, generate record sheets, and audit inventory.' },
     { id: 'settings_edit', name: 'Settings Edit', description: 'Update global security credentials, taxation structures, and SMTP relays.' }
   ]);
+
+  // Default permissions used when a role is not defined in the local role list.
+  const ROLE_FALLBACK_PERMISSIONS: Record<string, string[]> = {
+    owner: ['catalog_edit', 'order_modify', 'user_manage', 'reports_view', 'settings_edit'],
+    admin: ['catalog_edit', 'order_modify', 'user_manage', 'reports_view', 'settings_edit'],
+    manager: ['catalog_edit', 'order_modify', 'user_manage', 'reports_view'],
+    staff: ['catalog_edit', 'order_modify', 'reports_view'],
+    editor: ['catalog_edit', 'reports_view'],
+    customer: []
+  };
+
+  // Which permission opens which admin section. An empty list means every role.
+  const SECTION_ACCESS: Record<string, string[]> = {
+    dashboard: [], profile: [],
+    products: ['catalog_edit'], categories: ['catalog_edit'], brands: ['catalog_edit'],
+    inventory: ['catalog_edit'], warehouses: ['catalog_edit'], media: ['catalog_edit'],
+    orders: ['order_modify', 'reports_view'],
+    customers: ['order_modify', 'user_manage'],
+    support: ['order_modify', 'settings_edit'],
+    coupons: ['order_modify', 'settings_edit'],
+    marketing: ['order_modify', 'settings_edit'],
+    cms: ['settings_edit', 'catalog_edit'],
+    blog_cms: ['settings_edit', 'catalog_edit'],
+    legal: ['settings_edit'], payments: ['settings_edit'], shipping: ['settings_edit', 'order_modify'],
+    taxes: ['settings_edit'], notifications: ['settings_edit'],
+    logs: ['reports_view'], security: ['user_manage'],
+    ai_center: ['reports_view', 'settings_edit'], ai_review_center: ['settings_edit', 'catalog_edit'],
+    rbac: ['user_manage'], third_party: ['settings_edit'], settings: ['settings_edit'],
+    executive_dashboard: ['reports_view'], bi: ['reports_view'], financial: ['reports_view'],
+    regional: ['reports_view'], strategic: ['reports_view'], kpi: ['reports_view'],
+    growth: ['reports_view'], health: ['reports_view'], forecast: ['reports_view'],
+    briefing: ['reports_view'], decision: ['reports_view']
+  };
 
   // Editing role state
   const [editingRole, setEditingRole] = useState<any | null>(null);
@@ -2864,6 +2901,75 @@ export default function AdminDashboard({
     { id: 'decision', name: 'Executive Decision Center', icon: Sliders },
   ];
 
+  // One plain sentence per section, so no tab is a blank wall of controls.
+  const sectionHelp: Record<string, string> = {
+    dashboard: 'Key numbers for the business at a glance.',
+    products: 'Add, edit and remove the items in your catalog.',
+    categories: 'Group products so customers can find them faster.',
+    brands: 'The makers and labels that supply your products.',
+    orders: 'Track every customer order from payment to delivery.',
+    inventory: 'Stock counts, adjustments and low-stock alerts.',
+    warehouses: 'Storage locations and the stock kept in each one.',
+    customers: 'Customer profiles, spending history and notes.',
+    support: 'Customer tickets, replies and service reports.',
+    cms: 'Text, banners and pages that appear on the website.',
+    blog_cms: 'Write articles, manage comments and schedule posts.',
+    media: 'Images and files used across the website and catalog.',
+    marketing: 'Campaigns and the audience lists you send them to.',
+    coupons: 'Discount codes that customers enter at checkout.',
+    legal: 'Policies and legal documents with a full version history.',
+    payments: 'Payment gateway status and payment records.',
+    shipping: 'Delivery zones, rates and order tracking numbers.',
+    taxes: 'VAT rates and the regions where they apply.',
+    notifications: 'System alerts sent to staff and customers.',
+    logs: 'A record of who changed what, and when.',
+    security: 'Admin accounts, access rules and session control.',
+    ai_center: 'AI tools, prompts and the provider connection.',
+    ai_review_center: 'Review and approve AI translations before they go live.',
+    rbac: 'Which role can use which part of the system.',
+    third_party: 'External services connected to the store.',
+    settings: 'Global store settings and store identity.',
+    profile: 'Your own account details and password.',
+    executive_dashboard: 'Revenue, cost and profit for the whole company.',
+    bi: 'Trends and comparisons across the business.',
+    financial: 'Income, expenses and profit performance.',
+    regional: 'Sales and demand split by region.',
+    strategic: 'Long-range reports built from live data.',
+    kpi: 'Targets and progress for the company scorecard.',
+    growth: 'How fast customers, orders and revenue grow.',
+    health: 'System status and service health checks.',
+    forecast: 'Expected revenue and orders for the next periods.',
+    briefing: 'A written AI summary of the current business position.',
+    decision: 'Test a business decision before you apply it.'
+  };
+  const activeSectionName = (sidebarLinks.find((link) => 'id' in link && link.id === activeTab) as { name?: string } | undefined)?.name || '';
+
+  // Resolve the live permissions of the signed-in role.
+  const currentRoleKey = String(currentUser?.role || '').toLowerCase();
+  const matchedRole = rolesList.find((role) => role.id === currentUser?.role || String(role.name || '').toLowerCase() === currentRoleKey);
+  const effectivePermissions: string[] = (currentRoleKey === 'owner' || currentRoleKey === 'admin')
+    ? availablePermissions.map((permission) => permission.id)
+    : (Array.isArray(matchedRole?.permissions) ? matchedRole.permissions : ROLE_FALLBACK_PERMISSIONS[currentRoleKey] || []);
+  const canAccessSection = (sectionId: string) => {
+    const required = SECTION_ACCESS[sectionId];
+    if (!required || required.length === 0) return true;
+    return required.some((permission) => effectivePermissions.includes(permission));
+  };
+  const roleLabel = currentRoleKey === 'owner' ? 'Owner' : currentRoleKey === 'admin' ? 'Administrator' : currentRoleKey === 'manager' ? 'Manager' : currentRoleKey === 'staff' ? 'Staff' : currentRoleKey === 'editor' ? 'Editor' : 'Team member';
+
+  // Hide sidebar entries the current role cannot open, and drop empty categories.
+  const visibleSidebarLinks = (() => {
+    const list: typeof sidebarLinks = [];
+    let pendingCategory: { category: string } | null = null;
+    for (const link of sidebarLinks) {
+      if ('category' in link) { pendingCategory = link; continue; }
+      if (!canAccessSection(link.id)) continue;
+      if (pendingCategory) { list.push(pendingCategory); pendingCategory = null; }
+      list.push(link);
+    }
+    return list;
+  })();
+
   return (
     <div className="bg-black text-white min-h-screen flex" id="enterprise-admin-panel">
       
@@ -2894,7 +3000,7 @@ export default function AdminDashboard({
 
         {/* Scrollable Nav Link Stack */}
         <nav className="flex-grow py-6 overflow-y-auto space-y-1.5 px-3 scrollbar-none">
-          {sidebarLinks.map((link, index) => {
+          {visibleSidebarLinks.map((link, index) => {
             if ('category' in link) {
               if (sidebarCollapsed) {
                 return <div key={`sep-${index}`} className="border-t border-white/10 my-3" />;
@@ -2914,10 +3020,10 @@ export default function AdminDashboard({
               <button
                 key={link.id}
                 onClick={() => setActiveTab(link.id)}
-                className={`w-full py-2 px-3 rounded-xs flex items-center gap-3 transition-all cursor-pointer ${
-                  isActive 
-                    ? 'bg-gold-pure text-black font-semibold' 
-                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                className={`w-full py-2 px-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border-l-2 ${
+                  isActive
+                    ? 'bg-gold-pure/10 text-gold-pure font-semibold border-gold-pure'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5 border-transparent'
                 }`}
                 title={link.name}
               >
@@ -2989,7 +3095,7 @@ export default function AdminDashboard({
               </div>
 
               <nav className="flex-grow py-4 overflow-y-auto space-y-1 px-3">
-                {sidebarLinks.map((link, index) => {
+                {visibleSidebarLinks.map((link, index) => {
                   if ('category' in link) {
                     return (
                       <div key={`cat-${index}`} className="pt-4 pb-1 px-3">
@@ -3009,10 +3115,10 @@ export default function AdminDashboard({
                         setActiveTab(link.id);
                         setMobileSidebarOpen(false);
                       }}
-                      className={`w-full py-2 px-3 rounded-xs flex items-center gap-3 transition-all cursor-pointer ${
-                        isActive 
-                          ? 'bg-gold-pure text-black font-semibold' 
-                          : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                      className={`w-full py-2 px-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border-l-2 ${
+                        isActive
+                          ? 'bg-gold-pure/10 text-gold-pure font-semibold border-gold-pure'
+                          : 'text-zinc-400 hover:text-white hover:bg-white/5 border-transparent'
                       }`}
                     >
                       <IconComponent className="w-4 h-4 shrink-0" />
@@ -3168,9 +3274,41 @@ export default function AdminDashboard({
         {/* Tab-driven Content Screen Area */}
         <div 
           ref={scrollContainerRef}
-          className="flex-grow px-4 sm:px-6 py-6 space-y-8 overflow-y-auto w-full max-w-full overflow-x-hidden"
+          className="zoal-admin-content flex-grow px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6 overflow-y-auto w-full max-w-full overflow-x-hidden"
         >
           
+          {/* Plain-language help strip for every section except the overview */}
+          {activeTab !== 'dashboard' && sectionHelp[activeTab] && (
+            <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-gradient-to-r from-gold-pure/[0.07] via-white/[0.02] to-transparent px-4 py-3">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold-pure/15 text-gold-pure">
+                <Info className="h-3.5 w-3.5" />
+              </span>
+              <p className="text-[11.5px] leading-relaxed text-zinc-400">
+                <span className="font-semibold uppercase tracking-wider text-white">{activeSectionName}</span>
+                <span className="mx-1.5 text-zinc-600">—</span>
+                {sectionHelp[activeTab]}
+              </p>
+            </div>
+          )}
+
+          {!canAccessSection(activeTab) ? (
+            <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-8 sm:p-12 text-center space-y-4">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-300">
+                <Lock className="h-5 w-5" />
+              </span>
+              <h3 className="font-display text-sm uppercase tracking-widest text-white">This section needs more access</h3>
+              <p className="mx-auto max-w-md text-[11.5px] leading-relaxed text-zinc-400">
+                Your role is {roleLabel}. It cannot open {activeSectionName || 'this section'} yet. Ask the owner to add the permission in Staff Roles &amp; Permissions, then open the section again.
+              </p>
+              <button
+                onClick={() => setActiveTab('dashboard')}
+                className="cursor-pointer rounded-md bg-gold-pure px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-black transition-colors hover:bg-gold-light"
+              >
+                Back to dashboard
+              </button>
+            </div>
+          ) : (
+          <>
           {/* I. TAB: DASHBOARD OVERVIEW */}
           {/* I. TAB: DASHBOARD OVERVIEW */}
           {activeTab === 'dashboard' && (
@@ -3240,7 +3378,7 @@ export default function AdminDashboard({
                               o.status === 'Cancelled' ? 'bg-rose-900/20 text-rose-400' :
                               'bg-amber-900/20 text-amber-400 animate-pulse'
                             }`}>
-                              {o.status}
+                              {humanizeStatus(o.status)}
                             </span>
                           </div>
                         </div>
@@ -4820,7 +4958,7 @@ export default function AdminDashboard({
                               o.paymentStatus === 'Partially Refunded' ? 'bg-amber-950/20 text-amber-400 border border-amber-500/20' :
                               'bg-rose-950/20 text-rose-400 border border-rose-500/10'
                             }`}>
-                              {o.paymentStatus}
+                              {humanizeStatus(o.paymentStatus)}
                             </span>
                           </td>
                           <td className="p-4">
@@ -4831,7 +4969,7 @@ export default function AdminDashboard({
                               o.status === 'Preparing' ? 'bg-purple-950/30 text-purple-400 border border-purple-500/20' :
                               'bg-amber-950/30 text-amber-400 border border-amber-500/20 animate-pulse'
                             }`}>
-                              {o.status}
+                              {humanizeStatus(o.status)}
                             </span>
                           </td>
                           <td className="p-4 text-right">
@@ -4972,7 +5110,7 @@ export default function AdminDashboard({
                         {selectedOrder.timeline?.map((step: any, sIdx: number) => (
                           <div key={sIdx} className="relative text-[10px]">
                             <div className="absolute -left-[16.5px] top-1 w-2.5 h-2.5 rounded-full bg-gold-pure border-2 border-black" />
-                            <span className="text-white font-bold block">{step.status}</span>
+                            <span className="text-white font-bold block">{humanizeStatus(step.status)}</span>
                             <span className="text-[8.5px] text-zinc-500 font-mono block">{step.date}</span>
                             <span className="text-[8.5px] text-gold-pure/60 font-mono block">By {step.updatedBy}</span>
                           </div>
@@ -5442,7 +5580,7 @@ export default function AdminDashboard({
                                 <h4 className="text-white text-[11px] font-sans font-bold uppercase tracking-wider">{s.name}</h4>
                                 <span className="text-[8.5px] font-mono text-gold-pure uppercase block tracking-wider mt-0.5">{displayRoleName}</span>
                               </div>
-                              <span className={`px-1.5 py-0.5 rounded-sm text-[7.5px] font-mono font-bold uppercase ${s.status === 'active' ? 'bg-emerald-950/20 text-emerald-400 border border-emerald-500/10' : 'bg-zinc-900 text-zinc-500 border border-white/5'}`}>{s.status}</span>
+                              <span className={`px-1.5 py-0.5 rounded-sm text-[7.5px] font-mono font-bold uppercase ${s.status === 'active' ? 'bg-emerald-950/20 text-emerald-400 border border-emerald-500/10' : 'bg-zinc-900 text-zinc-500 border border-white/5'}`}>{humanizeStatus(s.status)}</span>
                             </div>
 
                             <div className="p-3 bg-black/40 border border-white/5 rounded-xs space-y-2.5 font-mono text-[9px] text-zinc-400">
@@ -6299,7 +6437,7 @@ export default function AdminDashboard({
                             <td className="p-3 text-right text-gold-pure font-bold">{row.col4}</td>
                             <td className="p-3 text-right">
                               <span className="bg-white/5 border border-white/10 px-1 py-0.5 rounded-sm text-[8px] uppercase font-bold text-zinc-300">
-                                {row.status}
+                                {humanizeStatus(row.status)}
                               </span>
                             </td>
                           </tr>
@@ -7617,7 +7755,7 @@ export default function AdminDashboard({
                           <h4 className="text-white text-xs font-semibold">{comp.title}</h4>
                           <p className="text-[10px] text-zinc-500 mt-0.5">{comp.desc}</p>
                         </div>
-                        <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full uppercase font-mono font-bold shrink-0">{comp.status}</span>
+                        <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full uppercase font-mono font-bold shrink-0">{humanizeStatus(comp.status)}</span>
                       </div>
                     ))}
                   </div>
@@ -7662,7 +7800,7 @@ export default function AdminDashboard({
                   <div key={i} className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3 font-sans">
                     <div className="flex justify-between items-center">
                       <span className="text-[10px] uppercase font-mono text-zinc-500">Gateway #{i + 1}</span>
-                      <span className="text-[9px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full uppercase">{gate.status}</span>
+                      <span className="text-[9px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full uppercase">{humanizeStatus(gate.status)}</span>
                     </div>
                     <div>
                       <h4 className="text-white font-bold text-sm">{gate.name}</h4>
@@ -8659,7 +8797,7 @@ export default function AdminDashboard({
                                     <td className="p-3 font-bold text-gold-pure">{v.version}</td>
                                     <td className="p-3">
                                       <span className="px-2.5 py-0.5 rounded-full text-xs uppercase font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                                        {v.status}
+                                        {humanizeStatus(v.status)}
                                       </span>
                                     </td>
                                     <td className="p-3">{v.createdBy}</td>
@@ -8868,7 +9006,7 @@ export default function AdminDashboard({
                                       item.status === 'Error' ? 'bg-red-500/15 text-red-300 border-red-500/30' :
                                       'bg-zinc-800 text-zinc-400 border-white/10'
                                     }`}>
-                                      {item.status}
+                                      {humanizeStatus(item.status)}
                                     </span>
                                   </td>
                                   <td className="p-3 text-zinc-400">{item.environment}</td>
@@ -9670,6 +9808,8 @@ export default function AdminDashboard({
 
           {activeTab === 'decision' && (
             <EnterpriseDecisionSimulation />
+          )}
+          </>
           )}
 
         </div>

@@ -1,4 +1,5 @@
 import { getSupabaseClient, getServiceSupabaseClient } from './supabase';
+import nodemailer from 'nodemailer';
 import { Request, Response } from 'express';
 import { logAuditEvent } from './audit';
 
@@ -42,7 +43,7 @@ async function requireMarketingReadAccess(req: Request, res: Response): Promise<
     return false;
   }
 
-  if (!profile || !['admin', 'manager', 'staff'].includes(profile.role)) {
+  if (!profile || !['owner', 'admin', 'manager', 'staff'].includes(profile.role)) {
     res.status(403).json({ error: 'Forbidden' });
     return false;
   }
@@ -432,11 +433,145 @@ export async function deleteCoupon(req: Request, res: Response) {
   res.json({ success: true, id });
 }
 
+const MARKETING_RECIPIENT_LIMIT = 200;
+const MARKETING_BCC_CHUNK = 40;
+
+function isEmailAddress(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export async function sendEmailCampaign(req: Request, res: Response) {
-  // The existing handler only inserted a row and labeled it "Sent"; it did not
-  // connect to the project's real SMTP transport. Never report false delivery.
-  return res.status(501).json({
-    error: 'MARKETING_EMAIL_TRANSPORT_NOT_CONFIGURED',
-    message: 'Marketing email delivery is not configured. No email was sent and no campaign was marked as sent.'
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const smtpFrom = process.env.SMTP_FROM || smtpUser;
+
+  if (!smtpHost || !smtpUser || !smtpPass || !smtpFrom) {
+    return res.status(503).json({
+      error: 'MARKETING_EMAIL_TRANSPORT_NOT_CONFIGURED',
+      message: 'Email delivery is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM.'
+    });
+  }
+
+  const subject = String(req.body?.subject || '').trim();
+  const bodyHtml = String(req.body?.body || '').trim();
+  const testRecipient = String(req.body?.testRecipient || '').trim();
+
+  if (!subject) return res.status(400).json({ error: 'EMAIL_SUBJECT_REQUIRED', message: 'Write a subject first.' });
+  if (!bodyHtml) return res.status(400).json({ error: 'EMAIL_BODY_REQUIRED', message: 'Write the email body first.' });
+
+  let recipients: string[] = [];
+  let skipped = 0;
+
+  if (testRecipient) {
+    if (!isEmailAddress(testRecipient)) {
+      return res.status(400).json({ error: 'INVALID_TEST_RECIPIENT', message: 'Test recipient is not a valid email address.' });
+    }
+    recipients = [testRecipient];
+  } else {
+    const supabase = getClient();
+    if (!supabase) {
+      return res.status(503).json({ error: 'MARKETING_DATABASE_UNAVAILABLE', message: 'Subscriber list is not available right now.' });
+    }
+
+    const { data: subscribers, error: subscribersError } = await supabase
+      .from('zoal_subscribers')
+      .select('email, status')
+      .limit(1000);
+
+    if (subscribersError) {
+      return res.status(503).json({ error: 'MARKETING_DATABASE_UNAVAILABLE', message: 'Could not read the subscriber list.' });
+    }
+
+    const seen = new Set<string>();
+    for (const row of subscribers || []) {
+      const email = String(row?.email || '').trim().toLowerCase();
+      const status = String(row?.status || 'subscribed').trim().toLowerCase();
+      if (!isEmailAddress(email) || seen.has(email)) continue;
+      if (['unsubscribed', 'revoked', 'bounced', 'blocked'].includes(status)) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(email);
+      recipients.push(email);
+    }
+
+    if (recipients.length === 0) {
+      return res.status(400).json({
+        error: 'NO_EMAIL_SUBSCRIBERS',
+        message: 'No subscribed email addresses were found, so no email was sent.',
+        skipped
+      });
+    }
+
+    if (recipients.length > MARKETING_RECIPIENT_LIMIT) {
+      skipped += recipients.length - MARKETING_RECIPIENT_LIMIT;
+      recipients = recipients.slice(0, MARKETING_RECIPIENT_LIMIT);
+    }
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    auth: { user: smtpUser, pass: smtpPass }
+  });
+
+  const safeSubject = subject.replace(/[\r\n]+/g, ' ').slice(0, 180);
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#0b0b0c;font-family:Arial,Helvetica,sans-serif;color:#e8e6e1;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#141416;border:1px solid #2a2a2e;border-radius:4px;"><tr><td style="padding:24px;border-bottom:1px solid #2a2a2e;"><span style="color:#c8a96a;font-size:15px;font-weight:bold;letter-spacing:3px;">AL ZOAL</span></td></tr><tr><td style="padding:28px 24px;font-size:14px;line-height:1.7;color:#e8e6e1;">${bodyHtml.includes('<') ? bodyHtml : `<p>${escapeHtml(bodyHtml).replace(/\n/g, '<br />')}</p>`}</td></tr><tr><td style="padding:18px 24px;border-top:1px solid #2a2a2e;font-size:11px;color:#8a8a90;">You receive this email because you subscribed to AL ZOAL updates.</td></tr></table></td></tr></table></body></html>`;
+
+  let sent = 0;
+  const failures: string[] = [];
+
+  for (let index = 0; index < recipients.length; index += MARKETING_BCC_CHUNK) {
+    const bcc = recipients.slice(index, index + MARKETING_BCC_CHUNK);
+    try {
+      await transporter.sendMail({
+        from: smtpFrom,
+        to: smtpFrom,
+        bcc,
+        subject: safeSubject,
+        html
+      });
+      sent += bcc.length;
+    } catch (err: any) {
+      const message = err?.message || 'Unknown SMTP error';
+      console.error('Marketing email chunk failed:', message);
+      failures.push(message);
+    }
+  }
+
+  if (sent === 0) {
+    return res.status(502).json({
+      error: 'MARKETING_EMAIL_SEND_FAILED',
+      message: failures[0] || 'The mail server rejected the message.',
+      sent,
+      skipped
+    });
+  }
+
+  logAuditEvent({
+    req,
+    action: 'SEND_MARKETING_EMAIL',
+    resourceType: 'marketing_email',
+    afterState: { subject: safeSubject, sent, skipped, failed: failures.length },
+    source: 'marketing'
+  });
+
+  res.json({
+    success: true,
+    sent,
+    skipped,
+    failed: recipients.length - sent,
+    message: `Email sent to ${sent} recipient(s).` + (skipped ? ` ${skipped} skipped.` : '')
   });
 }

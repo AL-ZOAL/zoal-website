@@ -76,6 +76,8 @@ import {
   disableAIProvider
 } from './server/ai_gateway.ts';
 import * as aiTranslationsModule from './server/ai_translations.ts';
+import shippingRoutes from './server/shipping_routes.ts';
+import * as executiveModule from './server/executive.ts';
 import * as analyticsModule from './server/analytics.ts';
 import * as kpiModule from './server/kpi.ts';
 import * as growthModule from './server/growth.ts';
@@ -122,6 +124,15 @@ const __dirname_esm = __filename_esm ? path.dirname(__filename_esm) : '';
 
 const app = express();
 const PORT = 3000;
+
+// A failing async handler must not stop the whole server.
+// Example: a section that needs a missing secret must return an error, not kill every other section.
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason);
+});
+process.on('uncaughtException', (error) => {
+  console.error('[uncaughtException]', error);
+});
 
 // Shared Gemini client utility (Server-side ONLY, User-Agent set for telemetry)
 let _aiClient: GoogleGenAI | null = null;
@@ -214,7 +225,7 @@ app.post('/api/webhooks/whatsapp', (req, res) => {
 });
 
 // Establish rate-limiting on API endpoints to prevent brute-forcing and DoS
-app.use('/api', rateLimiterMiddleware(120, 15 * 60 * 1000)); // Max 120 requests per 15 mins
+app.use('/api', rateLimiterMiddleware(300, 15 * 60 * 1000)); // 300 anonymous requests, or 3000 per signed-in session, per 15 mins
 
 // Attach enterprise request tracing and telemetry middleware
 app.use(telemetryMiddleware);
@@ -2553,7 +2564,9 @@ app.get('/api/supabase/status', async (req, res) => {
     let errorMessage = '';
 
     if (configured) {
-      const supabase = getSupabaseClient();
+      // Prefer the service-role client so the probe reflects real database access
+      // instead of RLS blocking an anonymous read.
+      const supabase = getServiceSupabaseClient() || getSupabaseClient();
       if (supabase) {
         try {
           // Attempt a simple ping select
@@ -3760,24 +3773,76 @@ Generate the translated fields in the requested JSON structure:
   }
 });
 
-app.get('/api/support/tickets', supportModule.getTickets);
-app.post('/api/support/tickets', supportModule.createTicket);
-app.post('/api/support/tickets/:id/messages', supportModule.addMessage);
-app.put('/api/support/tickets/:id', supportModule.updateTicket);
-app.post('/api/support/tickets/:ticketId/attachments', storageUploadMiddleware, supportModule.uploadTicketAttachment);
-app.get('/api/support/tickets/:ticketId/attachments/:attachmentId/download', supportModule.downloadTicketAttachment);
+// Wishlist: the storefront and the customer directory both read it.
+app.get('/api/wishlist', authenticateRequest, async (req: any, res: any) => {
+  const supabase = getSupabaseClient();
+  if (!supabase) return res.json({ success: true, data: [] });
+  try {
+    const { data, error } = await supabase.from('zoal_wishlist').select('*').eq('user_id', req.user.id);
+    if (error) throw error;
+    return res.json({ success: true, data: data || [] });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to retrieve wishlist.' });
+  }
+});
 
-app.get('/api/support/kb', supportModule.getKBArticles);
-app.post('/api/support/kb', requirePermission('can_manage_support'), supportModule.createKBArticle);
-app.put('/api/support/kb/:id', requirePermission('can_manage_support'), supportModule.updateKBArticle);
-app.delete('/api/support/kb/:id', requirePermission('can_manage_support'), supportModule.deleteKBArticle);
-app.get('/api/support/staff', requirePermission('can_manage_support'), supportModule.getStaffRoster);
-app.get('/api/support/logs', requirePermission('can_manage_support'), supportModule.getSupportLogs);
-app.post('/api/support/logs', requirePermission('can_manage_support'), supportModule.createSupportLog);
-app.get('/api/support/reports', requirePermission('can_manage_support'), supportModule.getSupportReports);
+app.post('/api/wishlist', authenticateRequest, async (req: any, res: any) => {
+  const { product_id } = req.body || {};
+  if (!product_id) return res.status(400).json({ error: 'product_id is required.' });
+  const supabase = getSupabaseClient();
+  if (!supabase) return res.json({ success: true });
+  try {
+    const { data, error } = await supabase
+      .from('zoal_wishlist')
+      .upsert({ user_id: req.user.id, product_id }, { onConflict: 'user_id,product_id' })
+      .select();
+    if (error) throw error;
+    return res.json({ success: true, data: data?.[0] });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to update wishlist.' });
+  }
+});
+
+app.delete('/api/wishlist/:productId', authenticateRequest, async (req: any, res: any) => {
+  const supabase = getSupabaseClient();
+  if (!supabase) return res.json({ success: true });
+  try {
+    const { error } = await supabase
+      .from('zoal_wishlist')
+      .delete()
+      .eq('user_id', req.user.id)
+      .eq('product_id', req.params.productId);
+    if (error) throw error;
+    return res.json({ success: true });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to remove from wishlist.' });
+  }
+});
+
+// Executive insights feed used by the regional and strategy panels.
+app.post('/api/executive/insights', authenticateRequest, requireRole(['owner', 'admin']), executiveModule.getExecutiveInsights);
+
+// Shipping rules and delivery options (Shipping tab and checkout)
+app.use('/api/shipping', shippingRoutes);
+
+app.get('/api/support/tickets', authenticateRequest, supportModule.getTickets);
+app.post('/api/support/tickets', authenticateRequest, supportModule.createTicket);
+app.post('/api/support/tickets/:id/messages', authenticateRequest, supportModule.addMessage);
+app.put('/api/support/tickets/:id', authenticateRequest, requireRole(['staff', 'manager', 'admin', 'owner']), supportModule.updateTicket);
+app.post('/api/support/tickets/:ticketId/attachments', authenticateRequest, storageUploadMiddleware, supportModule.uploadTicketAttachment);
+app.get('/api/support/tickets/:ticketId/attachments/:attachmentId/download', authenticateRequest, supportModule.downloadTicketAttachment);
+
+app.get('/api/support/kb', authenticateRequest, supportModule.getKBArticles);
+app.post('/api/support/kb', authenticateRequest, requirePermission('can_manage_support'), supportModule.createKBArticle);
+app.put('/api/support/kb/:id', authenticateRequest, requirePermission('can_manage_support'), supportModule.updateKBArticle);
+app.delete('/api/support/kb/:id', authenticateRequest, requirePermission('can_manage_support'), supportModule.deleteKBArticle);
+app.get('/api/support/staff', authenticateRequest, requirePermission('can_manage_support'), supportModule.getStaffRoster);
+app.get('/api/support/logs', authenticateRequest, requirePermission('can_manage_support'), supportModule.getSupportLogs);
+app.post('/api/support/logs', authenticateRequest, requirePermission('can_manage_support'), supportModule.createSupportLog);
+app.get('/api/support/reports', authenticateRequest, requirePermission('can_manage_support'), supportModule.getSupportReports);
 
 
-app.post('/api/support/ai-responder', requirePermission('can_manage_support'), async (req, res) => {
+app.post('/api/support/ai-responder', authenticateRequest, requirePermission('can_manage_support'), async (req, res) => {
   const { query, persona, kbArticles, history } = req.body;
   const customerQuery = query || 'Inquiry regarding luxury order';
   const customPersona = persona || 'You are a premier, incredibly polite, and dignified hospitality concierge representing AL ZOAL luxury house.';
@@ -3899,7 +3964,7 @@ app.post('/api/legal/versions/:versionId/publish', authenticateRequest, requireR
 app.delete('/api/legal/documents/:id', authenticateRequest, requireRole(['admin']), legalModule.deleteDocument);
 
 // Tax Management Routes
-app.get('/api/taxes', taxModule.getTaxData);
+app.get('/api/taxes', authenticateRequest, taxModule.getTaxData);
 app.put('/api/taxes/rates/:id', authenticateRequest, requireRole(['admin', 'manager', 'owner']), taxModule.updateTaxRate);
 
 // AI Provider Gateway Routes
@@ -3920,7 +3985,7 @@ app.post(
 );
 
 // AI Workspace Routes
-app.get('/api/ai/workspace', aiModule.getAiWorkspaceData);
+app.get('/api/ai/workspace', authenticateRequest, aiModule.getAiWorkspaceData);
 app.post('/api/ai/workspace/logs', authenticateRequest, aiModule.logAiAction);
 
 // AI Enterprise Translation Queue Routes

@@ -204,6 +204,337 @@ textarea:focus-visible {
 
 
 
+/* ---- Admin visual language ---- */
+#enterprise-admin-panel {
+  --zoal-surface: #0a0b11;
+  --zoal-surface-raised: #101219;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+#enterprise-admin-panel main {
+  background:
+    radial-gradient(1100px 520px at 18% -12%, rgba(212, 175, 55, 0.07), transparent 62%),
+    radial-gradient(900px 460px at 100% 0%, rgba(212, 175, 55, 0.03), transparent 70%),
+    #01020b;
+}
+
+#enterprise-admin-panel aside {
+  background: #06070c;
+}
+
+/* Cards: one surface tone for the whole panel. */
+.zoal-admin-content :where(.rounded-xs, .rounded-lg, .rounded-xl).border:is(.p-3, .p-4, .p-5, .p-6, .p-8) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0));
+}
+
+/* Tables: readable and aligned in every section. */
+.zoal-admin-content table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.zoal-admin-content thead th {
+  padding: 10px 12px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8e8e97;
+  background: rgba(255, 255, 255, 0.025);
+  white-space: nowrap;
+}
+
+.zoal-admin-content tbody td {
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+  vertical-align: middle;
+}
+
+.zoal-admin-content tbody tr:hover td {
+  background: rgba(212, 175, 55, 0.045);
+}
+
+/* Form controls: same height, radius and focus ring everywhere. */
+.zoal-admin-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: 6px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.zoal-admin-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: rgba(212, 175, 55, 0.45) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+  outline: none;
+}
+
+.zoal-admin-content :where(input, select, textarea)::placeholder {
+  color: #5d5d66;
+}
+
+/* Section titles get one consistent accent line. */
+.zoal-admin-content > div > div:first-child h2 {
+  letter-spacing: 0.06em;
+}
+
+/* Scrollbar inside the admin panel only. */
+#enterprise-admin-panel ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+#enterprise-admin-panel ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+#enterprise-admin-panel ::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
+}
+
+/* ---- Admin panel motion ---- */
+/* Gentle entrance when a section opens, a small lift on card hover, and a
+   scroll reveal so long sections do not appear all at once. */
+@keyframes zoalFadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes zoalRevealCard {
+  from { opacity: 0.3; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+
+.zoal-admin-content > * {
+  animation: zoalFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Only padded panel-sized boxes animate. Small badges and buttons stay still. */
+.zoal-admin-content :where(.rounded-xs, .rounded-lg, .rounded-xl).border:is(.p-3, .p-4, .p-5, .p-6, .p-8) {
+  transition: translate 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+@media (hover: hover) {
+  .zoal-admin-content :where(.rounded-xs, .rounded-lg, .rounded-xl).border:is(.p-4, .p-5, .p-6, .p-8):hover {
+    translate: 0 -2px;
+    border-color: rgba(212, 175, 55, 0.28);
+    box-shadow: 0 12px 32px -20px rgba(0, 0, 0, 0.9);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .zoal-admin-content :where(.rounded-xs, .rounded-lg, .rounded-xl).border:is(.p-3, .p-4, .p-5, .p-6, .p-8) {
+    animation: zoalRevealCard linear both;
+    animation-timeline: view();
+    animation-range: entry 2% entry 55%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoal-admin-content > *,
+  .zoal-admin-content :where(.rounded-xs, .rounded-lg, .rounded-xl).border:is(.p-3, .p-4, .p-5, .p-6, .p-8) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- Admin responsive layout ---- */
+/* Every admin section shares one layout contract:
+   - nothing may push the page wider than the screen
+   - wide tables scroll inside their own panel
+   - toolbars wrap, modals stay inside the viewport
+   - charts shrink with their card */
+#enterprise-admin-panel,
+#enterprise-admin-panel main,
+.zoal-admin-content {
+  min-width: 0;
+}
+
+.zoal-admin-content :where(h1, h2, h3, h4, p, span, td, th, dt, dd, label) {
+  overflow-wrap: anywhere;
+}
+
+.zoal-admin-content :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* Long IDs, emails and Money values keep their own line box. */
+.zoal-admin-content :where(.font-mono) {
+  word-break: break-word;
+}
+
+/* Charts follow the card width instead of forcing it open. */
+.zoal-admin-content :where(.recharts-responsive-container, .recharts-wrapper) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+/* Any panel that directly holds a table becomes the scroll container. */
+.zoal-admin-content div:has(> table) {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 1023px) {
+  .zoal-admin-content div:has(> table) {
+    overflow-x: auto;
+  }
+
+  /* Keep columns readable instead of squeezing them. Short tables still fit. */
+  .zoal-admin-content table:has(> thead > tr > th:nth-child(4)) {
+    min-width: 620px;
+  }
+
+  .zoal-admin-content table:has(> thead > tr > th:nth-child(6)) {
+    min-width: 760px;
+  }
+
+  .zoal-admin-content thead th {
+    padding: 9px 10px;
+  }
+
+  .zoal-admin-content tbody td {
+    padding: 9px 10px;
+  }
+}
+
+/* Tablet: title rows and their action buttons stack instead of clipping. */
+@media (max-width: 1023px) {
+  .zoal-admin-content :where(div, section, header).flex.justify-between {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .zoal-admin-content :where(div).flex.items-center.gap-3 {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
+
+@media (max-width: 767px) {
+  .zoal-admin-content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  /* Modals and confirm dialogs stay inside the viewport and scroll inside. */
+  #enterprise-admin-panel .fixed.inset-0:not(.md\:hidden) {
+    padding: 12px;
+    overflow-y: auto;
+  }
+
+  #enterprise-admin-panel .fixed.inset-0:not(.md\:hidden) > :where(div, section) {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The slide-out menu never covers more than the screen. */
+  #enterprise-admin-panel .fixed.inset-0.md\:hidden > div.relative {
+    max-width: 85vw;
+  }
+
+  /* Page title rows keep a clear rhythm on one column. */
+  .zoal-admin-content > div > div:first-child h2 {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Wide letter-spaced eyebrow labels get one or two calm lines, not five. */
+  .zoal-admin-content [class*="tracking-[0.3em]"],
+  .zoal-admin-content [class*="tracking-[0.4em]"] {
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (max-width: 420px) {
+  #enterprise-admin-panel header {
+    gap: 6px;
+  }
+
+  .zoal-admin-content {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  /* Sticky row actions stay reachable when a table scrolls. */
+  .zoal-admin-content table td:last-child {
+    white-space: nowrap;
+  }
+}
+
+/* Arabic / RTL: mirror the accents and align table text to the start edge. */
+[dir="rtl"] #enterprise-admin-panel aside nav button {
+  border-left-width: 0;
+  border-right-width: 2px;
+}
+
+[dir="rtl"] .zoal-admin-content table {
+  text-align: right;
+}
+
+[dir="rtl"] .zoal-admin-content thead th {
+  letter-spacing: 0;
+}
+
+[dir="rtl"] .zoal-admin-content :where(input, select, textarea) {
+  text-align: right;
+}
+
+/* Keyboard focus stays visible on every admin control. */
+.zoal-admin-content :where(button, a, [role="button"]):focus-visible {
+  outline: 2px solid var(--color-gold-pure);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---- Arabic storefront: warm sand, ivory and muted bronze ---- */
+/* The dark surface stays, but Arabic pages get a softer desert palette:
+   ivory headings, sand-toned borders and a muted bronze accent. */
+[dir="rtl"] #root {
+  --zoal-ivory: #f2eadb;
+  --zoal-sand: #d8c9ae;
+  --zoal-bronze: #c9a96a;
+  --zoal-hairline: rgba(216, 201, 174, 0.16);
+}
+
+[dir="rtl"] #root :where(h1, h2) {
+  color: var(--zoal-ivory);
+}
+
+[dir="rtl"] #root :where([class~="border-white/5"], [class~="border-white/10"]) {
+  border-color: var(--zoal-hairline);
+}
+
+[dir="rtl"] #root :where([class~="bg-zinc-950"], [class~="bg-zinc-950/40"], [class~="bg-zinc-900/40"]) {
+  background-color: #0b0a08;
+}
+
+[dir="rtl"] #root :where([class~="text-zinc-500"]) {
+  color: #a29784;
+}
+
+[dir="rtl"] #root :where([class~="text-zinc-400"]) {
+  color: #bfb5a2;
+}
+
+[dir="rtl"] #root :where([class~="text-gold-pure"]) {
+  color: var(--zoal-bronze);
+}
+
+/* Arabic body text needs a little more air than Latin text. */
+[dir="rtl"] #root :where(p) {
+  line-height: 1.75;
+}
+
+/* Prices and tracking numbers keep Latin digits with tabular spacing. */
+[dir="rtl"] #root :where(.tabular-nums, .tabular-nums-fix) {
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 /* Map picker rendering guard: scoped to the fullscreen checkout location picker only. */
 .zoal-map-picker .leaflet-tile {
   visibility: visible !important;

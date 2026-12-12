@@ -93,7 +93,7 @@ export const EnterpriseKpiDashboard: React.FC = () => {
     fetchKpiData();
 
     const snapshotsChannel = supabaseClient
-      .channel('kpi-realtime')
+      .channel(`kpi-realtime-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'zoal_kpi_snapshots' },
@@ -293,7 +293,7 @@ export const EnterpriseKpiDashboard: React.FC = () => {
             {t('kpi.title', 'Company KPI Center')}
           </h2>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto">
           <select 
             value={timeRange} 
             onChange={(e) => setTimeRange(e.target.value)}

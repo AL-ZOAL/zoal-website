@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Sparkles, Languages, Check, X, Edit3, Save, Send, AlertCircle, 
   Trash2, History, ClipboardList, CheckCircle2, ChevronRight, FileText, 
@@ -1312,7 +1313,7 @@ export function EnterpriseAiReviewCenter({ currentUser, addLog }: Props) {
       case 'REJECTED':
         return <span className={`${base} bg-red-500/10 text-red-400 border border-red-500/20`}>Rejected</span>;
       default:
-        return <span className={`${base} bg-zinc-900 text-zinc-400`}>{status}</span>;
+        return <span className={`${base} bg-zinc-900 text-zinc-400`}>{humanizeStatus(status)}</span>;
     }
   };
 
@@ -2092,7 +2093,7 @@ export function EnterpriseAiReviewCenter({ currentUser, addLog }: Props) {
                               job.status === 'Retrying' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20' :
                               'bg-zinc-900 text-zinc-400 border border-zinc-800'
                             }`}>
-                              {job.status}
+                              {humanizeStatus(job.status)}
                             </span>
                             {job.error_message && (
                               <div className="text-[8.5px] text-red-400 mt-1 max-w-xs truncate" title={job.error_message}>
@@ -3010,7 +3011,7 @@ export function EnterpriseAiReviewCenter({ currentUser, addLog }: Props) {
                                 t.status === 'In Progress' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
                                 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
                               }`}>
-                                {t.status}
+                                {humanizeStatus(t.status)}
                               </span>
                             </td>
                             <td className="py-3 px-3 text-right space-x-1">
@@ -3454,7 +3455,7 @@ export function EnterpriseAiReviewCenter({ currentUser, addLog }: Props) {
                         <td className="p-3 text-zinc-300 font-mono">{r.totalEvaluated}</td>
                         <td className="p-3">
                           <span className="px-1.5 py-0.5 text-[8px] font-mono uppercase font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xs">
-                            {r.status}
+                            {humanizeStatus(r.status)}
                           </span>
                         </td>
                         <td className="p-3 text-right">
@@ -3965,7 +3966,7 @@ export function EnterpriseAiReviewCenter({ currentUser, addLog }: Props) {
                         <div className="flex items-center gap-3">
                           <span className="text-[9px] text-zinc-500">{chk.items} items</span>
                           <span className="px-2 py-0.5 text-[9px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">
-                            {chk.status}
+                            {humanizeStatus(chk.status)}
                           </span>
                         </div>
                       </div>

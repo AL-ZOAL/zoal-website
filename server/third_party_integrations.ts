@@ -102,7 +102,14 @@ export async function listThirdPartyIntegrations(req: Request, res: Response) {
       return res.json({ ok: true, integrations: result.rows.map((row: any) => ({ ...row, secretConfigured: true })) });
     } finally { await client.end(); }
   } catch (error: any) {
-    return res.status(error?.statusCode || 500).json({ ok: false, error: error?.message || 'Failed to load integrations' });
+    const isConnectivity = !error?.statusCode && /ENETUNREACH|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|getaddrinfo/i.test(String(error?.message || ''));
+    return res.status(error?.statusCode || (isConnectivity ? 503 : 500)).json({
+      ok: false,
+      integrations: [],
+      error: isConnectivity
+        ? 'This server cannot reach the direct Postgres host. Add a pooler DATABASE_URL (port 6543) to turn this panel on.'
+        : (error?.message || 'Failed to load integrations')
+    });
   }
 }
 

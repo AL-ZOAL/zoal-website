@@ -133,7 +133,12 @@ export async function getTranslations(req: Request, res: Response) {
   const pgClient = getPgClient();
   
   if (!pgClient) {
-    return res.status(500).json({ error: 'Database connection unavailable.' });
+    return res.status(503).json({
+      success: false,
+      configured: false,
+      translations: [], versions: [], snapshots: [], logs: [],
+      error: 'Translation storage is not connected. Add DATABASE_URL with a pooler host (port 6543) to turn this queue on.'
+    });
   }
 
   try {
@@ -154,6 +159,15 @@ export async function getTranslations(req: Request, res: Response) {
     });
   } catch (err: any) {
     console.error('Error fetching translations queue:', err);
+    const connectivity = /ENETUNREACH|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|getaddrinfo/i.test(String(err?.message || ''));
+    if (connectivity) {
+      return res.status(503).json({
+        success: false,
+        configured: false,
+        translations: [], versions: [], snapshots: [], logs: [],
+        error: 'Translation storage is not connected. Add DATABASE_URL with a pooler host (port 6543) to turn this queue on.'
+      });
+    }
     return res.status(500).json({ error: err.message || 'Database error occurred' });
   } finally {
     try { await pgClient.end(); } catch (e) {}

@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeImage } from '../imageRegistry';
 import { RoleGuard } from '../rbac/guards';
 import { useAccess } from '../rbac/hooks';
-import { formatCurrency } from '../utils';
+import { formatCurrency, humanizeStatus } from '../utils';
 import { downloadHtmlAsPdf } from '../lib/pdf';
 import { supabaseClient } from '../lib/supabaseClient';
 
@@ -738,7 +738,11 @@ export default function EnterpriseOrderManagement({
     const todayOrders = validOrders.filter(o => o.date === todayStr).length;
 
     // Monthly orders (July 2026)
-    const monthlyOrders = validOrders.filter(o => o.date.startsWith('2026-07') || o.date.startsWith('2026-06')).length;
+    // Some orders have no date value. Guard it, or the whole tab stops rendering.
+    const monthlyOrders = validOrders.filter((o) => {
+      const date = String(o.date || '');
+      return date.startsWith('2026-07') || date.startsWith('2026-06');
+    }).length;
 
     return {
       totalCount, pending, confirmed, processing, packed, readyForShipping, shipped,
@@ -1138,7 +1142,7 @@ export default function EnterpriseOrderManagement({
 
         {/* Tab Selection */}
         {userRole !== 'customer' && (
-          <div className="flex bg-zinc-950 p-1 border border-white/5 rounded-xs shrink-0 self-start md:self-center font-mono text-[10px]">
+          <div className="flex max-w-full overflow-x-auto scrollbar-hide [&_button]:shrink-0 [&_button]:whitespace-nowrap bg-zinc-950 p-1 border border-white/5 rounded-xs shrink-0 self-start md:self-center font-mono text-[10px]">
             <RoleGuard role="admin" userRole={userRole}>
               <button
                 onClick={() => setActiveTab('overview')}
@@ -1919,7 +1923,7 @@ export default function EnterpriseOrderManagement({
                     selectedOrder.status === 'Cancelled' ? 'bg-rose-950 text-rose-400' :
                     'bg-amber-950 text-amber-400 animate-pulse'
                   }`}>
-                    Stage: {selectedOrder.status}
+                    Stage: {humanizeStatus(selectedOrder.status)}
                   </span>
                 </div>
               </div>
@@ -2543,7 +2547,7 @@ export default function EnterpriseOrderManagement({
                         <div key={idx} className="relative">
                           <span className="absolute -left-[20.5px] top-1 w-2.5 h-2.5 rounded-full bg-gold-pure border border-black shrink-0"></span>
                           <div className="text-[10px]">
-                            <p className="font-bold text-zinc-200 uppercase tracking-wider">{step.status}</p>
+                            <p className="font-bold text-zinc-200 uppercase tracking-wider">{humanizeStatus(step.status)}</p>
                             <p className="text-[9px] text-zinc-500 font-mono">{new Date(step.date).toLocaleString()}</p>
                             {step.notes && <p className="text-zinc-400 italic text-[9px] mt-0.5">{step.notes}</p>}
                           </div>

@@ -216,11 +216,11 @@ export async function executeProductionImport(req: Request, res: Response) {
         };
 
         await pgClient.query(`
-          INSERT INTO zoal_supabase_products (friendly_id, name, data, updated_at)
-          VALUES ($1, $2, $3, NOW())
-          ON CONFLICT (friendly_id)
-          DO UPDATE SET name = EXCLUDED.name, data = EXCLUDED.data, updated_at = NOW()
-        `, [p.id, p.name, JSON.stringify(completeProductJson)]);
+          INSERT INTO zoal_supabase_products (id, friendly_id, name, price, is_active, data, updated_at)
+          VALUES ($1::uuid, $1::text, $2, $4, $5, $3, NOW())
+          ON CONFLICT (id)
+          DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, is_active = EXCLUDED.is_active, data = EXCLUDED.data, updated_at = NOW()
+        `, [p.id, p.name, JSON.stringify(completeProductJson), price, isActive]);
 
         // Insert default SEO record
         await pgClient.query(`
@@ -231,9 +231,10 @@ export async function executeProductionImport(req: Request, res: Response) {
 
         // Insert inventory record
         await pgClient.query(`
-          INSERT INTO zoal_inventory (product_id, quantity, low_stock_threshold, updated_at)
-          VALUES ($1, $2, $3, NOW())
-          ON CONFLICT (product_id) DO NOTHING
+          INSERT INTO zoal_inventory (product_id, warehouse_id, quantity, low_stock_threshold, updated_at)
+          VALUES ($1, 'a1111111-1111-1111-1111-111111111111'::uuid, $2, $3, NOW())
+          ON CONFLICT (product_id, warehouse_id)
+          DO UPDATE SET quantity = EXCLUDED.quantity, low_stock_threshold = EXCLUDED.low_stock_threshold, updated_at = NOW()
         `, [p.id, p.inventory || 10, p.lowStockThreshold || 5]);
 
         importedCount++;
@@ -373,11 +374,11 @@ export async function syncAndVerifyProducts(req: Request, res: Response) {
           };
 
           await pgClient.query(`
-            INSERT INTO zoal_supabase_products (friendly_id, name, data, updated_at)
-            VALUES ($1, $2, $3, NOW())
-            ON CONFLICT (friendly_id)
-            DO UPDATE SET name = EXCLUDED.name, data = EXCLUDED.data, updated_at = NOW();
-          `, [p.id, p.name, JSON.stringify(completeProductJson)]);
+            INSERT INTO zoal_supabase_products (id, friendly_id, name, price, is_active, data, updated_at)
+            VALUES ($1::uuid, $1::text, $2, $4, $5, $3, NOW())
+            ON CONFLICT (id)
+            DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, is_active = EXCLUDED.is_active, data = EXCLUDED.data, updated_at = NOW();
+          `, [p.id, p.name, JSON.stringify(completeProductJson), price, isActive]);
 
           // 3. Sync SEO
           await pgClient.query(`
@@ -389,10 +390,10 @@ export async function syncAndVerifyProducts(req: Request, res: Response) {
 
           // 4. Sync Inventory
           await pgClient.query(`
-            INSERT INTO zoal_inventory (product_id, quantity, low_stock_threshold, updated_at)
-            VALUES ($1, $2, $3, NOW())
-            ON CONFLICT (product_id)
-            DO UPDATE SET quantity = EXCLUDED.quantity, updated_at = NOW();
+            INSERT INTO zoal_inventory (product_id, warehouse_id, quantity, low_stock_threshold, updated_at)
+            VALUES ($1, 'a1111111-1111-1111-1111-111111111111'::uuid, $2, $3, NOW())
+            ON CONFLICT (product_id, warehouse_id)
+            DO UPDATE SET quantity = EXCLUDED.quantity, low_stock_threshold = EXCLUDED.low_stock_threshold, updated_at = NOW();
           `, [p.id, p.inventory || 10, p.lowStockThreshold || 5]);
         }
 

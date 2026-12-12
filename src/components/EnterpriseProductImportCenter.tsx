@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Package, CheckCircle2, AlertTriangle, XCircle, ShieldCheck, 
   Layers, Tag, Globe, Image as ImageIcon, FileText, Search, RefreshCw, AlertCircle, Database, Check, Play, Download, Lock, Terminal, Activity, CheckCircle, ExternalLink, BarChart3, HelpCircle, FileDown, ChevronRight
@@ -514,7 +515,7 @@ AUTHENTICATED BY: SYSTEM AUTOMATED AUDITOR
                           item.status === 'WARNING' ? 'bg-amber-950 text-amber-400 border border-amber-500/30' :
                           'bg-rose-950 text-rose-400 border border-rose-500/30'
                         }`}>
-                          {item.status}
+                          {humanizeStatus(item.status)}
                         </span>
                       </td>
                       <td className="p-3 text-zinc-400 text-[11px]">

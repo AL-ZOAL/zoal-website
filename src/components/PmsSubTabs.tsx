@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Package, Layers, Video, MessageSquare, UploadCloud, Globe, 
   Activity, Sparkles, Plus, Search, Star, Trash2, Edit, 
@@ -782,7 +783,7 @@ export const PmsSubTabs: React.FC<PmsSubTabsProps> = ({
                           <td className="py-2.5">{v.stock}</td>
                           <td className="py-2.5">
                             <span className="px-1.5 py-0.5 rounded-xs text-[8px] uppercase tracking-wider bg-emerald-500/10 text-emerald-400">
-                              {v.status}
+                              {humanizeStatus(v.status)}
                             </span>
                           </td>
                           <td className="py-2.5 text-right space-x-1">

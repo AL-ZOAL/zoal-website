@@ -3,7 +3,7 @@ import { ShoppingBag, Trash2, ShieldCheck, MoveRight, ArrowLeft } from 'lucide-r
 import { CartItem, Product } from '../types';
 import { useTranslation } from 'react-i18next';
 import { SafeImage } from '../imageRegistry';
-import { formatCurrency } from '../utils';
+import { formatCurrency, localizedOptionLabel } from '../utils';
 
 interface CartProps {
   cart: CartItem[];
@@ -153,7 +153,7 @@ export default function Cart({
                       {i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || t(`products.${item.product.id}.name`, { defaultValue: item.product.name })) : (item.product.nameEn || item.product.name)}
                     </h3>
                     {item.selectedOption && (
-                      <span className="text-[10px] sm:text-[10px] text-neutral-400 sm:text-zinc-500 block font-sans leading-tight truncate">{t('cart.option_prefix', { defaultValue: 'Option:' })} {item.selectedOption}</span>
+                      <span className="text-[10px] sm:text-[10px] text-neutral-400 sm:text-zinc-500 block font-sans leading-tight truncate">{t('cart.option_prefix', { defaultValue: 'Option:' })} {localizedOptionLabel(item.selectedOption)}</span>
                     )}
                     <span className="text-xs sm:text-[10.5px] font-bold sm:font-normal font-sans text-gold-pure block tabular-nums-fix leading-tight">{formatCurrency(item.product.price)} {t('app.sar')}</span>
                   </div>
@@ -245,7 +245,7 @@ export default function Cart({
               </div>
 
               <div className="border-t border-white/10 pt-3 sm:pt-5 mt-1 sm:mt-2 flex justify-between text-sm sm:text-lg uppercase font-display font-medium text-white tracking-wider">
-                <span>{i18n.language === 'ar' ? 'المجموع الفرعي' : 'Subtotal'}</span>
+                <span>{i18n.language === 'ar' ? 'الإجمالي المبدئي' : 'Estimated Total'}</span>
                 <span className="text-gold-pure font-sans font-bold rtl:text-left tabular-nums-fix">{formatCurrency(subtotal)} {t('app.sar')}</span>
               </div>
               <p className="text-[9px] text-zinc-600 leading-relaxed">

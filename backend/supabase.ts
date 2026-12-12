@@ -4,7 +4,8 @@ let supabaseClient: SupabaseClient | null = null;
 let serviceSupabaseClient: SupabaseClient | null = null;
 
 const DEFAULT_SUPABASE_URL = 'https://jglveforpqhioxpambbq.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = '';
+// Public publishable key (safe for browser and server; protected by RLS).
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_usAlnI8l2JjcgwOIiWbgRw_ZUKVJ2C3';
 
 /**
  * Cleans the SUPABASE_URL by stripping trailing slashes or /rest/v1 suffixes.

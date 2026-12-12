@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Sparkles, Gift, Trash2, Globe, Star, Search, Mail, Smartphone, X 
 } from 'lucide-react';
 import { Product, BusinessCategory } from '../types';
-import { formatCurrency } from '../utils';
+import { formatCurrency, humanizeStatus } from '../utils';
 
 const ALL_CATEGORIES: { id: BusinessCategory; name: string }[] = [
   { id: 'coffee', name: 'ZOAL Coffee & Cafe' },
@@ -58,9 +58,44 @@ export const CampaignsMarketingPanel: React.FC<CampaignsMarketingPanelProps> = (
   setMktProductSearch,
   marketingError
 }) => {
+  const [mailStatus, setMailStatus] = useState<string | null>(null);
+  const [mailFailed, setMailFailed] = useState(false);
+  const [isSendingMail, setIsSendingMail] = useState(false);
+
   const getAuthHeaders = (): Record<string, string> => {
     const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
     return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  const sendNewsletterEmail = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const subject = String(formData.get('newsletter_subject') || '').trim();
+    const body = String(formData.get('newsletter_body') || '').trim();
+    if (!subject || !body) {
+      setMailFailed(true);
+      setMailStatus('Write a subject and a body before you send.');
+      return;
+    }
+    setIsSendingMail(true);
+    setMailStatus(null);
+    try {
+      const res = await fetch('/api/marketing/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ subject, body })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `Server error ${res.status}`);
+      setMailFailed(false);
+      setMailStatus(data.message || `Email sent to ${data.sent} subscriber(s).`);
+      addLog(`Sent newsletter email: ${subject}`, 'Marketing Channels');
+    } catch (err: any) {
+      setMailFailed(true);
+      setMailStatus(`Send failed: ${err.message}`);
+    } finally {
+      setIsSendingMail(false);
+    }
   };
 
   return (
@@ -124,7 +159,7 @@ export const CampaignsMarketingPanel: React.FC<CampaignsMarketingPanelProps> = (
                             setCampaigns(prev => prev.map(c => c.id === camp.id ? { ...c, status: updated.status } : c));
                             addLog(`Updated Campaign \"${camp.name}\" Status to ${nextStatus}`, "Campaign Center");
                           } catch (e: any) { alert(`Failed to update campaign status: ${e.message}`); }
-                        }} className={`px-2 py-0.5 text-[8px] font-bold uppercase rounded-xs border cursor-pointer ${camp.status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-zinc-800/50 border-zinc-700/30 text-zinc-500'}`}>{camp.status}</button>
+                        }} className={`px-2 py-0.5 text-[8px] font-bold uppercase rounded-xs border cursor-pointer ${camp.status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-zinc-800/50 border-zinc-700/30 text-zinc-500'}`}>{humanizeStatus(camp.status)}</button>
                       </td>
                       <td className="py-3 text-right">
                         <button onClick={async () => {
@@ -242,10 +277,12 @@ export const CampaignsMarketingPanel: React.FC<CampaignsMarketingPanelProps> = (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4">
               <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1 flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-gold-pure" /> EMAIL NEWSLETTER DISPATCH CONTROLLER</span>
-              <form onSubmit={(e) => { e.preventDefault(); const formData = new FormData(e.currentTarget); const subject = formData.get('newsletter_subject') as string; if (!subject) return; alert('Marketing email transport is not configured. No email was sent.'); }} className="space-y-3">
+              <form onSubmit={sendNewsletterEmail} className="space-y-3">
                 <div className="space-y-1"><label className="text-[8px] uppercase font-mono text-zinc-500">Newsletter Subject Title</label><input type="text" name="newsletter_subject" required placeholder="Introducing our Autumn Bespoke Sudanese Gowns Premiere..." className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure font-mono" /></div>
-                <div className="space-y-1"><label className="text-[8px] uppercase font-mono text-zinc-500">HTML Rich Narrative Body</label><textarea rows={4} placeholder="Dear elite gatherer, we are pleased to present the newest micro-batch single-origin Yemeni harvests paired with royal handwoven Toob drapes..." className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure resize-none font-mono" /></div>
-                <button type="submit" className="w-full py-2 bg-white text-black hover:bg-gold-pure font-bold uppercase tracking-widest text-[9.5px] cursor-pointer">Email Transport Not Configured</button>
+                <div className="space-y-1"><label className="text-[8px] uppercase font-mono text-zinc-500">Email Body</label><textarea rows={4} name="newsletter_body" required placeholder="Dear customer, we are pleased to present the newest single-origin Yemeni harvests paired with royal handwoven Toob drapes..." className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure resize-none font-mono" /></div>
+                <button type="submit" disabled={isSendingMail} className="w-full py-2 bg-white text-black hover:bg-gold-pure font-bold uppercase tracking-widest text-[9.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">{isSendingMail ? 'Sending...' : 'Send Email To Subscribers'}</button>
+                {mailStatus && <p className={`text-[9px] font-mono ${mailFailed ? 'text-rose-400' : 'text-emerald-400'}`}>{mailStatus}</p>}
+                <p className="text-[8px] font-mono text-zinc-500">Goes to every subscribed email address in the database. Unsubscribed addresses are skipped.</p>
               </form>
             </div>
 

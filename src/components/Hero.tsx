@@ -859,6 +859,12 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                         alt={p.name}
                         className="w-full h-full object-cover opacity-65 group-hover:opacity-85 transition-all duration-400 scale-100 group-hover:scale-[1.04] group-hover:brightness-110 select-none pointer-events-none"
                         loading="eager"
+                        onError={(e) => {
+                          // Hide only the known unreadable static assets, never a CMS image.
+                          if (e.currentTarget.src.includes('/assets/our-space/')) {
+                            e.currentTarget.style.display = 'none';
+                          }
+                        }}
                       />
                     </div>
                     

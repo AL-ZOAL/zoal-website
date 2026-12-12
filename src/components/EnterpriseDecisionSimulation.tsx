@@ -109,7 +109,7 @@ export const EnterpriseDecisionSimulation: React.FC = () => {
     fetchSimulationData();
 
     const channel = supabaseClient
-      .channel('simulation-realtime')
+      .channel(`simulation-realtime-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'zoal_decision_models' },

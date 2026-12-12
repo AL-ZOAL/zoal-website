@@ -7,7 +7,6 @@ import { SEED_MOCK_ORDERS } from './data';
 import { BlogPost } from './types/blog';
 import { useTranslation } from 'react-i18next';
 import PremiumBrandedLoader from './components/common/PremiumBrandedLoader';
-import MapPickerPage from './components/MapPickerPage';
 
 // Static / High Priority Core Viewport Imports (for zero-shift, immediate initial paint)
 import Navbar from './components/Navbar';
@@ -85,6 +84,7 @@ const lazyWithRetry = (importFn: () => Promise<any>) => {
   });
 };
 
+const MapPickerPage = lazyWithRetry(() => import('./components/MapPickerPage'));
 const Store = lazyWithRetry(() => import('./components/Store'));
 const ProductDetail = lazyWithRetry(() => import('./components/ProductDetail'));
 const Cart = lazyWithRetry(() => import('./components/Cart'));
@@ -1316,12 +1316,14 @@ function AppContent() {
       <div className="absolute top-[-100px] left-[-100px] w-[400px] h-[400px] bg-[#D4AF37] opacity-5 blur-[120px] rounded-full pointer-events-none z-0"></div>
       <div className="absolute top-[40%] right-[-150px] w-[500px] h-[500px] bg-[#D4AF37] opacity-[0.03] blur-[150px] rounded-full pointer-events-none z-0"></div>
 
-      {/* Side Vertical Label for Luxury Editorial Aesthetic */}
-      <div className="fixed right-6 top-1/2 -translate-y-1/2 hidden xl:flex flex-col items-center space-y-8 z-30 pointer-events-none">
-        <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
-        <span className="vertical-text rotate-180 text-[8.5px] tracking-[0.55em] text-[#D4AF37] uppercase select-none font-display font-medium" style={{ writingMode: 'vertical-rl' }}>{t('app.curated_excellence')}</span>
-        <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
-      </div>
+      {/* Side Vertical Label for Luxury Editorial Aesthetic (public pages only; it overlapped the admin panels) */}
+      {currentPage !== 'admin' && currentPage !== 'dashboard' && (
+        <div className="fixed right-6 top-1/2 -translate-y-1/2 hidden xl:flex flex-col items-center space-y-8 z-30 pointer-events-none">
+          <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
+          <span className="vertical-text rotate-180 text-[8.5px] tracking-[0.55em] text-[#D4AF37] uppercase select-none font-display font-medium" style={{ writingMode: 'vertical-rl' }}>{t('app.curated_excellence')}</span>
+          <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
+        </div>
+      )}
 
       {/* Dior Floating Translucent Header */}
       {currentPage !== 'admin' && currentPage !== 'dashboard' && !(currentPage === 'track' && currentUser) && (

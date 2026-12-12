@@ -33,8 +33,10 @@ interface SystemHealthResponse {
   activeIncident?: Record<string, unknown> | null;
 }
 
-const DB_DEGRADED_LATENCY_MS = 500;
-const API_DEGRADED_LATENCY_MS = 500;
+// The database is remote (pooled Supabase), so a healthy round trip is often 200-1200 ms.
+// Thresholds tuned for a local database reported false DEGRADED states.
+const DB_DEGRADED_LATENCY_MS = 2500;
+const API_DEGRADED_LATENCY_MS = 2500;
 const MEMORY_DEGRADED_MB = 1024;
 const MONITOR_INTERVAL_MS = 60_000;
 const HISTORY_DEFAULT_LIMIT = 24;
@@ -126,9 +128,25 @@ export async function getHealthMetrics(_req: Request, res: Response) {
   }
 }
 
+// Record at most one observation per interval so the history chart and the incident
+// record stay current without writing a row on every dashboard refresh.
+const OBSERVATION_INTERVAL_MS = 5 * 60 * 1000;
+let lastObservationAt = 0;
+
+async function recordObservationThrottled(health: SystemHealthResponse) {
+  if (Date.now() - lastObservationAt < OBSERVATION_INTERVAL_MS) return;
+  lastObservationAt = Date.now();
+  try {
+    await runAutonomousHealthCheck(health);
+  } catch {
+    // Never take the live diagnostic endpoint offline because history is unavailable.
+  }
+}
+
 export async function getSystemHealth(req: Request, res: Response) {
   try {
     const health = await collectSystemHealth();
+    await recordObservationThrottled(health);
     const requested = Number.parseInt(String(req.query.limit ?? HISTORY_DEFAULT_LIMIT), 10);
     const limit = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), HISTORY_MAX_LIMIT) : HISTORY_DEFAULT_LIMIT;
     res.json(await attachObservabilityState(health, limit));
@@ -175,11 +193,11 @@ async function emitHealthAlert(health: SystemHealthResponse) {
 }
 
 let monitorRunning = false;
-export async function runAutonomousHealthCheck() {
+export async function runAutonomousHealthCheck(precomputed?: SystemHealthResponse) {
   if (monitorRunning) return;
   monitorRunning = true;
   try {
-    const health = await collectSystemHealth();
+    const health = precomputed ?? await collectSystemHealth();
     const supabase = getServiceSupabaseClient();
     if (!supabase) return;
     const { data: result, error } = await supabase.rpc('record_health_observation', {
