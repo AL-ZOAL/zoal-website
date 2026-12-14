@@ -1,4 +1,17 @@
 User-agent: *
 Allow: /
 
+# Private and transactional views are not for the search index.
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /checkout
+Disallow: /cart
+Disallow: /track-order
+Disallow: /wishlist
+Disallow: /login
+Disallow: /register
+Disallow: /payment-simulate
+Disallow: /map-selection
+Disallow: /api/
+
 Sitemap: https://alzoal.sa/sitemap.xml

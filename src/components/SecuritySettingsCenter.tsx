@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Shield, User, Users, Activity, Database, Landmark, CreditCard, 
   Truck, Settings, Search, Plus, Trash2, Edit, CheckCircle, XCircle, 
@@ -460,7 +461,7 @@ export default function SecuritySettingsCenter({
                       </td>
                       <td className="p-3">
                         <span className={`inline-block py-0.5 px-2 text-[8px] font-bold rounded-full ${admin.status === 'Active' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/15' : 'bg-rose-950/40 text-rose-400 border border-rose-500/15'}`}>
-                          {admin.status}
+                          {humanizeStatus(admin.status)}
                         </span>
                       </td>
                       <td className="p-3 text-white">Managed</td>

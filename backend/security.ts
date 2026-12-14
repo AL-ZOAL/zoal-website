@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { createHash } from 'crypto';
 
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
  const isProd = process.env.NODE_ENV === 'production';
@@ -29,15 +30,28 @@ export function rateLimiterMiddleware(maxRequests: number = 100, windowMs: numbe
  return (req: Request, res: Response, next: NextFunction) => {
  const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
  const ip = Array.isArray(rawIp) ? rawIp[0] : (typeof rawIp === 'string' ? rawIp.split(',')[0].trim() : 'unknown');
+ // Signed-in traffic gets its own bucket with a much larger budget. One admin
+ // panel load fires many API calls, so an IP-only bucket locks real users out.
+ const authHeader = req.headers.authorization;
+ const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
+ const token = typeof headerValue === 'string' && headerValue.startsWith('Bearer ') ? headerValue.slice(7).trim() : '';
+ const key = token ? `user:${createHash('sha256').update(token).digest('hex').slice(0, 24)}` : `ip:${ip}`;
+ const limit = token ? Math.max(maxRequests * 20, 3000) : maxRequests;
  const now = Date.now();
- let limitInfo = ipCache.get(ip);
+ let limitInfo = ipCache.get(key);
  if (!limitInfo || now > limitInfo.resetTime) limitInfo = { count: 0, resetTime: now + windowMs };
  limitInfo.count++;
- ipCache.set(ip, limitInfo);
- res.setHeader('X-RateLimit-Limit', maxRequests);
- res.setHeader('X-RateLimit-Remaining', Math.max(0, maxRequests - limitInfo.count));
+ ipCache.set(key, limitInfo);
+ if (ipCache.size > 20000) {
+   for (const [cacheKey, info] of ipCache) if (now > info.resetTime) ipCache.delete(cacheKey);
+ }
+ res.setHeader('X-RateLimit-Limit', limit);
+ res.setHeader('X-RateLimit-Remaining', Math.max(0, limit - limitInfo.count));
  res.setHeader('X-RateLimit-Reset', Math.ceil(limitInfo.resetTime / 1000));
- if (limitInfo.count > maxRequests) return res.status(429).json({ error: 'Too Many Requests', message: 'Too many requests originating from this source. Protection rate limit exceeded. Please retry in 15 minutes.' });
+ if (limitInfo.count > limit) {
+   res.setHeader('Retry-After', Math.max(1, Math.ceil((limitInfo.resetTime - now) / 1000)));
+   return res.status(429).json({ error: 'Too Many Requests', message: 'Too many requests originating from this source. Protection rate limit exceeded. Please retry in 15 minutes.' });
+ }
  next();
  };
 }
@@ -218,17 +232,45 @@ export async function validateContactSecurity(req: any, res: Response, next: Nex
  } catch (err: any) { return res.status(500).json({ error: err.message || 'Security validation failed.' }); }
 }
 
+// Public pages stay crawlable. Account, checkout and operational views are private.
+const PRIVATE_ROUTES = [
+ '/admin',
+ '/dashboard',
+ '/checkout',
+ '/cart',
+ '/track-order',
+ '/wishlist',
+ '/login',
+ '/register',
+ '/payment-simulate',
+ '/map-selection',
+ '/api/'
+];
+
+function requestProtocol(req: Request): string {
+ const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+ if (forwarded === 'https' || forwarded === 'http') return forwarded;
+ return req.secure ? 'https' : 'http';
+}
+
 export function serveRobotsTxt(req: Request, res: Response) {
  const host = req.headers.host || 'alzoal.com';
- const protocol = req.secure ? 'https' : 'http';
- const robots = ['User-agent: *','Allow: /','Disallow: /admin','Disallow: /api/','Disallow: /dashboard','',`Sitemap: ${protocol}://${host}/sitemap.xml`].join('\n');
- res.header('Content-Type', 'text/plain');
- res.send(robots);
+ const protocol = requestProtocol(req);
+ const robots = [
+ 'User-agent: *',
+ 'Allow: /',
+ ...PRIVATE_ROUTES.map((route) => `Disallow: ${route}`),
+ '',
+ `Sitemap: ${protocol}://${host}/sitemap.xml`
+ ].join('\n');
+ res.header('Content-Type', 'text/plain; charset=utf-8');
+ res.header('Cache-Control', 'public, max-age=3600');
+ res.send(`${robots}\n`);
 }
 
 export function serveSitemapXml(req: Request, res: Response) {
  const host = req.headers.host || 'alzoal.com';
- const protocol = req.secure ? 'https' : 'http';
+ const protocol = requestProtocol(req);
  const domain = `${protocol}://${host}`;
  const now = new Date().toISOString().split('T')[0];
  const staticUrls = [
@@ -240,20 +282,30 @@ export function serveSitemapXml(req: Request, res: Response) {
  { loc: '/blog', changefreq: 'weekly', priority: '0.6' },
  { loc: '/contact', changefreq: 'monthly', priority: '0.5' },
  { loc: '/faq', changefreq: 'monthly', priority: '0.4' },
+ { loc: '/shipping-policy', changefreq: 'yearly', priority: '0.3' },
+ { loc: '/return-refund-policy', changefreq: 'yearly', priority: '0.3' },
  { loc: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
- { loc: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' }
+ { loc: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' },
+ { loc: '/cookie-policy', changefreq: 'yearly', priority: '0.3' },
+ { loc: '/data-deletion', changefreq: 'yearly', priority: '0.2' }
  ];
  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
- xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+ xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
  staticUrls.forEach(url => {
+ const en = `${domain}${url.loc}`;
+ const ar = `${domain}${url.loc}${url.loc.includes('?') ? '&' : '?'}lang=ar`;
  xml += ' <url>\n';
- xml += ` <loc>${domain}${url.loc}</loc>\n`;
+ xml += ` <loc>${en}</loc>\n`;
+ xml += ` <xhtml:link rel="alternate" hreflang="en" href="${en}" />\n`;
+ xml += ` <xhtml:link rel="alternate" hreflang="ar" href="${ar}" />\n`;
+ xml += ` <xhtml:link rel="alternate" hreflang="x-default" href="${en}" />\n`;
  xml += ` <lastmod>${now}</lastmod>\n`;
  xml += ` <changefreq>${url.changefreq}</changefreq>\n`;
  xml += ` <priority>${url.priority}</priority>\n`;
  xml += ' </url>\n';
  });
  xml += '</urlset>\n';
- res.header('Content-Type', 'application/xml');
+ res.header('Content-Type', 'application/xml; charset=utf-8');
+ res.header('Cache-Control', 'public, max-age=3600');
  res.send(xml);
 }

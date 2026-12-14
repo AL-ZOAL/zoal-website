@@ -5,6 +5,7 @@ import {
   ShoppingBag, Tag, Award, MessageSquare, User
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { EnterpriseNotification } from '../types/notification';
 
 export interface CustomerNotificationCenterProps {
@@ -36,6 +37,12 @@ export default function CustomerNotificationCenter({
 }: CustomerNotificationCenterProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const { i18n } = useTranslation();
+  const isAr = i18n.language === 'ar';
+  const catLabel = (name: string) =>
+    isAr
+      ? ({ All: 'الكل', Orders: 'الطلبات', Offers: 'العروض', Rewards: 'المكافآت', Messages: 'الرسائل', Account: 'الحساب' } as Record<string, string>)[name] || name
+      : name;
 
   const categories = [
     { name: 'All', icon: Bell },
@@ -132,10 +139,10 @@ export default function CustomerNotificationCenter({
           <div className="p-6 border-b border-white/10 bg-gradient-to-b from-zinc-950 to-[#08080a] flex items-start justify-between">
             <div className="space-y-1 max-w-sm">
               <h2 className="text-xl font-display font-medium tracking-wide text-white">
-                Notifications
+                {isAr ? 'الإشعارات' : 'Notifications'}
               </h2>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Stay updated with your orders, offers and account activity.
+                {isAr ? 'تابع تحديثات طلباتك والعروض ونشاط حسابك.' : 'Stay updated with your orders, offers and account activity.'}
               </p>
             </div>
 
@@ -148,19 +155,19 @@ export default function CustomerNotificationCenter({
                 {soundEnabled ? (
                   <>
                     <Volume2 className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    <span>Mute</span>
+                    <span>{isAr ? 'كتم' : 'Mute'}</span>
                   </>
                 ) : (
                   <>
                     <VolumeX className="w-3.5 h-3.5 text-zinc-400" />
-                    <span>Unmute</span>
+                    <span>{isAr ? 'تشغيل' : 'Unmute'}</span>
                   </>
                 )}
               </button>
               <button
                 onClick={onClose}
                 className="p-2 text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg transition-all cursor-pointer"
-                title="Close"
+                title={isAr ? 'إغلاق' : 'Close'}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -171,14 +178,16 @@ export default function CustomerNotificationCenter({
           {unreadCount > 0 && (
             <div className="px-6 py-2.5 bg-zinc-950/80 border-b border-white/5 flex items-center justify-between text-xs">
               <span className="text-zinc-400">
-                You have <span className="text-[#D4AF37] font-semibold">{unreadCount}</span> unread notification{unreadCount > 1 ? 's' : ''}
+                {isAr ? 'لديك ' : 'You have '}
+                <span className="text-[#D4AF37] font-semibold">{unreadCount}</span>
+                {isAr ? ' إشعار غير مقروء' : ` unread notification${unreadCount > 1 ? 's' : ''}`}
               </span>
               <button
                 onClick={onMarkAllAsRead}
                 className="text-zinc-400 hover:text-[#D4AF37] transition-colors cursor-pointer flex items-center gap-1.5 font-medium"
               >
                 <CheckCheck className="w-4 h-4" />
-                <span>Mark All Read</span>
+                <span>{isAr ? 'تحديد الكل كمقروء' : 'Mark All Read'}</span>
               </button>
             </div>
           )}
@@ -191,7 +200,7 @@ export default function CustomerNotificationCenter({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search notifications..."
+                placeholder={isAr ? 'ابحث في الإشعارات...' : 'Search notifications...'}
                 className="w-full pl-10 pr-4 py-2 bg-zinc-900/90 border border-white/10 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-[#D4AF37] transition-colors"
               />
             </div>
@@ -209,7 +218,7 @@ export default function CustomerNotificationCenter({
                   }`}
                 >
                   <CategoryIcon className="w-3.5 h-3.5" />
-                  <span>{name}</span>
+                  <span>{catLabel(name)}</span>
                 </button>
               ))}
             </div>
@@ -223,8 +232,8 @@ export default function CustomerNotificationCenter({
                   <Bell className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-white tracking-wide">No new notifications</h3>
-                  <p className="text-xs text-zinc-400">Everything is up to date.</p>
+                  <h3 className="text-sm font-semibold text-white tracking-wide">{isAr ? 'لا توجد إشعارات جديدة' : 'No new notifications'}</h3>
+                  <p className="text-xs text-zinc-400">{isAr ? 'كل شيء محدَّث.' : 'Everything is up to date.'}</p>
                 </div>
               </div>
             ) : (
@@ -233,7 +242,7 @@ export default function CustomerNotificationCenter({
                 {groupedNotifications.today.length > 0 && (
                   <div className="space-y-3">
                     <div className="text-xs font-semibold text-[#D4AF37] uppercase tracking-wider border-b border-[#D4AF37]/20 pb-1.5 flex items-center justify-between">
-                      <span>Today</span>
+                      <span>{isAr ? 'اليوم' : 'Today'}</span>
                       <span className="text-[11px] text-zinc-500 font-normal">{groupedNotifications.today.length}</span>
                     </div>
                     {groupedNotifications.today.map((n, idx) => (
@@ -242,6 +251,7 @@ export default function CustomerNotificationCenter({
                         notification={n}
                         onMarkAsRead={onMarkAsRead}
                         onDelete={onDelete}
+                        isAr={isAr}
                       />
                     ))}
                   </div>
@@ -251,7 +261,7 @@ export default function CustomerNotificationCenter({
                 {groupedNotifications.yesterday.length > 0 && (
                   <div className="space-y-3">
                     <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider border-b border-white/10 pb-1.5 flex items-center justify-between">
-                      <span>Yesterday</span>
+                      <span>{isAr ? 'أمس' : 'Yesterday'}</span>
                       <span className="text-[11px] text-zinc-500 font-normal">{groupedNotifications.yesterday.length}</span>
                     </div>
                     {groupedNotifications.yesterday.map((n, idx) => (
@@ -260,6 +270,7 @@ export default function CustomerNotificationCenter({
                         notification={n}
                         onMarkAsRead={onMarkAsRead}
                         onDelete={onDelete}
+                        isAr={isAr}
                       />
                     ))}
                   </div>
@@ -269,7 +280,7 @@ export default function CustomerNotificationCenter({
                 {groupedNotifications.older.length > 0 && (
                   <div className="space-y-3">
                     <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wider border-b border-white/5 pb-1.5 flex items-center justify-between">
-                      <span>Earlier</span>
+                      <span>{isAr ? 'سابقاً' : 'Earlier'}</span>
                       <span className="text-[11px] text-zinc-500 font-normal">{groupedNotifications.older.length}</span>
                     </div>
                     {groupedNotifications.older.map((n, idx) => (
@@ -278,6 +289,7 @@ export default function CustomerNotificationCenter({
                         notification={n}
                         onMarkAsRead={onMarkAsRead}
                         onDelete={onDelete}
+                        isAr={isAr}
                       />
                     ))}
                   </div>
@@ -288,8 +300,8 @@ export default function CustomerNotificationCenter({
 
           {/* Customer Footer */}
           <div className="p-4 bg-black/90 border-t border-white/10 text-center space-y-0.5">
-            <p className="text-xs font-semibold text-zinc-300">You're all caught up.</p>
-            <p className="text-[11px] text-zinc-500">Thanks for shopping with AL ZOAL.</p>
+            <p className="text-xs font-semibold text-zinc-300">{isAr ? 'أنت على اطلاع بكل شيء.' : "You're all caught up."}</p>
+            <p className="text-[11px] text-zinc-500">{isAr ? 'شكراً لتسوقك من زول.' : 'Thanks for shopping with AL ZOAL.'}</p>
           </div>
         </motion.div>
       </div>
@@ -301,16 +313,25 @@ interface CustomerNotificationCardProps {
   notification: EnterpriseNotification;
   onMarkAsRead: (id: string) => void;
   onDelete: (id: string) => void;
+  isAr?: boolean;
 }
 
 function CustomerNotificationCard({
   notification,
   onMarkAsRead,
   onDelete,
+  isAr = false,
 }: CustomerNotificationCardProps) {
   const timeAgo = (iso: string) => {
     const diff = Date.now() - new Date(iso).getTime();
     const mins = Math.floor(diff / 60000);
+    if (isAr) {
+      if (mins < 1) return 'الآن';
+      if (mins < 60) return `منذ ${mins} دقيقة`;
+      const hrsAr = Math.floor(mins / 60);
+      if (hrsAr < 24) return `منذ ${hrsAr} ساعة`;
+      return `منذ ${Math.floor(hrsAr / 24)} يوم`;
+    }
     if (mins < 1) return 'Just now';
     if (mins < 60) return `${mins} minutes ago`;
     const hrs = Math.floor(mins / 60);
@@ -323,34 +344,36 @@ function CustomerNotificationCard({
     const t = title.toLowerCase();
     const c = category.toLowerCase();
 
+    const order = isAr ? 'عرض الطلب' : 'View Order';
+    const details = isAr ? 'عرض التفاصيل' : 'View Details';
     if (t.includes('confirm') || (c.includes('order') && t.includes('placed'))) {
-      return { emoji: '🎉', actionLabel: 'View Order' };
+      return { emoji: '🎉', actionLabel: order };
     }
     if (t.includes('shipped') || t.includes('way') || t.includes('out for delivery') || c.includes('delivery')) {
-      return { emoji: '📦', actionLabel: 'View Order' };
+      return { emoji: '📦', actionLabel: order };
     }
     if (t.includes('payment') || t.includes('paid') || t.includes('received')) {
-      return { emoji: '✅', actionLabel: 'View Details' };
+      return { emoji: '✅', actionLabel: details };
     }
     if (t.includes('reward') || t.includes('point') || c.includes('reward')) {
-      return { emoji: '💎', actionLabel: 'View Rewards' };
+      return { emoji: '💎', actionLabel: isAr ? 'عرض المكافآت' : 'View Rewards' };
     }
     if (t.includes('offer') || t.includes('discount') || t.includes('sale') || c.includes('offer')) {
-      return { emoji: '🏷️', actionLabel: 'View Offer' };
+      return { emoji: '🏷️', actionLabel: isAr ? 'عرض العرض' : 'View Offer' };
     }
     if (t.includes('wishlist') || t.includes('back in stock')) {
-      return { emoji: '❤️', actionLabel: 'View Item' };
+      return { emoji: '❤️', actionLabel: isAr ? 'عرض القطعة' : 'View Item' };
     }
     if (t.includes('birthday') || t.includes('gift')) {
-      return { emoji: '🎁', actionLabel: 'Claim Reward' };
+      return { emoji: '🎁', actionLabel: isAr ? 'استلم المكافأة' : 'Claim Reward' };
     }
     if (t.includes('review') || t.includes('published')) {
-      return { emoji: '⭐', actionLabel: 'View Review' };
+      return { emoji: '⭐', actionLabel: isAr ? 'عرض التقييم' : 'View Review' };
     }
     if (c.includes('ticket') || c.includes('support') || t.includes('support') || t.includes('message')) {
-      return { emoji: '💬', actionLabel: 'View Message' };
+      return { emoji: '💬', actionLabel: isAr ? 'عرض الرسالة' : 'View Message' };
     }
-    return { emoji: '🛍️', actionLabel: 'View Details' };
+    return { emoji: '🛍️', actionLabel: details };
   };
 
   const visual = getCustomerVisual(notification.title, notification.category);
@@ -398,7 +421,7 @@ function CustomerNotificationCard({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-zinc-300 hover:text-[#D4AF37] bg-white/5 hover:bg-white/10 border border-white/10 rounded-md transition-all cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>Mark Read</span>
+                <span>{isAr ? 'تحديد كمقروء' : 'Mark Read'}</span>
               </button>
             )}
 
@@ -407,7 +430,7 @@ function CustomerNotificationCard({
               className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-zinc-400 hover:text-red-400 bg-white/5 hover:bg-red-500/10 border border-white/10 hover:border-red-500/20 rounded-md transition-all cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete</span>
+              <span>{isAr ? 'حذف' : 'Delete'}</span>
             </button>
           </div>
 

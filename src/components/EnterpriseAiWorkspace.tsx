@@ -104,9 +104,12 @@ export const EnterpriseAiWorkspace: React.FC = () => {
   useEffect(() => {
     fetchData();
 
-    // Supabase Realtime subscription
+    // Supabase Realtime subscription.
+    // A fixed channel name is returned in its already-subscribed state on remount, and
+    // adding a listener to that channel throws. Use a unique name for every mount.
+    const channelName = `ai-workspace-realtime-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const promptsChannel = supabaseClient
-      .channel('ai-workspace-realtime')
+      .channel(channelName)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'zoal_ai_prompts' },

@@ -132,7 +132,7 @@ export default function CookieConsent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 30 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md md:left-6 md:bottom-6 md:translate-x-0 md:w-full z-[100] bg-[#030303] text-white border border-[#D4AF37] p-5 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.1)] overflow-hidden"
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto md:left-6 md:bottom-6 md:translate-x-0 md:w-full z-[100] bg-[#030303] text-white border border-[#D4AF37] p-4 sm:p-5 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.1)]"
             dir={isAr ? 'rtl' : 'ltr'}
           >
             {/* Top gold accent thread line */}
@@ -149,7 +149,7 @@ export default function CookieConsent() {
               </div>
               <button 
                 onClick={handleEssentialOnly}
-                className="text-zinc-500 hover:text-white transition-colors p-1 rounded-sm shrink-0"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center text-zinc-500 hover:text-white transition-colors p-2 rounded-sm shrink-0"
                 title={isAr ? 'إغلاق' : 'Close'}
               >
                 <X className="w-4 h-4" />
@@ -167,7 +167,7 @@ export default function CookieConsent() {
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="text-xs font-mono text-zinc-400 hover:text-[#D4AF37] underline transition-colors cursor-pointer self-start sm:self-center"
+                className="inline-flex min-h-[40px] items-center self-start text-xs font-mono text-zinc-400 hover:text-[#D4AF37] underline transition-colors cursor-pointer sm:self-center"
               >
                 {isAr ? 'إعدادات الكوكيز' : 'Cookie Settings'}
               </button>
@@ -176,21 +176,21 @@ export default function CookieConsent() {
                 <button
                   type="button"
                   onClick={handleEssentialOnly}
-                  className="px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 rounded-md transition-all cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 rounded-md transition-all cursor-pointer whitespace-nowrap"
                 >
                   {isAr ? 'الأساسية فقط' : 'Essential Only'}
                 </button>
                 <button
                   type="button"
                   onClick={handleEssentialOnly}
-                  className="px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 rounded-md transition-all cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 rounded-md transition-all cursor-pointer whitespace-nowrap"
                 >
                   {isAr ? 'رفض الكل' : 'Reject All'}
                 </button>
                 <button
                   type="button"
                   onClick={handleAcceptAll}
-                  className="px-4 py-2 text-xs font-mono uppercase tracking-wider text-black font-semibold bg-[#D4AF37] hover:bg-[#e0b83e] rounded-md transition-all cursor-pointer shadow-md shadow-[#D4AF37]/10 whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2 text-xs font-mono uppercase tracking-wider text-black font-semibold bg-[#D4AF37] hover:bg-[#e0b83e] rounded-md transition-all cursor-pointer shadow-md shadow-[#D4AF37]/10 whitespace-nowrap"
                 >
                   {isAr ? 'قبول الكل' : 'Accept All'}
                 </button>
@@ -220,7 +220,7 @@ export default function CookieConsent() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-lg bg-[#0a0a0a] text-white border border-[#D4AF37] p-6 rounded-lg shadow-2xl overflow-hidden"
+                              className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-[#0a0a0a] text-white border border-[#D4AF37] p-4 sm:p-6 rounded-lg shadow-2xl"
             >
               {/* Top gold bar */}
               <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
@@ -241,7 +241,7 @@ export default function CookieConsent() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="text-zinc-400 hover:text-white p-1 rounded-sm transition-colors"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center text-zinc-400 hover:text-white p-2 rounded-sm transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -290,7 +290,8 @@ export default function CookieConsent() {
                   <button
                     type="button"
                     onClick={() => setAnalytics(!analytics)}
-                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center"
+                    aria-label={isAr ? 'ملفات تحليلات الأداء' : 'Analytics Cookies'}
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center after:absolute after:-inset-3 after:content-['']"
                     style={{ backgroundColor: analytics ? '#D4AF37' : '#27272a' }}
                   >
                     <span
@@ -319,7 +320,8 @@ export default function CookieConsent() {
                   <button
                     type="button"
                     onClick={() => setMarketing(!marketing)}
-                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center"
+                    aria-label={isAr ? 'ملفات التسويق' : 'Marketing Cookies'}
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center after:absolute after:-inset-3 after:content-['']"
                     style={{ backgroundColor: marketing ? '#D4AF37' : '#27272a' }}
                   >
                     <span
@@ -348,7 +350,8 @@ export default function CookieConsent() {
                   <button
                     type="button"
                     onClick={() => setPreferences(!preferences)}
-                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center"
+                    aria-label={isAr ? 'ملفات التفضيلات الشخصية' : 'Preference Cookies'}
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center after:absolute after:-inset-3 after:content-['']"
                     style={{ backgroundColor: preferences ? '#D4AF37' : '#27272a' }}
                   >
                     <span

@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Sparkles, Heart, ShoppingBag, Eye, X, ShieldAlert, ArrowUpRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { BrandingProvider, useBranding } from './components/BrandingContext';
 import { Product, CartItem, Order } from './types';
 import { SEED_MOCK_ORDERS } from './data';
 import { BlogPost } from './types/blog';
 import { useTranslation } from 'react-i18next';
 import PremiumBrandedLoader from './components/common/PremiumBrandedLoader';
-import MapPickerPage from './components/MapPickerPage';
 
 // Static / High Priority Core Viewport Imports (for zero-shift, immediate initial paint)
 import Navbar from './components/Navbar';
@@ -16,6 +15,7 @@ import Scrolltelling from './components/Scrolltelling';
 import { SafeImage, useGlobalProducts, resolveProductImage } from './imageRegistry';
 import Footer from './components/Footer';
 import { formatCurrency } from './utils';
+import { LUX_EASE } from './lib/motion';
 import { supabaseClient } from './lib/supabaseClient';
 import GlobalNotificationRenderer from './components/GlobalNotificationRenderer';
 import { dispatchNotification } from './lib/notificationDispatcher';
@@ -85,6 +85,7 @@ const lazyWithRetry = (importFn: () => Promise<any>) => {
   });
 };
 
+const MapPickerPage = lazyWithRetry(() => import('./components/MapPickerPage'));
 const Store = lazyWithRetry(() => import('./components/Store'));
 const ProductDetail = lazyWithRetry(() => import('./components/ProductDetail'));
 const Cart = lazyWithRetry(() => import('./components/Cart'));
@@ -146,6 +147,20 @@ function AppContent() {
   useEffect(() => {
     document.documentElement.lang = i18n.language;
     document.documentElement.dir = i18n.language === 'ar' ? 'rtl' : 'ltr';
+  }, [i18n.language]);
+
+  // Language switch: dip the page opacity for a moment so Arabic and English
+  // swap with a cross-fade instead of a hard jump. Skipped on first render.
+  const [isLangSwitching, setIsLangSwitching] = useState(false);
+  const langSwitchReadyRef = useRef(false);
+  useLayoutEffect(() => {
+    if (!langSwitchReadyRef.current) {
+      langSwitchReadyRef.current = true;
+      return;
+    }
+    setIsLangSwitching(true);
+    const timer = setTimeout(() => setIsLangSwitching(false), 170);
+    return () => clearTimeout(timer);
   }, [i18n.language]);
 
   // Navigation states
@@ -1309,19 +1324,22 @@ function AppContent() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="bg-black text-white min-h-screen font-sans selection:bg-gold-pure selection:text-black relative overflow-x-clip">
-      <SEO currentPage={currentPage} selectedProduct={selectedProduct} selectedPost={selectedPost} authModalOpen={authModalOpen} authModalView={authModalView} />
+      <SEO currentPage={currentPage} selectedProduct={selectedProduct} selectedPost={selectedPost} authModalOpen={authModalOpen} authModalView={authModalView} products={allProducts} />
       
       {/* Ambience Soft Glows from Artistic Flair */}
       <div className="absolute top-[-100px] left-[-100px] w-[400px] h-[400px] bg-[#D4AF37] opacity-5 blur-[120px] rounded-full pointer-events-none z-0"></div>
       <div className="absolute top-[40%] right-[-150px] w-[500px] h-[500px] bg-[#D4AF37] opacity-[0.03] blur-[150px] rounded-full pointer-events-none z-0"></div>
 
-      {/* Side Vertical Label for Luxury Editorial Aesthetic */}
-      <div className="fixed right-6 top-1/2 -translate-y-1/2 hidden xl:flex flex-col items-center space-y-8 z-30 pointer-events-none">
-        <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
-        <span className="vertical-text rotate-180 text-[8.5px] tracking-[0.55em] text-[#D4AF37] uppercase select-none font-display font-medium" style={{ writingMode: 'vertical-rl' }}>{t('app.curated_excellence')}</span>
-        <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
-      </div>
+      {/* Side Vertical Label for Luxury Editorial Aesthetic (public pages only; it overlapped the admin panels) */}
+      {currentPage !== 'admin' && currentPage !== 'dashboard' && (
+        <div className="fixed right-6 top-1/2 -translate-y-1/2 hidden xl:flex flex-col items-center space-y-8 z-30 pointer-events-none">
+          <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
+          <span className="vertical-text rotate-180 text-[8.5px] tracking-[0.55em] text-[#D4AF37] uppercase select-none font-display font-medium" style={{ writingMode: 'vertical-rl' }}>{t('app.curated_excellence')}</span>
+          <div className="w-[1px] h-24 bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent"></div>
+        </div>
+      )}
 
       {/* Dior Floating Translucent Header */}
       {currentPage !== 'admin' && currentPage !== 'dashboard' && !(currentPage === 'track' && currentUser) && (
@@ -1346,6 +1364,7 @@ function AppContent() {
       )}
 
       {/* RENDER ACTIVE SCREEN CONTROLLER */}
+      <div className={`zoal-lang-switch ${isLangSwitching ? 'is-switching' : ''}`}>
       <Suspense fallback={<PremiumLoader inline={true} />}>
         {selectedProduct ? (
         <ProductDetail
@@ -1381,11 +1400,11 @@ function AppContent() {
               />
 
               {/* FEATURED POPULAR COLLECTIONS SECTION */}
-              <section className="bg-black py-8 sm:py-24 border-b border-white/5">
+              <section className="bg-black py-14 sm:py-20 md:py-24 border-b border-white/5">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   
                   <div 
-                    className="text-center mb-4 sm:mb-16"
+                    className="text-center mb-8 sm:mb-12 md:mb-16"
                   >
                     <h2 className="text-2xl sm:text-4xl font-bold tracking-[0.25em] text-white font-display uppercase">
                       {t('home.featured.title')}
@@ -1417,7 +1436,7 @@ function AppContent() {
                         navigateTo('store');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="text-[#D4AF37] hover:text-white transition-colors duration-300 text-[10px] tracking-widest uppercase font-semibold inline-flex items-center gap-1"
+                      className="text-[#D4AF37] hover:text-white transition-colors duration-300 text-[10px] tracking-widest uppercase font-semibold inline-flex min-h-[40px] items-center gap-1"
                     >
                       {t('home.actions.view_all')} →
                     </button>
@@ -1432,8 +1451,12 @@ function AppContent() {
                     {popularHighlights.slice(0, 3).map((item, index) => {
                       const isActive = index === activeMobileFeaturedCard;
                       return (
-                        <div
+                        <motion.div
                           key={`mobile-featured-${item.id}-${index}`}
+                          initial={{ opacity: 0 }}
+                          whileInView={{ opacity: 1 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          transition={{ duration: 0.45, ease: 'easeOut', delay: Math.min(index * 0.06, 0.18) }}
                           onClick={() => {
                             setSelectedProduct(item);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1477,7 +1500,7 @@ function AppContent() {
                               </div>
                             </div>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     })}
                   </div>
@@ -1485,13 +1508,20 @@ function AppContent() {
                   {/* DESKTOP GRID (>=768px) */}
                   <motion.div 
                     key="popular-highlights-grid"
-                    className="hidden md:grid md:grid-cols-3 gap-8"
+                    initial="hidden"
+                    whileInView="show"
+                    viewport={{ once: true, amount: 0.15 }}
+                    className="hidden md:grid md:grid-cols-3 gap-6 lg:gap-8"
                   >
                     {popularHighlights.slice(0, 3).map((item, index) => (
                       <motion.div
                         variants={{
-                          hidden: { opacity: 1, y: 0, rotateX: 0 },
-                          show: { opacity: 1, y: 0, rotateX: 0, transition: { duration: 0 } }
+                          hidden: { opacity: 0, y: 16 },
+                          show: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.55, ease: LUX_EASE, delay: Math.min(index * 0.07, 0.21) }
+                          }
                         }}
                         key={`desktop-featured-${item.id}-${index}`}
                         onClick={() => {
@@ -1915,6 +1945,7 @@ function AppContent() {
         </>
       )}
       </Suspense>
+      </div>
 
       {/* BOUTIQUE FOOTER SECTOR */}
       {currentPage !== 'admin' && (
@@ -2061,5 +2092,6 @@ function AppContent() {
       )}
 
     </div>
+    </MotionConfig>
   );
 }

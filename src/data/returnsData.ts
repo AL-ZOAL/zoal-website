@@ -38,9 +38,9 @@ export const DEFAULT_RETURNS_CONFIG: ReturnsConfig = {
   returnWindowDays: 7,
   returnWindowDaysPromo: 14,
   inspectionDaysEn: "1–3 Business Days",
-  inspectionDaysAr: "1-3 أيام عمل",
+  inspectionDaysAr: "من 1 إلى 3 أيام عمل",
   refundProcessingDaysEn: "3–10 Business Days",
-  refundProcessingDaysAr: "3-10 أيام عمل",
+  refundProcessingDaysAr: "من 3 إلى 10 أيام عمل",
   supportWhatsApp: "+966 56 769 9315",
   supportEmail: "alzoal3003@gmail.com",
   supportPhone: "+966 56 769 9315",
@@ -49,7 +49,7 @@ export const DEFAULT_RETURNS_CONFIG: ReturnsConfig = {
   supportHoursEn: "Daily: 9:00 AM – 11:00 PM (AST)",
   supportHoursAr: "يومياً: 9:00 صباحاً – 11:00 مساءً",
   exchangeOptionsEn: ["Different Size", "Different Color", "Replacement Item (subject to stock availability)"],
-  exchangeOptionsAr: ["مقاس مختلف", "لون مختلف", "منتج بديل (خاضع لتوفر المخزون)"],
+  exchangeOptionsAr: ["مقاس مختلف", "لون مختلف", "منتج بديل (حسب توفر المخزون)"],
   nonReturnableEn: [
     "Food & Beverage (Fresh bakery, bread, cakes, pastries, cookies, opened coffee or tea)",
     "Cosmetics & Personal Care (Opened beauty, skincare, makeup, perfumes)",
@@ -60,9 +60,9 @@ export const DEFAULT_RETURNS_CONFIG: ReturnsConfig = {
   nonReturnableAr: [
     "المأكولات والمشروبات (المخبوزات الطازجة، الخبز، الكعك، الحلويات، القهوة والشاي المفتوحة)",
     "مستحضرات التجميل والعناية الشخصية المفتوحة (منتجات العناية بالبشرة والمكياج والعطور المفتوحة)",
-    "الثياب الفاخرة المفصلة خصيصاً بمقاسات معينة أو الملابس المعدلة",
+    "الثياب المفصّلة حسب الطلب، أو الملابس المعدّلة",
     "بطاقات الهدايا الرقمية والمنتجات المشتراة في التصفية النهائية والخصومات",
-    "المنتجات الحساسة لداعي الصحة والسلامة العامة والتعقيم"
+    "المنتجات الحساسة لأسباب صحية"
   ]
 };
 

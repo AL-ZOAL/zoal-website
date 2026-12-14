@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { MapPin, Check, X, ZoomIn, ZoomOut, Compass, CheckCircle2, Navigation, Layers, Route, Clock3, Search, Crosshair, Utensils, ShoppingCart, Fuel, HeartPulse, Landmark, Loader2 } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import { ZOAL_BRANCH } from '../constants';
 
 interface RouteGeoJsonFeature {
   type: 'Feature';
@@ -19,13 +20,39 @@ const MAPBOX_STYLES = {
   terrain: 'mapbox://styles/mapbox/outdoors-v12',
 } as const;
 
-// Fixed ZOAL physical branch location. Customer map interactions must never move this pin.
-const ZOAL_BRANCH = {
-  name: 'ZOAL Flagship Store',
-  address: '9H9F+57P, Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia',
-  lat: 25.36791195179952,
-  lng: 49.57307052488341,
-} as const;
+const ROUTE_SOURCE_ID = 'zoal-route';
+const ROUTE_CASING_LAYER_ID = 'zoal-route-casing';
+const ROUTE_LINE_LAYER_ID = 'zoal-route-line';
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] as string
+  ));
+
+/** Draw the branch route with a dark casing, so the gold line stays visible on every style. */
+function addRouteLayers(map: mapboxgl.Map, feature: RouteGeoJsonFeature) {
+  if (!map.getSource(ROUTE_SOURCE_ID)) {
+    map.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: feature });
+  }
+  if (!map.getLayer(ROUTE_CASING_LAYER_ID)) {
+    map.addLayer({
+      id: ROUTE_CASING_LAYER_ID,
+      type: 'line',
+      source: ROUTE_SOURCE_ID,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#111111', 'line-width': 9, 'line-opacity': 0.4 },
+    });
+  }
+  if (!map.getLayer(ROUTE_LINE_LAYER_ID)) {
+    map.addLayer({
+      id: ROUTE_LINE_LAYER_ID,
+      type: 'line',
+      source: ROUTE_SOURCE_ID,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#D4AF37', 'line-width': 4.5, 'line-opacity': 0.95 },
+    });
+  }
+}
 
 type MapboxStyleKey = keyof typeof MAPBOX_STYLES;
 
@@ -65,6 +92,7 @@ export default function MapPickerPage() {
   const currentLocationMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const zoalBranchMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const mapboxReadyRef = useRef(false);
+  const poiMarkersRef = useRef<mapboxgl.Marker[]>([]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -144,7 +172,9 @@ export default function MapPickerPage() {
     let mapLoaded = false;
 
     if (!token.startsWith('pk.')) {
-      const message = isAr ? 'Mapbox টোকেন পাওয়া যায়নি। Vercel-এ VITE_MAPBOX_PUBLIC_TOKEN সেট করুন।' : 'Mapbox token is missing or invalid. Check VITE_MAPBOX_PUBLIC_TOKEN in Vercel.';
+      const message = isAr
+        ? 'الخريطة غير مهيأة. أضف مفتاح VITE_MAPBOX_PUBLIC_TOKEN إلى إعدادات النشر.'
+        : 'Map is not configured. Add VITE_MAPBOX_PUBLIC_TOKEN to the deployment environment.';
       console.error(message);
       setMapboxError(message);
       setIsMapboxReady(false);
@@ -167,8 +197,11 @@ export default function MapPickerPage() {
         attributionControl: true,
         dragRotate: false,
         pitchWithRotate: false,
-        failIfMajorPerformanceCaveat: false
+        failIfMajorPerformanceCaveat: false,
+        antialias: true,
+        maxPitch: 0
       });
+      map.addControl(new mapboxgl.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
 
       const markerElement = document.createElement('div');
       markerElement.className = 'custom-map-picker-pin';
@@ -183,8 +216,12 @@ export default function MapPickerPage() {
       branchElement.className = 'zoal-branch-marker';
       branchElement.setAttribute('aria-label', ZOAL_BRANCH.name);
       branchElement.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none"><div style="width:38px;height:38px;border-radius:9999px;background:#111;border:2px solid #D4AF37;box-shadow:0 0 20px rgba(212,175,55,.7);display:flex;align-items:center;justify-content:center;font-size:19px">🏪</div><div style="padding:3px 7px;border-radius:9999px;background:rgba(0,0,0,.9);border:1px solid rgba(212,175,55,.55);color:#fff;font:700 10px/1.2 Inter,Arial,sans-serif;white-space:nowrap">ZOAL Branch</div></div>';
+      const branchPopup = new mapboxgl.Popup({ offset: 28, closeButton: false })
+        .setText(`${ZOAL_BRANCH.name} - ${ZOAL_BRANCH.address}`);
+
       zoalBranchMarkerRef.current = new mapboxgl.Marker({ element: branchElement, anchor: 'bottom' })
         .setLngLat([ZOAL_BRANCH.lng, ZOAL_BRANCH.lat])
+        .setPopup(branchPopup)
         .addTo(map);
 
       mapboxMapRef.current = map;
@@ -222,16 +259,19 @@ export default function MapPickerPage() {
       });
       map.on('style.load', () => {
         tuneGoogleLikeLabels();
-        if (routeGeoJsonRef.current) {
-          const feature = routeGeoJsonRef.current;
-          if (!map.getSource('zoal-route')) map.addSource('zoal-route', { type: 'geojson', data: feature });
-          if (!map.getLayer('zoal-route-line')) map.addLayer({ id: 'zoal-route-line', type: 'line', source: 'zoal-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#D4AF37', 'line-width': 5, 'line-opacity': 0.9 } });
-        }
+        const feature = routeGeoJsonRef.current;
+        if (!feature) return;
+        const source = map.getSource(ROUTE_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+        if (source) source.setData(feature);
+        addRouteLayers(map, feature);
       });
       map.on('zoomend', () => setZoom(map.getZoom()));
       map.on('click', (e) => {
         const newLng = e.lngLat.lng;
         const newLat = e.lngLat.lat;
+        poiMarkersRef.current.forEach((poiMarker) => poiMarker.remove());
+        poiMarkersRef.current = [];
+        setActiveCategory(null);
         setLat(newLat);
         setLng(newLng);
         marker.setLngLat([newLng, newLat]);
@@ -290,15 +330,15 @@ export default function MapPickerPage() {
     const map = mapboxMapRef.current;
     if (!map || mapboxStyle === styleKey) return;
 
-    const nextStyle = MAPBOX_STYLES[styleKey];
-    map.setStyle(nextStyle);
+    map.setStyle(MAPBOX_STYLES[styleKey]);
   };
 
   const clearRoute = () => {
     const map = mapboxMapRef.current;
     if (!map) return;
-    if (map.getLayer('zoal-route-line')) map.removeLayer('zoal-route-line');
-    if (map.getSource('zoal-route')) map.removeSource('zoal-route');
+    if (map.getLayer(ROUTE_LINE_LAYER_ID)) map.removeLayer(ROUTE_LINE_LAYER_ID);
+    if (map.getLayer(ROUTE_CASING_LAYER_ID)) map.removeLayer(ROUTE_CASING_LAYER_ID);
+    if (map.getSource(ROUTE_SOURCE_ID)) map.removeSource(ROUTE_SOURCE_ID);
     routeGeoJsonRef.current = null;
     setRouteInfo(null);
   };
@@ -318,15 +358,27 @@ export default function MapPickerPage() {
       const route = data?.routes?.[0];
       if (!route?.geometry) throw new Error('No route found');
 
-      const source = map.getSource('zoal-route') as mapboxgl.GeoJSONSource | undefined;
       const feature = { type: 'Feature', properties: {}, geometry: route.geometry } as RouteGeoJsonFeature;
+      const source = map.getSource(ROUTE_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
       if (source) source.setData(feature);
-      else {
-        map.addSource('zoal-route', { type: 'geojson', data: feature });
-        map.addLayer({ id: 'zoal-route-line', type: 'line', source: 'zoal-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#D4AF37', 'line-width': 5, 'line-opacity': 0.9 } });
-      }
+      addRouteLayers(map, feature);
       routeGeoJsonRef.current = feature;
       setRouteInfo({ distanceKm: Number((route.distance / 1000).toFixed(1)), durationMin: Math.max(1, Math.round(route.duration / 60)) });
+
+      // Show the whole route, but only move the camera when part of it is off screen.
+      const coordinates = (route.geometry.coordinates || []) as [number, number][];
+      if (coordinates.length > 1) {
+        const bounds = new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]);
+        coordinates.forEach((coordinate) => bounds.extend(coordinate));
+        const view = map.getBounds();
+        if (!view.contains(bounds.getSouthWest()) || !view.contains(bounds.getNorthEast())) {
+          map.fitBounds(bounds, {
+            padding: { top: 150, bottom: 210, left: 60, right: 60 },
+            maxZoom: 16,
+            duration: 900,
+          });
+        }
+      }
     } catch (error) {
       console.warn('Unable to load driving route:', error);
       setRouteInfo(null);
@@ -400,6 +452,56 @@ export default function MapPickerPage() {
     }
   };
 
+  const clearPoiMarkers = () => {
+    poiMarkersRef.current.forEach((marker) => marker.remove());
+    poiMarkersRef.current = [];
+  };
+
+  // Show every nearby place on the map so a category search has a visible result.
+  const renderPoiMarkers = (features: any[]) => {
+    clearPoiMarkers();
+    const bounds = new mapboxgl.LngLatBounds();
+    const map = mapboxMapRef.current;
+    if (!map) return bounds;
+
+    features.forEach((feature) => {
+      const coordinates = feature?.geometry?.coordinates;
+      if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+      const [poiLng, poiLat] = coordinates as [number, number];
+      const name = String(feature?.properties?.name || '');
+      const address = String(feature?.properties?.full_address || feature?.properties?.place_formatted || '');
+
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.className = 'zoal-poi-marker';
+      element.setAttribute('aria-label', name || 'Place');
+      element.style.cssText = 'background:transparent;border:0;padding:0;cursor:pointer;line-height:0';
+      element.innerHTML = '<span style="display:block;width:18px;height:18px;border-radius:9999px;background:#D4AF37;border:2px solid #111;box-shadow:0 2px 10px rgba(0,0,0,.45)"></span>';
+
+      const popup = new mapboxgl.Popup({ offset: 12, closeButton: false }).setHTML(
+        `<div style="font:600 12px/1.35 Inter,Arial,sans-serif;color:#111;max-width:190px">${escapeHtml(name || 'Place')}${
+          address ? `<div style="font-weight:400;font-size:11px;color:#666;margin-top:2px">${escapeHtml(address)}</div>` : ''
+        }</div>`
+      );
+
+      const marker = new mapboxgl.Marker({ element, anchor: 'bottom' })
+        .setLngLat([poiLng, poiLat])
+        .setPopup(popup)
+        .addTo(map);
+
+      element.addEventListener('click', () => {
+        setLat(poiLat);
+        setLng(poiLng);
+        setAddressPreview(address || name);
+      });
+
+      bounds.extend([poiLng, poiLat]);
+      poiMarkersRef.current.push(marker);
+    });
+
+    return bounds;
+  };
+
   const handleSelectSearchResult = async (suggestion: { mapbox_id: string; name?: string }) => {
     const token = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
     if (!token.startsWith('pk.')) return;
@@ -416,6 +518,7 @@ export default function MapPickerPage() {
       const coordinates = feature?.geometry?.coordinates;
       if (!Array.isArray(coordinates) || coordinates.length < 2) return;
       const [newLng, newLat] = coordinates;
+      clearPoiMarkers();
       setLng(newLng);
       setLat(newLat);
       setSearchQuery(feature?.properties?.name || suggestion.name || '');
@@ -446,12 +549,10 @@ export default function MapPickerPage() {
       const response = await fetch(url.toString());
       if (!response.ok) throw new Error('Category search failed');
       const data = await response.json();
-      const feature = data?.features?.[0];
-      if (feature?.geometry?.coordinates) {
-        const [newLng, newLat] = feature.geometry.coordinates;
-        setLng(newLng);
-        setAddressPreview(feature?.properties?.full_address || feature?.properties?.name || '');
-        mapboxMapRef.current?.flyTo({ center: [newLng, newLat], zoom: 16, duration: 700 });
+      const features = Array.isArray(data?.features) ? data.features : [];
+      const bounds = renderPoiMarkers(features);
+      if (!bounds.isEmpty() && mapboxMapRef.current) {
+        mapboxMapRef.current.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 800 });
       }
     } catch (error) {
       console.warn('Category search failed:', error);
@@ -560,6 +661,11 @@ export default function MapPickerPage() {
     if (!currentLocation) clearRoute();
   }, [currentLocation]);
 
+  useEffect(() => () => {
+    poiMarkersRef.current.forEach((marker) => marker.remove());
+    poiMarkersRef.current = [];
+  }, []);
+
   const handleRecenter = () => {
     if (currentLocation && mapboxMapRef.current) mapboxMapRef.current.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 16, duration: 700 });
     else handleUseCurrentGPS();
@@ -658,14 +764,37 @@ export default function MapPickerPage() {
             </div>
           </div>
         )}
-        <div
-          ref={mapContainerRef}
-          className="zoal-map-picker w-full h-full bg-[#0a0a0a]"
-          style={{ minHeight: '100%' }}
-        />
+        <div className="relative w-full h-full">
+          <div
+            ref={mapContainerRef}
+            className="zoal-map-picker w-full h-full bg-[#0a0a0a]"
+            style={{ minHeight: '100%' }}
+          />
+
+          {!isMapboxReady && !mapboxError && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0a0a0a]/90 pointer-events-none">
+              <Loader2 className="w-6 h-6 text-[#D4AF37] animate-spin" />
+              <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
+                {isAr ? 'جاري تحميل الخريطة...' : 'Loading map...'}
+              </p>
+            </div>
+          )}
+
+          {mapboxError && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0a0a0a]/95 p-6">
+              <div className="max-w-sm text-center space-y-2">
+                <MapPin className="w-7 h-7 text-[#D4AF37] mx-auto" />
+                <p className="text-sm font-bold uppercase tracking-wider text-white">
+                  {isAr ? 'الخريطة غير متاحة' : 'Map unavailable'}
+                </p>
+                <p className="text-[11px] leading-relaxed text-zinc-400 font-mono break-words">{mapboxError}</p>
+              </div>
+            </div>
+          )}
+        </div>
 
         {isMapboxReady && (
-        <div className="absolute top-[76px] sm:top-24 start-3 sm:start-6 z-30">
+        <div className="absolute top-[176px] sm:top-[208px] start-3 sm:start-6 z-30">
           <div className="relative">
             <button
               type="button"
@@ -708,13 +837,16 @@ export default function MapPickerPage() {
         )}
 
         {isMapboxReady && routeInfo && (
-          <div className="absolute top-[132px] sm:top-40 end-3 sm:end-6 z-30 bg-black/90 border border-white/10 rounded-xl shadow-2xl backdrop-blur-xl px-3 py-2.5 min-w-40">
-            <div className="flex items-center gap-2 text-xs font-bold text-white"><Route className="w-4 h-4 text-[#D4AF37]" />{routeInfo.distanceKm} km</div>
+          <div className="absolute top-[236px] sm:top-[268px] start-3 sm:start-6 z-30 bg-black/90 border border-white/10 rounded-xl shadow-2xl backdrop-blur-xl px-3 py-2.5 min-w-[8rem]">
+            <div className="text-[9px] font-mono uppercase tracking-widest text-zinc-500">
+              {isAr ? 'من فرع زوال' : 'FROM ZOAL BRANCH'}
+            </div>
+            <div className="flex items-center gap-2 mt-1 text-xs font-bold text-white"><Route className="w-4 h-4 text-[#D4AF37]" />{routeInfo.distanceKm} km</div>
             <div className="flex items-center gap-2 mt-1 text-[10px] text-zinc-400"><Clock3 className="w-3.5 h-3.5" />{routeInfo.durationMin} min</div>
           </div>
         )}
 
-        <div className="absolute bottom-[calc(13.5rem+env(safe-area-inset-bottom))] sm:bottom-[calc(11rem+env(safe-area-inset-bottom))] end-3 sm:end-6 z-30 flex flex-col gap-2">
+        <div className="absolute bottom-[calc(10.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(11rem+env(safe-area-inset-bottom))] end-3 sm:end-6 z-30 flex flex-col gap-2">
           <button
             type="button"
             onClick={handleRecenter}

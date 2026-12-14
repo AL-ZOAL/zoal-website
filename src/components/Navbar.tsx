@@ -62,6 +62,25 @@ export default React.memo(function Navbar({
   // Compute total items inside the shopping cart
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  // Keep the address bar in step with the chosen language so the canonical and
+  // hreflang URLs stay true after a reload.
+  const syncLanguageUrl = (next: 'ar' | 'en') => {
+    try {
+      const url = new URL(window.location.href);
+      if (next === 'ar') url.searchParams.set('lang', 'ar');
+      else url.searchParams.delete('lang');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch (_) {
+      // A blocked history API must not stop the language change.
+    }
+  };
+
+  const changeLanguage = (next: 'ar' | 'en') => {
+    i18n.changeLanguage(next);
+    localStorage.setItem('zoal_language', next);
+    syncLanguageUrl(next);
+  };
+
   const getDashboardLabel = () => {
     const role = (currentUser as any)?.role;
     if (role === 'owner') return t('profile_dropdown.owner_dashboard');
@@ -94,16 +113,22 @@ export default React.memo(function Navbar({
             aria-label={t('nav.home_aria', { defaultValue: 'Return to Home' })}
           >
             <div className="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 shrink-0 flex items-center justify-center">
-              <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-black transition-transform duration-500 ease-out group-hover:scale-105">
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-black"
+              >
+                <span aria-hidden="true" className="zoal-logo-sheen z-20" />
                 <img
                   src={settings.businessLogo || BRANDING.LOGO}
                   alt={settings.businessName}
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO;
                   }}
-                  className="w-[145%] h-[145%] max-w-[145%] object-cover select-none pointer-events-none shrink-0"
+                  className="zoal-logo-mark w-[145%] h-[145%] max-w-[145%] object-cover select-none pointer-events-none shrink-0 transition-transform duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                 />
-              </div>
+              </motion.div>
             </div>
           </button>
 
@@ -122,11 +147,15 @@ export default React.memo(function Navbar({
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative text-[9px] xl:text-[10px] uppercase tracking-[0.15em] xl:tracking-[0.2em] font-light transition-all duration-300 hover:text-[#D4AF37] cursor-pointer py-1.5 ${
+                  className={`relative group text-[9px] xl:text-[10px] uppercase tracking-[0.15em] xl:tracking-[0.2em] font-light transition-all duration-300 hover:text-[#D4AF37] cursor-pointer py-1.5 ${
                     isActive ? 'text-[#D4AF37] font-semibold' : 'text-zinc-300'
                   }`}
                 >
                   {link.name}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0 left-0 h-[1px] w-full origin-left scale-x-0 bg-[#D4AF37]/70 transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 rtl:origin-right"
+                  />
                   {isActive && (
                     <span className="absolute bottom-0 left-0 w-full h-[1px] bg-[#D4AF37]" />
                   )}
@@ -140,11 +169,7 @@ export default React.memo(function Navbar({
             
             {/* Language Switcher */}
             <button
-              onClick={() => {
-                const nextLang = i18n.language === 'ar' ? 'en' : 'ar';
-                i18n.changeLanguage(nextLang);
-                localStorage.setItem('zoal_language', nextLang);
-              }}
+              onClick={() => changeLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
               className="flex items-center gap-1.5 text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold ml-4 rtl:mr-4 rtl:ml-0"
               title={i18n.language === 'ar' ? 'English' : 'العربية'}
               aria-label="Switch Language"
@@ -428,11 +453,7 @@ export default React.memo(function Navbar({
 
             {/* Mobile Language Switcher */}
             <button
-              onClick={() => {
-                const nextLang = i18n.language === 'ar' ? 'en' : 'ar';
-                i18n.changeLanguage(nextLang);
-                localStorage.setItem('zoal_language', nextLang);
-              }}
+              onClick={() => changeLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
               className="flex items-center gap-1 text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold px-1 min-h-[44px]"
               title={i18n.language === 'ar' ? 'English' : 'العربية'}
               aria-label="Switch Language"
@@ -458,7 +479,7 @@ export default React.memo(function Navbar({
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-black/95 border-b border-white/5 py-4 px-6 space-y-3 animate-fade-in">
+        <div className="lg:hidden bg-[#050505] border-b border-white/5 py-4 px-5 sm:px-6 space-y-3 animate-fade-in max-h-[calc(100dvh-50px)] overflow-y-auto overscroll-contain">
           {navLinks.map((link, idx) => {
             const isActive = currentPage === link.id && (!link.category || link.category === selectedCategoryFilter);
             return (
@@ -515,9 +536,7 @@ export default React.memo(function Navbar({
             {/* Language Selection List inside Drawer */}
             <button
               onClick={() => {
-                const nextLang = i18n.language === 'ar' ? 'en' : 'ar';
-                i18n.changeLanguage(nextLang);
-                localStorage.setItem('zoal_language', nextLang);
+                changeLanguage(i18n.language === 'ar' ? 'en' : 'ar');
                 setMobileMenuOpen(false);
               }}
               className="flex items-center gap-1.5 text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold ml-4 rtl:mr-4 rtl:ml-0"

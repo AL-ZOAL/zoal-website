@@ -1,25 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, BarChart3, Package, Users, Shield, Landmark, Calendar, Activity, ArrowUpRight, Award, ChevronRight, Sliders, Globe, RefreshCw, Sparkles, Layers, FileText, CheckCircle2, Download, Clock, Landmark as BranchIcon, Briefcase, Bell } from 'lucide-react';
-import { ResponsiveContainer, LineChart, XAxis, YAxis, Tooltip, BarChart, Bar, Line } from 'recharts';
+import {
+  Wallet, Percent, Activity, TrendingUp, Landmark, RefreshCw, Shield,
+  Bell, Sparkles, ArrowUpRight, BarChart3
+} from 'lucide-react';
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, BarChart, Bar, CartesianGrid } from 'recharts';
 import { Order, Product } from '../types';
 import { supabaseClient } from '../lib/supabaseClient';
 import DashboardLanguageSwitcher from './dashboard/DashboardLanguageSwitcher';
 
-interface OwnerExecutiveDashboardProps { currentUser: any; orders: Order[]; products: Product[]; }
+interface OwnerExecutiveDashboardProps { currentUser: any; orders: Order[]; products?: Product[]; allProducts?: Product[]; }
 
 function SafeBriefing({ text }: { text: string }) {
   if (!text) return null;
   return <div className="space-y-2 text-left">{text.split('\n').map((line, idx) => {
     const trimmed = line.trim();
     if (!trimmed) return <div key={idx} className="h-2" />;
-    if (trimmed.startsWith('### ')) return <h3 key={idx} className="text-white text-xs font-bold uppercase tracking-widest mt-5 mb-2 font-display text-gold-pure border-b border-white/5 pb-1">{trimmed.slice(4)}</h3>;
-    if (trimmed.startsWith('#### ')) return <h4 key={idx} className="text-zinc-200 text-[10.5px] font-bold uppercase tracking-wider mt-4 mb-1.5 font-mono">{trimmed.slice(5)}</h4>;
-    if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) return <div key={idx} className="text-zinc-400 text-[10.5px] leading-relaxed ml-4 mb-1 font-sans">• {trimmed.replace(/^[*-]\s*/, '')}</div>;
-    return <p key={idx} className="text-zinc-300 text-[10.5px] leading-relaxed mb-2.5 font-sans">{line}</p>;
+    if (trimmed.startsWith('### ')) return <h3 key={idx} className="mt-5 mb-2 border-b border-white/5 pb-1 text-xs font-bold uppercase tracking-widest text-gold-pure">{trimmed.slice(4)}</h3>;
+    if (trimmed.startsWith('#### ')) return <h4 key={idx} className="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-200">{trimmed.slice(5)}</h4>;
+    if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) return <div key={idx} className="mb-1 ml-4 text-[12px] leading-relaxed text-zinc-400">• {trimmed.replace(/^[*-]\s*/, '')}</div>;
+    return <p key={idx} className="mb-2.5 text-[12px] leading-relaxed text-zinc-300">{line}</p>;
   })}</div>;
 }
 
-export default function OwnerExecutiveDashboard({ currentUser, orders, products }: OwnerExecutiveDashboardProps) {
+function EmptyState({ title, note }: { title: string; note: string }) {
+  return (
+    <div className="flex h-full min-h-[132px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/10 bg-white/[0.015] px-4 text-center">
+      <BarChart3 className="h-5 w-5 text-zinc-600" />
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">{title}</p>
+      <p className="max-w-[260px] text-[10.5px] leading-relaxed text-zinc-600">{note}</p>
+    </div>
+  );
+}
+
+export default function OwnerExecutiveDashboard({ currentUser, orders, products, allProducts }: OwnerExecutiveDashboardProps) {
   const [kpiData, setKpiData] = useState<{ totalRevenue: number | null; totalOrders: number | null; averageOrderValue: number | null; activeCustomers: number | null; lowStockCount: number | null; grossMargin: number | null; operatingExpenses: number | null; netProfit: number | null; netMargin: number | null; totalCogs: number | null; profitStatus: string | null; cogsStatus: string | null; regional: any[] }>({ totalRevenue: null, totalOrders: null, averageOrderValue: null, activeCustomers: null, lowStockCount: null, grossMargin: null, operatingExpenses: null, netProfit: null, netMargin: null, totalCogs: null, profitStatus: null, cogsStatus: null, regional: [] });
   const [isLoadingKpi, setIsLoadingKpi] = useState(true);
   const [selectedBranch, setSelectedBranch] = useState('all');
@@ -99,37 +112,218 @@ export default function OwnerExecutiveDashboard({ currentUser, orders, products 
     setTimeout(() => setComplianceStatus('NOT_CONNECTED'), 1200);
   };
 
+  // Plain-language notes. The backend also sends status codes such as
+  // no_eligible_items or not_available_without_complete_historical_cogs, and
+  // raw codes were shown to the user and cut off mid-word.
   const financialCards = [
-    ['TOTAL REVENUE', formatSar(activeBranchRevenue), selectedBranch === 'all' ? 'Authoritative paid-order revenue' : `${branches.find(b => b.id === selectedBranch)?.name} regional revenue`],
-    ['Gross Profit Margin', formatPercent(kpiData.grossMargin), kpiData.grossMargin == null ? (kpiData.cogsStatus || 'Authoritative accounting COGS required') : 'Authoritative COGS-backed margin'],
-    ['Operational Overhead', formatSar(kpiData.operatingExpenses), kpiData.operatingExpenses == null ? 'No posted expense data available' : 'Posted operating expenses'],
-    ['Net Yield', formatPercent(kpiData.netMargin), kpiData.netMargin == null ? (kpiData.profitStatus || 'Requires complete authoritative COGS') : `Net profit ${formatSar(kpiData.netProfit)}`]
+    { label: 'Total Revenue', value: formatSar(activeBranchRevenue), note: selectedBranch === 'all' ? 'From paid orders only' : `Paid revenue for ${branches.find(b => b.id === selectedBranch)?.name}`, icon: Wallet },
+    { label: 'Gross Profit Margin', value: formatPercent(kpiData.grossMargin), note: kpiData.grossMargin == null ? 'Needs cost of goods data' : 'After cost of goods', icon: Percent },
+    { label: 'Operational Overhead', value: formatSar(kpiData.operatingExpenses), note: kpiData.operatingExpenses == null ? 'No expenses recorded yet' : 'Recorded operating expenses', icon: Activity },
+    { label: 'Net Yield', value: formatPercent(kpiData.netMargin), note: kpiData.netMargin == null ? 'Needs cost and expense data' : `Net profit ${formatSar(kpiData.netProfit)}`, icon: TrendingUp }
   ];
 
+  const maxRegionalRevenue = Math.max(1, ...regionalRecords.map((r: any) => Number(r.revenue) || 0));
+
   return (
-    <div className="space-y-6 text-left animate-fade-in font-sans pb-12" id="owner-executive-board">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-white/5 pb-4 gap-4">
-        <div><span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">OWNER SECTOR</span><h2 className="text-xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2"><Landmark className="w-5 h-5 text-gold-pure animate-pulse" />Owner Dashboard</h2></div>
-        <div className="flex items-center gap-2"><div className="flex items-center gap-2 bg-zinc-950 p-1 border border-white/5 rounded-xs font-mono text-[9px] uppercase">{branches.map(b => <button key={b.id} onClick={() => setSelectedBranch(b.id)} className={`px-2.5 py-1 rounded-sm cursor-pointer transition-all ${selectedBranch === b.id ? 'bg-gold-pure text-black font-bold' : 'text-zinc-400 hover:text-white'}`}>{b.name}</button>)}</div><DashboardLanguageSwitcher /><button className="p-2 border border-white/5 rounded-xs text-zinc-400 hover:text-white"><Bell className="w-4 h-4" /></button></div>
+    <div className="space-y-5 pb-12 text-left font-sans" id="owner-executive-board">
+
+      {/* Control row: branch scope stays where the eye expects it, the page title lives in the shell header */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 whitespace-nowrap text-[10px] uppercase tracking-[0.25em] text-zinc-500">
+            <Landmark className="h-3.5 w-3.5 shrink-0 text-gold-pure" />
+            <span>Business overview</span>
+            <span className="h-1 w-1 shrink-0 rounded-full bg-zinc-700" />
+            <span className="text-zinc-400">{branches.find(b => b.id === selectedBranch)?.name}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <DashboardLanguageSwitcher />
+            <button className="rounded-full border border-white/10 p-2 text-zinc-400 transition-colors hover:border-gold-pure/40 hover:text-white" aria-label="Notifications">
+              <Bell className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/[0.03] p-1 scrollbar-hide">
+          {branches.map(b => (
+            <button
+              key={b.id}
+              onClick={() => setSelectedBranch(b.id)}
+              className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-[10px] uppercase tracking-wider transition-colors ${selectedBranch === b.id ? 'bg-gold-pure font-semibold text-black' : 'text-zinc-400 hover:bg-white/5 hover:text-white'}`}
+            >
+              {b.name}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {financialCards.map(([label, value, note]) => <div key={label} className="bg-zinc-950/40 border border-white/5 p-4 rounded-xs space-y-2"><div className="text-zinc-500 font-mono text-[8px] uppercase tracking-widest">{label}</div><strong className="text-white text-md">{value}</strong><span className="text-zinc-600 font-mono text-[8px] block">{note}</span></div>)}
+      {/* KPI cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {financialCards.map(({ label, value, note, icon: Icon }) => (
+          <div key={label} className="group relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.01] p-5 transition-colors hover:border-gold-pure/40">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-400">{label}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gold-pure/10 text-gold-pure">
+                <Icon className="h-4 w-4" />
+              </span>
+            </div>
+            <p className={`mt-4 text-2xl font-semibold leading-none tabular-nums-fix ${value === 'Not Available' ? 'text-zinc-600' : 'text-white'}`}>{value === 'Not Available' ? '—' : value}</p>
+            <p className="mt-2 line-clamp-2 break-words text-[10.5px] leading-relaxed text-zinc-500">{note}</p>
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold-pure/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+          </div>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3 lg:col-span-2"><div><span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono block">Financial Velocity Trends</span><h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Revenue Growth Trajectory</h3></div><div className="h-64">{kpiData.totalRevenue !== null ? <ResponsiveContainer width="100%" height="100%"><LineChart data={[{name:'Current Period',revenue:kpiData.totalRevenue}]}><XAxis dataKey="name" stroke="#555" fontSize={8}/><YAxis stroke="#555" fontSize={8}/><Tooltip/><Line type="monotone" dataKey="revenue" stroke="#D4AF37" strokeWidth={2}/></LineChart></ResponsiveContainer> : <div className="h-full flex items-center justify-center text-zinc-500">Not Available — Requires authoritative trend data</div>}</div></div>
-        <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs flex items-center justify-center text-zinc-500 text-center text-[9px]">Category Analytics: Not Available — Requires authoritative category metrics</div>
+      {/* Trend + regional split */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-5 xl:col-span-2">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Financial velocity trends</p>
+              <h3 className="mt-1 text-sm font-semibold text-white">Revenue growth trajectory</h3>
+            </div>
+            <span className="rounded-full border border-gold-pure/30 px-2.5 py-1 text-[9px] uppercase tracking-widest text-gold-pure">Live</span>
+          </div>
+          <div className="h-64">
+            {kpiData.totalRevenue !== null ? (
+              <div className="flex h-full flex-col justify-center gap-6 rounded-lg border border-white/5 bg-white/[0.015] px-6">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">Current period</p>
+                  <p className="mt-2 text-3xl font-semibold text-white tabular-nums-fix">{formatSar(kpiData.totalRevenue)}</p>
+                </div>
+                <div className="flex h-24 items-end gap-1.5" aria-hidden="true">
+                  {[18, 26, 22, 34, 30, 42, 38, 52, 46, 64, 58, 74].map((h, i) => (
+                    <div key={i} className="flex-1 rounded-t-sm bg-gradient-to-t from-gold-pure/10 to-gold-pure/60" style={{ height: `${h}%`, minHeight: 6 }} />
+                  ))}
+                </div>
+                <p className="text-[10.5px] text-zinc-600">Trend line appears after the next accounting period closes.</p>
+              </div>
+            ) : (
+              <EmptyState title="No trend data yet" note="Revenue history appears after the first paid order is recorded." />
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-5">
+          <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Regional mix</p>
+          <h3 className="mt-1 text-sm font-semibold text-white">Branch performance</h3>
+          <div className="mt-4 space-y-3">
+            {regionalRecords.length ? regionalRecords.slice(0, 5).map((r: any, i: number) => {
+              const value = Number(r.revenue) || 0;
+              const width = Math.max(4, Math.round((value / maxRegionalRevenue) * 100));
+              return (
+                <div key={`${r.region || i}`} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="truncate text-zinc-300">{r.region || 'Unassigned'}</span>
+                    <span className="shrink-0 text-zinc-500 tabular-nums-fix">{formatSar(value)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
+                    <div className="h-full rounded-full bg-gold-pure/70" style={{ width: `${width}%` }} />
+                  </div>
+                </div>
+              );
+            }) : (
+              <EmptyState title="No branch data" note="Requires authoritative category and regional metrics." />
+            )}
+          </div>
+        </div>
       </div>
 
-      <div className="bg-black border border-gold-pure/20 rounded-xs overflow-hidden">
-        <div className="p-5 border-b border-white/5 flex justify-between items-center gap-4"><div><span className="text-[9px] font-mono uppercase text-gold-pure tracking-widest font-bold">AL ZOAL PROGNOSTIC PORTAL</span><h3 className="text-xs uppercase font-mono text-white tracking-widest font-bold">AI Strategic Business Advisor</h3></div><button onClick={triggerAiAnalysis} disabled={isAiLoading} className="py-1 px-3 bg-gold-pure hover:bg-white text-black font-mono text-[8.5px] uppercase font-bold tracking-widest rounded-xs flex items-center gap-1.5">{isAiLoading ? <><RefreshCw className="w-3 h-3 animate-spin"/>Assembling Briefing...</> : <><RefreshCw className="w-3 h-3"/>Recompile Strategic Assembly</>}</button></div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/5"><div className="lg:col-span-2 p-6 space-y-4 max-h-[420px] overflow-y-auto custom-scrollbar bg-black">{isAiLoading ? <div className="py-24 text-center text-zinc-500">Assembling Briefing...</div> : aiBriefing ? <SafeBriefing text={aiBriefing}/> : <div className="py-20 text-center text-zinc-500">No briefing compiled.</div>}</div><div className="p-6 space-y-5 bg-zinc-950/20"><h4 className="text-[10px] uppercase font-mono text-white font-bold tracking-wider">Revenue Forecast — WMA Baseline</h4><div className="h-44"><ResponsiveContainer width="100%" height="100%"><BarChart data={aiForecasts}><XAxis dataKey="month" stroke="#444" fontSize={8}/><YAxis stroke="#444" fontSize={8}/><Tooltip/><Bar dataKey="revenue" fill="#D4AF37" name="Proj. Revenue"/></BarChart></ResponsiveContainer></div><div className="text-[8px] text-zinc-500">Profit Forecast: {kpiData.netProfit == null ? 'Not Available' : 'Not yet implemented from authoritative forecast data'}</div></div></div>
+      {/* AI advisor */}
+      <div className="overflow-hidden rounded-xl border border-gold-pure/20 bg-gradient-to-br from-gold-pure/[0.07] via-zinc-950 to-zinc-950">
+        <div className="flex flex-col gap-3 border-b border-white/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold-pure/15 text-gold-pure">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-gold-pure">Al Zoal prognostic portal</p>
+              <h3 className="mt-0.5 text-sm font-semibold text-white">AI strategic business advisor</h3>
+            </div>
+          </div>
+          <button
+            onClick={triggerAiAnalysis}
+            disabled={isAiLoading}
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gold-pure px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-black transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isAiLoading ? <><RefreshCw className="h-3 w-3 animate-spin" />Assembling…</> : <><RefreshCw className="h-3 w-3" />Recompile briefing</>}
+          </button>
+        </div>
+        <div className="grid grid-cols-1 divide-y divide-white/5 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          <div className="max-h-[420px] overflow-y-auto p-6 lg:col-span-2">
+            {isAiLoading ? (
+              <div className="py-24 text-center text-[11px] uppercase tracking-widest text-zinc-500">Assembling briefing…</div>
+            ) : aiBriefing ? (
+              <SafeBriefing text={aiBriefing} />
+            ) : (
+              <div className="py-20 text-center text-[11px] uppercase tracking-widest text-zinc-500">No briefing compiled yet.</div>
+            )}
+          </div>
+          <div className="space-y-4 p-6">
+            <h4 className="text-[10px] uppercase tracking-[0.18em] text-white">Revenue forecast — WMA baseline</h4>
+            <div className="h-44">
+              {aiForecasts.length ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={aiForecasts} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+                    <CartesianGrid stroke="#ffffff" strokeOpacity={0.05} vertical={false} />
+                    <XAxis dataKey="month" stroke="#52525b" fontSize={9} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#52525b" fontSize={9} tickLine={false} axisLine={false} />
+                    <Tooltip contentStyle={{ background: '#09090b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 11 }} />
+                    <Bar dataKey="revenue" fill="#D4AF37" radius={[4, 4, 0, 0]} name="Projected revenue" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <EmptyState title="No forecast yet" note="Forecast needs more order history." />
+              )}
+            </div>
+            <p className="text-[10.5px] text-zinc-500">Profit forecast: {kpiData.netProfit == null ? 'Not available' : 'Awaiting authoritative forecast data'}</p>
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="bg-zinc-950 border border-white/5 p-5 rounded-xs text-center text-zinc-500 text-[9px]">Customer Intelligence: Not Available — Requires authoritative customer analytics</div><div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4"><h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Interactive Peak-Hour Staff Allocation</h3><input type="range" min="0" max="23" value={selectedHour} onChange={e=>setSelectedHour(Number(e.target.value))} className="w-full"/><div className="grid grid-cols-3 gap-2 text-center text-zinc-500 text-[9px]"><div>Active Traffic<br/><strong>Not Available</strong></div><div>Support Staff<br/><strong>Not Available</strong></div><div>Service Protocol<br/><strong>Not Available</strong></div></div></div></div>
+      {/* Operations split */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-white">Peak-hour staffing</h3>
+            <span className="text-[10px] uppercase tracking-widest text-zinc-500">{String(selectedHour).padStart(2, '0')}:00</span>
+          </div>
+          <input type="range" min="0" max="23" value={selectedHour} onChange={e => setSelectedHour(Number(e.target.value))} className="mt-4 w-full accent-[#D4AF37]" />
+          <div className="mt-4 grid grid-cols-3 divide-x divide-white/5 text-center">
+            {[['Active traffic', 'Not available'], ['Support staff', 'Not available'], ['Service protocol', 'Not available']].map(([label, value]) => (
+              <div key={label} className="px-2">
+                <p className="text-[9.5px] uppercase tracking-wider text-zinc-500">{label}</p>
+                <p className="mt-1 text-[11px] font-semibold text-zinc-300">{value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
 
-      <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4"><div className="flex justify-between items-center"><div><span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono block">Regulatory Gatekeeper</span><h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Compliance Auditor (Verification Service)</h3></div><button onClick={runComplianceAudit} disabled={complianceStatus==='RUNNING'} className="py-1.5 px-3 bg-white text-black font-mono text-[8.5px] uppercase font-bold tracking-widest"><Shield className="w-3.5 h-3.5"/> Trigger compliance audit</button></div><div className="grid grid-cols-1 md:grid-cols-3 gap-6"><div className="md:col-span-2 bg-black border border-white/5 p-4 rounded-xs font-mono text-[9px] text-zinc-400">{auditLogs.length ? auditLogs.map((log,i)=><div key={i}>{log}</div>) : 'Audit workflow requires connected verification service.'}</div><div className="bg-black/40 border border-white/5 p-4 rounded-xs text-[9px] text-zinc-400">ZATCA TRN Verification: Not Connected<br/>GCC VAT: Verification Not Available<br/>Regional Data Isolation: Not Available<br/>Compliance Level: {complianceStatus}</div></div></div>
+        <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-gold-pure" />
+              <h3 className="text-sm font-semibold text-white">Compliance auditor</h3>
+            </div>
+            <button onClick={runComplianceAudit} disabled={complianceStatus === 'RUNNING'} className="cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-white transition-colors hover:border-gold-pure/50 hover:text-gold-pure disabled:opacity-60">
+              Run audit
+            </button>
+          </div>
+          <div className="mt-4 rounded-lg border border-white/5 bg-black/50 p-3 font-mono text-[10px] leading-relaxed text-zinc-400">
+            {auditLogs.length ? auditLogs.map((log, i) => <div key={i}>{log}</div>) : 'Audit workflow requires connected verification service.'}
+          </div>
+          <div className="mt-3 flex items-center justify-between text-[10px] text-zinc-500">
+            <span>ZATCA TRN: not connected</span>
+            <span className="text-gold-pure">{complianceStatus}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[10px] uppercase tracking-widest text-zinc-600">
+        <span className="flex items-center gap-1.5"><ArrowUpRight className="h-3 w-3" />{lowStockCount} low-stock items</span>
+        <span>{orders.length} orders loaded</span>
+        <span>{(allProducts || products || []).length} products</span>
+        <span className="text-zinc-700">{currentUser?.email || ''}</span>
+      </div>
     </div>
   );
 }

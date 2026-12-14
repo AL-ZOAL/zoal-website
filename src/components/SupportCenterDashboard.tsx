@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useState, useMemo, useEffect } from 'react';
+import { humanizeStatus } from '../utils';
 import {
   User, Shield, Activity, Settings, Plus, Search, Filter, Trash2, Sliders,
   RefreshCw, FileText, X, Check, MessageSquare, Send, Sparkles, Clock, Compass,
@@ -705,7 +706,7 @@ export default function SupportCenterDashboard({ currentUser, orders, addLog, on
                           t.priority === 'High' ? 'bg-amber-950/20 text-amber-400 border border-amber-500/20' :
                           'bg-zinc-900 text-zinc-400'
                         }`}>
-                          {t.priority}
+                          {humanizeStatus(t.priority)}
                         </span>
                       </div>
 
@@ -718,7 +719,7 @@ export default function SupportCenterDashboard({ currentUser, orders, addLog, on
                         <span className={`uppercase font-bold ${
                           t.status === 'Open' ? 'text-emerald-400 animate-pulse' :
                           t.status === 'Solved' ? 'text-zinc-500 line-through' : 'text-amber-400'
-                        }`}>{t.status}</span>
+                        }`}>{humanizeStatus(t.status)}</span>
                       </div>
                     </div>
                   );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { humanizeStatus } from '../utils';
 import {
   Globe, LayoutGrid, Layers, FileText, Compass, PanelBottom, Megaphone,
   Bell, Check, X, Plus, Edit, Trash2, ArrowUp, ArrowDown, ExternalLink,
@@ -1139,7 +1140,7 @@ export default function EnterpriseCmsManager({ currentUser, addLog, onSave }: En
             revisionHistory: versions.map((v: any) => ({
               id: v.id,
               version: `v${v.version_number}.0`,
-              title: `${v.status} Version ${v.version_number}`,
+              title: `${humanizeStatus(v.status)} Version ${v.version_number}`,
               content: v.content,
               status: v.status,
               modifiedBy: 'Authorized Legal Officer',
@@ -4227,7 +4228,7 @@ export default function EnterpriseCmsManager({ currentUser, addLog, onSave }: En
                     
                     <div className="absolute top-3 right-3 flex items-center gap-1.5">
                       <span className={`w-2.5 h-2.5 rounded-full ${b.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
-                      <span className="text-[8px] font-mono text-zinc-300 uppercase bg-black/60 px-2 py-0.5 rounded-full border border-white/5">{b.status}</span>
+                      <span className="text-[8px] font-mono text-zinc-300 uppercase bg-black/60 px-2 py-0.5 rounded-full border border-white/5">{humanizeStatus(b.status)}</span>
                     </div>
 
                     <div className="space-y-1">

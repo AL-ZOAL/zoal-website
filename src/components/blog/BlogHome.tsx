@@ -122,12 +122,15 @@ export function BlogHome({ onPostClick, onCategoryClick }: BlogHomeProps) {
   if (posts.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] py-20 px-4 text-center space-y-6 animate-fade-in">
+        <h1 className="sr-only">{i18n.language === 'ar' ? 'مدونة زول' : 'ZOAL Journal'}</h1>
         <Newspaper className="w-12 h-12 text-zinc-600" />
         <h2 className="text-xl font-bold text-white font-display uppercase tracking-widest">
           {t('blog.archive.no_articles')}
         </h2>
         <p className="text-zinc-500 text-xs sm:text-sm max-w-md tracking-wider">
-          We are curating luxury editorial stories. Please check back soon.
+          {i18n.language === 'ar'
+            ? 'نُعدّ لك قصصاً تحريرية فاخرة. عُد إلينا قريباً.'
+            : 'We are curating luxury editorial stories. Please check back soon.'}
         </p>
       </div>
     );

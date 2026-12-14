@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { humanizeStatus } from '../utils';
 import { Check, Edit, Filter, Languages, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 
 interface GlobalStringRecord {
@@ -281,7 +282,7 @@ export default function CmsTextsPanel({ currentUser, addLog }: CmsTextsPanelProp
                   <td className="p-2.5 font-mono text-zinc-400 uppercase text-[8px] align-top">{row.locale}</td>
                   <td className="p-2.5 text-zinc-300 text-[9px] max-w-[360px] whitespace-pre-wrap">{row.value}</td>
                   <td className="p-2.5 text-zinc-500 font-mono uppercase text-[8px] align-top">{row.category}</td>
-                  <td className="p-2.5 align-top"><span className={`px-1.5 py-0.5 rounded-full border font-mono uppercase text-[7px] ${row.status === 'published' ? 'border-emerald-500/20 text-emerald-400 bg-emerald-500/5' : 'border-amber-500/20 text-amber-400 bg-amber-500/5'}`}>{row.status}</span></td>
+                  <td className="p-2.5 align-top"><span className={`px-1.5 py-0.5 rounded-full border font-mono uppercase text-[7px] ${row.status === 'published' ? 'border-emerald-500/20 text-emerald-400 bg-emerald-500/5' : 'border-amber-500/20 text-amber-400 bg-amber-500/5'}`}>{humanizeStatus(row.status)}</span></td>
                   <td className="p-2.5 align-top text-right">
                     {manager && <div className="flex justify-end gap-1">
                       <button onClick={() => openEdit(row)} title="Edit" className="p-1.5 border border-white/5 text-zinc-400 hover:text-white rounded-xs"><Edit className="w-3 h-3" /></button>

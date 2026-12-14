@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Zap, Calendar, Mail, MessageSquare, ShieldAlert, Database, BarChart3, 
   Settings, Play, CheckCircle, XCircle, Clock, Search, Filter, RefreshCw, 
@@ -572,7 +573,7 @@ export default function BusinessAutomationCenter({ orders, addLog, currentUser }
                             log.status === 'Pending' ? 'bg-amber-950/40 text-amber-400 border border-amber-500/15' :
                             'bg-rose-950/40 text-rose-400 border border-rose-500/15'
                           }`}>
-                            {log.status}
+                            {humanizeStatus(log.status)}
                           </span>
                         </td>
                         <td className="p-3 text-zinc-400 max-w-xs truncate" title={log.details}>{log.details}</td>

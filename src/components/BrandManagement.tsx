@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Plus, Search, Filter, Trash2, Edit, Copy, RotateCcw, Archive, Check, X, 
   Globe, Image as ImageIcon, Video, Link, Mail, Phone, ExternalLink, RefreshCw, 
@@ -706,7 +707,7 @@ export const BrandManagement: React.FC<BrandManagementProps> = ({
                     b.status === 'Archived' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' :
                     'bg-amber-500/10 text-amber-400 border-amber-500/20'
                   }`}>
-                    {b.status}
+                    {humanizeStatus(b.status)}
                   </span>
                 </div>
               </div>

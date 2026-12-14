@@ -13,7 +13,7 @@ import {
   BarChart, Bar, Cell, PieChart, Pie, LineChart, Line, Legend
 } from 'recharts';
 import { Order } from '../types';
-import { formatCurrency } from '../utils';
+import { formatCurrency, humanizeStatus } from '../utils';
 import { useBranding } from './BrandingContext';
 import { supabaseClient } from '../lib/supabaseClient';
 import { useNotificationEngine } from '../lib/notificationStore';
@@ -240,7 +240,8 @@ export default function EnterpriseCrm({ currentUser, orders, addLog }: Enterpris
     fetchCrmCustomers();
   }, [fetchCrmCustomers]);
 
-  // Customer API already aggregates orders by canonical customer_id; do not reconstruct by email in the client.\n  const customersWithOrders = customers;\n
+  // Customer API already aggregates orders by canonical customer_id; do not reconstruct by email in the client.
+  const customersWithOrders = customers;
   // CRM Sub tabs
   const [crmSubTab, setCrmSubTab] = useState<'dashboard' | 'list'>('dashboard');
 
@@ -1588,7 +1589,7 @@ export default function EnterpriseCrm({ currentUser, orders, addLog }: Enterpris
                               ? 'bg-purple-950/30 text-purple-400 border border-purple-500/20'
                               : 'bg-emerald-950/30 text-emerald-400 border border-emerald-500/20'
                           }`}>
-                            {cust.status}
+                            {humanizeStatus(cust.status)}
                           </span>
                         </div>
                       </td>
@@ -2092,7 +2093,7 @@ export default function EnterpriseCrm({ currentUser, orders, addLog }: Enterpris
                                 <span className="text-gold-pure font-bold text-xs block">{ord.total} SAR</span>
                                 <span className={`inline-block px-1 rounded-xs text-[7px] font-bold uppercase tracking-wide ${
                                   ord.status === 'Completed' ? 'bg-emerald-950/40 text-emerald-400' : 'bg-gold-pure/10 text-gold-pure'
-                                }`}>{ord.status}</span>
+                                }`}>{humanizeStatus(ord.status)}</span>
                               </div>
                             </div>
                           ))}
@@ -2521,7 +2522,7 @@ export default function EnterpriseCrm({ currentUser, orders, addLog }: Enterpris
                               <p className="text-zinc-300 font-sans text-xs leading-relaxed">{comm.content}</p>
                               <div className="flex justify-between items-center text-[7.5px] text-zinc-600 uppercase border-t border-white/5 pt-1 mt-1">
                                 <span>Ref: {comm.id}</span>
-                                <span className="text-emerald-400 font-bold">{comm.status}</span>
+                                <span className="text-emerald-400 font-bold">{humanizeStatus(comm.status)}</span>
                               </div>
                             </div>
                           ))}
@@ -2560,7 +2561,7 @@ export default function EnterpriseCrm({ currentUser, orders, addLog }: Enterpris
                                     ? 'bg-red-950/30 text-red-400 border-red-500/10'
                                     : 'bg-zinc-900 text-zinc-400 border-white/5'
                                 }`}>
-                                  {rev.status}
+                                  {humanizeStatus(rev.status)}
                                 </span>
                               </div>
 

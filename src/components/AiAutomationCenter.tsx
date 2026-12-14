@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Sparkles, Bot, Brain, RefreshCw, BarChart2, Zap, Settings, HelpCircle, 
   Cpu, FileText, CheckCircle2, History, AlertCircle, ShoppingBag, Eye, 
@@ -322,7 +323,7 @@ export default function AiAutomationCenter({ products, addLog, currentUser }: Ai
                           <span className="text-[7px] font-mono text-zinc-600 block">{item.date}</span>
                         </div>
                         <span className="text-[7.5px] font-mono font-bold py-0.5 px-1.5 bg-emerald-950/40 text-emerald-400 border border-emerald-500/10 rounded-full">
-                          {item.status}
+                          {humanizeStatus(item.status)}
                         </span>
                       </div>
                     ))}
@@ -967,7 +968,7 @@ export default function AiAutomationCenter({ products, addLog, currentUser }: Ai
                             <span className={`inline-block py-0.5 px-1.5 text-[8px] font-bold rounded-full ${
                               item.status === 'Success' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/15' : 'bg-rose-950/40 text-rose-400 border border-rose-500/15'
                             }`}>
-                              {item.status}
+                              {humanizeStatus(item.status)}
                             </span>
                           </td>
                           <td className="p-3 text-zinc-500">{item.date}</td>

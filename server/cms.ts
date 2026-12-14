@@ -1,6 +1,13 @@
 import { getSupabaseClient, getServiceSupabaseClient, getCleanSupabaseUrl } from './supabase';
 import { Request, Response } from 'express';
 import { logAuditEvent } from './audit';
+import { getCachedJson, invalidateCachedJson } from '../backend/db';
+
+// Public hero list is read on every storefront load. Cache it briefly and drop the
+// cache on every hero write so editors still see changes at once.
+const PUBLIC_HERO_CACHE_KEY = 'public:heroes';
+const PUBLIC_HERO_TTL_MS = 30_000;
+const PUBLIC_HERO_STALE_MS = 5 * 60_000;
 
 const PUBLIC_CMS_SETTING_KEYS = new Set(['navigation.menu', 'footer.settings', 'announcement.settings', 'popup.settings', 'seo.global']);
 
@@ -151,6 +158,23 @@ export async function getHomepageHeroes(req: Request, res: Response) {
 
   const hasPrivilegedRole = (req as any).user && ['admin', 'staff', 'manager', 'owner'].includes((req as any).user.role);
 
+  if (!hasPrivilegedRole) {
+    try {
+      const cached = await getCachedJson(PUBLIC_HERO_CACHE_KEY, PUBLIC_HERO_TTL_MS, PUBLIC_HERO_STALE_MS, async () => {
+        const { data, error } = await supabase
+          .from('zoal_homepage_heroes')
+          .select('*')
+          .eq('active', true)
+          .order('display_order', { ascending: true });
+        if (error) throw error;
+        return (data || []).map(normalizeHeroRecord);
+      });
+      return res.json(cached);
+    } catch (err: any) {
+      console.warn('⚠️ Cached hero read failed, using direct query:', err.message || err);
+    }
+  }
+
   let query = supabase.from('zoal_homepage_heroes').select('*');
   if (!hasPrivilegedRole) {
     query = query.eq('active', true);
@@ -241,6 +265,7 @@ export async function createHomepageHero(req: Request, res: Response) {
     source: 'cms'
   });
 
+  invalidateCachedJson(PUBLIC_HERO_CACHE_KEY);
   res.status(201).json(normalizeHeroRecord(data));
 }
 
@@ -284,6 +309,7 @@ export async function updateHomepageHero(req: Request, res: Response) {
     source: 'cms'
   });
 
+  invalidateCachedJson(PUBLIC_HERO_CACHE_KEY);
   res.json(normalizeHeroRecord(data));
 }
 
@@ -319,6 +345,7 @@ export async function deleteHomepageHero(req: Request, res: Response) {
     source: 'cms'
   });
 
+  invalidateCachedJson(PUBLIC_HERO_CACHE_KEY);
   res.json({ success: true, message: 'Hero deleted successfully.' });
 }
 

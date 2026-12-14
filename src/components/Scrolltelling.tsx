@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { LUX_EASE } from '../lib/motion';
 import { SafeImage } from '../imageRegistry';
 import { BusinessCategory } from '../types';
 
@@ -175,6 +176,42 @@ const cardVariants = {
   })
 };
 
+// Borderless lookbook frame: a calm curtain wipe on entry, then a small
+// scroll-linked drift of the photo inside the clipped frame.
+function EditorialVisual({ item, isAr, priority }: { item: any; isAr: boolean; priority: boolean }) {
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: frameRef, offset: ['start end', 'end start'] });
+  const driftY = useTransform(scrollYProgress, [0, 1], ['-3.2%', '3.2%']);
+
+  return (
+    <motion.div
+      ref={frameRef}
+      initial={reduceMotion ? false : { clipPath: 'inset(0 0 16% 0)' }}
+      whileInView={{ clipPath: 'inset(0 0 0% 0)' }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.75, ease: LUX_EASE }}
+      className="relative w-screen md:w-full left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 overflow-hidden bg-[#000] group aspect-[4/3] sm:aspect-[16/10] md:aspect-[5/4]"
+    >
+      <motion.div
+        style={reduceMotion ? undefined : { y: driftY }}
+        className="absolute inset-0"
+      >
+        <SafeImage
+          src={item.desktop_image}
+          alt={isAr ? item.title_ar || item.title : item.title}
+          className="w-full h-full object-cover object-center scale-[1.06] transition-transform duration-[1.2s] ease-out group-hover:scale-[1.09]"
+          category={item.category as BusinessCategory}
+          forceCover={true}
+          priority={priority}
+        />
+      </motion.div>
+      {/* Shadow overlay vignette */}
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+    </motion.div>
+  );
+}
+
 export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilter }: ScrolltellingProps) {
   const renderTime = performance.now();
   console.count("[Audit] Editorial render");
@@ -277,7 +314,7 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
   if (loading) return null;
 
   return (
-    <div id="scrollstory-anchor" className="relative bg-black py-12 sm:py-24 border-t border-b border-white/5 overflow-hidden">
+    <div id="scrollstory-anchor" className="relative bg-black py-14 sm:py-20 md:py-24 border-t border-b border-white/5 overflow-hidden">
       
       {/* Decorative large branding backdrops */}
       <div className="absolute right-[-10%] top-[10%] text-[15vw] font-display font-extrabold text-white/[0.01] pointer-events-none select-none tracking-widest">
@@ -291,7 +328,7 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
         
         {/* Editorial Heading */}
         <div 
-          className="text-center mb-10 sm:mb-24 px-4 sm:px-0"
+          className="text-center mb-12 sm:mb-16 md:mb-20 px-4 sm:px-0"
         >
           <p className="text-gold-pure text-[10px] tracking-[0.40em] uppercase font-display mb-3">
             {t('home.scroll.eyebrow')}
@@ -306,7 +343,7 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
         </div>
 
         {/* Categories Single Scroll Stack with Generous Editorial Spacing */}
-        <div className="space-y-12 sm:space-y-20 md:space-y-[180px] max-w-6xl mx-auto">
+        <div className="space-y-14 sm:space-y-24 md:space-y-32 max-w-6xl mx-auto">
           {categories.map((item, index) => {
             const isEven = index % 2 === 0;
             const isAr = i18n.language === 'ar';
@@ -325,26 +362,21 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
                   ease: [0.16, 1, 0.3, 1],
                   delay: index * 0.12
                 }}
-                className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 md:gap-16 lg:gap-24 items-center"
+                className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-10 md:gap-16 lg:gap-20 items-center"
               >
                 {/* Image Showcase Box */}
                 <div className={`md:col-span-7 ${!isEven ? 'md:order-last' : ''} w-full`}>
-                  <div className={`relative w-screen md:w-full left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 rounded-sm overflow-hidden border border-white/5 bg-[#000] group aspect-[16/10] sm:aspect-[4/3]`}>
-                    <SafeImage
-                      src={item.desktop_image}
-                      alt={isAr ? item.title_ar || item.title : item.title}
-                      className="w-full h-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
-                      category={item.category as BusinessCategory}
-                      forceCover={true}
-                      priority={index === 0}
-                    />
-                    {/* Shadow overlay vignette */}
-                    <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                  </div>
+                  <EditorialVisual item={item} isAr={isAr} priority={index === 0} />
                 </div>
 
                 {/* Text Editorial Box */}
-                <div className="md:col-span-5 flex flex-col justify-center space-y-3 sm:space-y-4 text-center md:text-left px-4 sm:px-0">
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.6, ease: LUX_EASE, delay: 0.08 }}
+                  className="md:col-span-5 flex flex-col justify-center space-y-3 sm:space-y-4 text-center md:text-start px-4 sm:px-0"
+                >
                   <span className="text-gold-pure text-[10px] sm:text-[11px] font-mono tracking-[0.3em] uppercase block">
                     {isAr ? item.category_ar || item.category : item.category}
                   </span>
@@ -374,7 +406,7 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
                       <span className="transform transition-transform duration-300 group-hover:translate-x-1 font-sans rtl:rotate-180 rtl:group-hover:-translate-x-1">→</span>
                     </motion.button>
                   </div>
-                </div>
+                </motion.div>
               </motion.div>
             );
           })}

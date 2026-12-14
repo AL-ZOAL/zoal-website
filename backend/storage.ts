@@ -1,5 +1,5 @@
 import multer from 'multer';
-import { getSupabaseClient, getCleanSupabaseUrl } from './supabase.ts';
+import { getSupabaseClient, getServiceSupabaseClient, getCleanSupabaseUrl } from './supabase.ts';
 import { validateFileSecurity } from './file_security.ts';
 
 // Configure Multer for in-memory file handling (production-ready, avoids disk I/O)
@@ -39,7 +39,8 @@ export async function uploadToSupabase(
   const finalBuffer = securityCheck.sanitizedBuffer || fileBuffer;
   // --- PRODUCTION SECURITY AUDIT END ---
 
-  const supabase = getSupabaseClient();
+  // Admin uploads and downloads must bypass storage RLS, so prefer the service-role client.
+  const supabase = getServiceSupabaseClient() || getSupabaseClient();
   if (!supabase) {
     return { success: false, error: 'Supabase client is not configured.' };
   }
@@ -92,7 +93,8 @@ export async function deleteFromSupabase(
   bucket: string,
   filePath: string
 ): Promise<{ success: boolean; error?: string }> {
-  const supabase = getSupabaseClient();
+  // Admin uploads and downloads must bypass storage RLS, so prefer the service-role client.
+  const supabase = getServiceSupabaseClient() || getSupabaseClient();
   if (!supabase) {
     return { success: false, error: 'Supabase client is not configured.' };
   }

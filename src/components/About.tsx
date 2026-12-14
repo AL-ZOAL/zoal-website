@@ -247,7 +247,7 @@ export default function About() {
                     </div>
                     <h3 
                       className="text-[#ddddb4] text-[11px] sm:text-sm font-display uppercase tracking-wider md:tracking-widest font-semibold"
-                      style={idx === 0 ? { fontFamily: 'Syncopate' } : undefined}
+                      style={idx === 0 ? { fontFamily: 'var(--font-display)' } : undefined}
                     >
                       {dest.title}
                     </h3>

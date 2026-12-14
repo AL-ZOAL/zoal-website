@@ -582,7 +582,7 @@ export default function ReturnRefundPolicy() {
             <span className="hidden sm:inline text-zinc-800">|</span>
             <button 
               onClick={handlePrint}
-              className="flex items-center gap-1.5 hover:text-[#D4AF37] transition-colors duration-300 print:hidden cursor-pointer bg-white/5 hover:bg-gold-pure/10 px-2.5 py-1 rounded-sm border border-white/5"
+              className="flex min-h-[40px] items-center gap-1.5 hover:text-[#D4AF37] transition-colors duration-300 print:hidden cursor-pointer bg-white/5 hover:bg-gold-pure/10 px-2.5 py-1 rounded-sm border border-white/5"
               title={isAr ? 'طباعة السياسة الفاخرة' : 'Print Return Policy'}
             >
               <Printer className="w-3 h-3 text-gold-pure/80" />

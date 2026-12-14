@@ -323,7 +323,13 @@ export default function Portfolio({
                   
                   {/* Image Container with existing zoom on scroll/hover movement effects */}
                   <div className={`col-span-1 lg:col-span-5 ${isEven ? 'lg:order-1' : 'lg:order-2'}`}>
-                    <div className="relative aspect-[16/9] overflow-hidden sm:rounded-xs border-y sm:border border-white/5 group bg-[#020202]">
+                    <motion.div
+                      initial={{ clipPath: 'inset(0 0 16% 0)' }}
+                      whileInView={{ clipPath: 'inset(0 0 0% 0)' }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                      className="relative aspect-[16/9] overflow-hidden sm:rounded-xs border-y sm:border border-white/5 group bg-[#020202]"
+                    >
                       <ScrollZoomImage
                         src={cmsContent.image}
                         disableFallback
@@ -334,11 +340,11 @@ export default function Portfolio({
                         priority={idx === 0}
                       />
                       <div className="absolute inset-0 bg-black/10 mix-blend-overlay group-hover:bg-transparent duration-500" />
-                    </div>
+                    </motion.div>
                   </div>
                   
                   {/* Content & Featured Highlights */}
-                  <div className={`col-span-1 lg:col-span-7 flex flex-col justify-center px-2 sm:px-0 ${isEven ? 'lg:order-2' : 'lg:order-1'}`}>
+                  <div className={`col-span-1 lg:col-span-7 flex flex-col justify-center px-2 sm:px-0 lux-reveal ${isEven ? 'lg:order-2' : 'lg:order-1'}`}>
                     <span className="text-[8.5px] md:text-[10px] tracking-[0.3em] text-[#D4AF37] uppercase font-mono mb-1 sm:mb-1.5 block">
                       {cmsContent.tag}
                     </span>
@@ -384,7 +390,7 @@ export default function Portfolio({
                     <div>
                       <button
                         onClick={() => handleExploreCategory(sec.category)}
-                        className="inline-flex items-center gap-2 group text-[#D4AF37] hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase font-semibold cursor-pointer rtl:flex-row-reverse"
+                        className="inline-flex min-h-[44px] items-center gap-2 group py-2 text-[#D4AF37] hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase font-semibold cursor-pointer rtl:flex-row-reverse"
                       >
                         <span>
                           {i18n.language === 'ar' 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { humanizeStatus } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { 
   FileText, Folder, Tag, Users, MessageSquare, Image as ImageIcon, 
@@ -1650,7 +1651,7 @@ export function EnterpriseBlogManager() {
                       </span>
                     </div>
                     <span className="text-[9px] font-mono px-1.5 py-0.5 bg-zinc-900 border border-white/10 text-zinc-300 rounded-xs">
-                      {com.status}
+                      {humanizeStatus(com.status)}
                     </span>
                   </div>
                 ))}
@@ -1658,7 +1659,7 @@ export function EnterpriseBlogManager() {
                   <div key={p.id} className="p-3 bg-black border border-white/5 rounded-xs">
                     <span className="text-[8px] font-mono uppercase font-bold text-blue-400 block">ARTICLE SYNC</span>
                     <p className="text-xs text-white font-medium mt-0.5">{p.title}</p>
-                    <span className="text-[10px] text-zinc-500 font-mono">Status: {p.status}</span>
+                    <span className="text-[10px] text-zinc-500 font-mono">Status: {humanizeStatus(p.status)}</span>
                   </div>
                 ))}
                 {comments.length === 0 && posts.length === 0 && (
@@ -2076,7 +2077,7 @@ export function EnterpriseBlogManager() {
                     <div className="flex items-center gap-2">
                       <span className="text-white font-bold text-xs">{com.author_name}</span>
                       <span className="text-[10px] text-zinc-500 font-mono">({com.author_email})</span>
-                      <span className="px-2 py-0.5 rounded-full text-[8px] uppercase font-mono bg-emerald-500/10 text-emerald-400">{com.status}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[8px] uppercase font-mono bg-emerald-500/10 text-emerald-400">{humanizeStatus(com.status)}</span>
                     </div>
                     <p className="text-zinc-300 text-xs">{com.content}</p>
                     <span className="text-[9px] text-zinc-500 font-mono">Posted on Article ID: {com.post_id}</span>
@@ -2669,7 +2670,7 @@ export function EnterpriseBlogManager() {
                             {selectedPost.title}
                           </h4>
                           <p className="text-zinc-400 text-xs font-mono">
-                            Status: <span className="text-gold-pure uppercase font-bold">{selectedPost.status}</span> • Created: {new Date(selectedPost.created_at).toLocaleDateString()}
+                            Status: <span className="text-gold-pure uppercase font-bold">{humanizeStatus(selectedPost.status)}</span> • Created: {new Date(selectedPost.created_at).toLocaleDateString()}
                           </p>
                         </div>
                         

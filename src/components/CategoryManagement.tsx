@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { humanizeStatus } from '../utils';
 import { 
   Plus, Search, Filter, ArrowUpDown, ChevronRight, ChevronDown, FolderTree, 
   Trash2, Edit, Copy, Move, Merge, RotateCcw, Archive, Check, X, Globe, 
@@ -1676,7 +1677,7 @@ export const CategoryManagement: React.FC<CategoryManagementProps> = ({
                 ? 'text-amber-500 border-amber-500/20 bg-amber-500/5'
                 : 'text-zinc-500 border-zinc-500/20 bg-zinc-500/5'
             }`}>
-              {cat.status}
+              {humanizeStatus(cat.status)}
             </span>
 
             {/* Action Buttons */}
@@ -2149,11 +2150,11 @@ export const CategoryManagement: React.FC<CategoryManagementProps> = ({
               {/* Sort order options */}
               <div className="space-y-1">
                 <label className="text-zinc-500 block">Sort Category List</label>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   <select 
                     value={sortField}
                     onChange={(e) => setSortField(e.target.value)}
-                    className="flex-grow bg-zinc-900 border border-white/5 text-zinc-300 py-1.5 px-2 rounded-xs focus:outline-none focus:border-gold-pure/30 cursor-pointer"
+                    className="flex-grow min-w-0 bg-zinc-900 border border-white/5 text-zinc-300 py-1.5 px-2 rounded-xs focus:outline-none focus:border-gold-pure/30 cursor-pointer"
                   >
                     <option value="sortOrder">Sort Priority (Default)</option>
                     <option value="name">English Name</option>
@@ -2797,7 +2798,7 @@ export const CategoryManagement: React.FC<CategoryManagementProps> = ({
                                     ? 'text-amber-500 border-amber-500/20 bg-amber-500/5'
                                     : 'text-zinc-500 border-zinc-500/20 bg-zinc-500/5'
                                 }`}>
-                                  {cat.status}
+                                  {humanizeStatus(cat.status)}
                                 </span>
                               </td>
                               <td className="p-3 text-center font-mono text-[9.5px]">
@@ -3924,7 +3925,7 @@ export const CategoryManagement: React.FC<CategoryManagementProps> = ({
                           <td className="p-2 font-bold text-white">{cat.name}</td>
                           <td className="p-2 font-mono text-gold-pure">/{cat.slug}</td>
                           <td className="p-2 text-zinc-400">{cat.parent || 'Root'}</td>
-                          <td className="p-2 text-emerald-400 font-bold">{cat.status}</td>
+                          <td className="p-2 text-emerald-400 font-bold">{humanizeStatus(cat.status)}</td>
                         </tr>
                       ))}
                     </tbody>

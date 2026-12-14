@@ -84,7 +84,7 @@ export const EnterpriseAiExecutiveBriefing: React.FC = () => {
     fetchBriefings();
 
     const channel = supabaseClient
-      .channel('briefing-realtime')
+      .channel(`briefing-realtime-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'zoal_ai_briefings' },
