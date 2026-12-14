@@ -15,9 +15,15 @@
     <!-- Preconnect and prefetch Google Fonts to eliminate render-blocking stylesheet waterfalls -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet" />
+    <!-- Hero and product images load from these hosts. Opening the connection early shortens LCP. -->
+    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+    <link rel="preconnect" href="https://jglveforpqhioxpambbq.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://images.unsplash.com" />
+    <link rel="dns-prefetch" href="https://jglveforpqhioxpambbq.supabase.co" />
+    <!-- Latin: Jost for headings, Inter for text. Arabic: IBM Plex Sans Arabic. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
     
-    <meta name="description" content="Al Zoal is a premium Saudi brand based in Al Hofuf, offering curated specialty coffee, exquisite couture (Royal Sovereign Bisht Thobes), custom Al-Ula ghutras, and luxury sandstone homeware accessories." />
+    <meta name="description" content="Explore ZOAL in Al Hofuf: traditional thobes and abayas, specialty coffee, fresh bakery, market essentials and sandstone homeware, all with Saudi hospitality." />
     <meta name="keywords" content="zoal, al zoal, luxury saudi fashion, specialty coffee hofuf, royal bisht, saudi couture, sandstone accessories, al-ahsa fashion" />
     
     <!-- Open Graph / Facebook -->
@@ -33,7 +39,8 @@
     <meta property="twitter:image" content="https://alzoal.sa/images/branding/zoal%20logo.4.jpeg" />
 
     <link rel="icon" type="image/jpeg" href="/images/branding/zoal%20logo.4.jpeg?v=3" />
-    <title>ZOAL | Premium Coffee, Pastry, Couture, & Sandstone Accessories</title>
+    <meta name="theme-color" content="#01020B" />
+    <title>ZOAL | Saudi Couture, Specialty Coffee &amp; Homeware</title>
   </head>
   <body>
     <div id="root"></div>

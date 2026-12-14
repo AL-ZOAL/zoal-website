@@ -11,196 +11,372 @@ interface SEOProps {
   selectedPost?: BlogPost | null;
   authModalOpen?: boolean;
   authModalView?: 'login' | 'register';
+  /** Catalog records already loaded by the app, used for the store ItemList. */
+  products?: Product[];
 }
 
-export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView }: SEOProps) {
+type Lang = 'en' | 'ar';
+type Copy = { en: string; ar: string };
+
+interface PageSeo {
+  path: string;
+  title: Copy;
+  description: Copy;
+  label: Copy;
+  /** Private or transactional views stay out of the search index. */
+  indexable: boolean;
+  ogType?: 'website' | 'article' | 'product';
+}
+
+const PAGE_SEO: Record<string, PageSeo> = {
+  home: {
+    path: '/',
+    title: {
+      en: 'ZOAL | Saudi Couture, Specialty Coffee & Homeware',
+      ar: 'زول | أزياء سعودية وقهوة مختصة وأدوات منزلية'
+    },
+    description: {
+      en: 'Explore ZOAL in Al Hofuf: traditional thobes and abayas, specialty coffee, fresh bakery, market essentials and sandstone homeware, all with Saudi hospitality.',
+      ar: 'اكتشف زول في الهفوف: الثياب والعبايات، القهوة المختصة، المخبوزات الطازجة، احتياجات السوق، وأدوات منزلية من الحجر الرملي بروح الضيافة السعودية.'
+    },
+    label: { en: 'Home', ar: 'الرئيسية' },
+    indexable: true
+  },
+  store: {
+    path: '/store',
+    title: { en: 'Shop All Collections | ZOAL Store', ar: 'تسوق جميع المجموعات | متجر زول' },
+    description: {
+      en: 'Shop ZOAL thobes, abayas, specialty coffee, bakery and homeware. Filter by category, sort by price, and see live availability and prices in SAR.',
+      ar: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات والأدوات المنزلية. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
+    },
+    label: { en: 'Store', ar: 'المتجر' },
+    indexable: true
+  },
+  portfolio: {
+    path: '/portfolio',
+    title: { en: 'Lookbook & Collections | ZOAL', ar: 'المعرض والمجموعات | زول' },
+    description: {
+      en: 'See the ZOAL lookbook: gold-thread zari work, tailored thobes, silk abayas and the collections photographed at our Al Hofuf atelier.',
+      ar: 'شاهد معرض زول: تطريز بخيوط الذهب، الثياب المفصّلة، العبايات الحريرية، ومجموعات مصوّرة في مشغلنا بالهفوف.'
+    },
+    label: { en: 'Portfolio', ar: 'المعرض' },
+    indexable: true
+  },
+  about: {
+    path: '/about',
+    title: { en: 'Our Story & Heritage | ZOAL', ar: 'قصتنا وإرثنا | زول' },
+    description: {
+      en: 'Learn how ZOAL brings Al-Ahsa tailoring heritage together with specialty coffee, bakery and homeware under one Saudi house.',
+      ar: 'تعرّف على كيف يجمع زول بين إرث الخياطة في الأحساء والقهوة المختصة والمخبوزات والأدوات المنزلية تحت بيت سعودي واحد.'
+    },
+    label: { en: 'About Us', ar: 'عن زول' },
+    indexable: true
+  },
+  branches: {
+    path: '/branches',
+    title: { en: 'Store Locations & Branches | ZOAL', ar: 'فروعنا ومواقع المتاجر | زول' },
+    description: {
+      en: 'Find ZOAL branches, opening hours, phone numbers and directions. Visit us in Al Hofuf for fittings, coffee tastings and new launches.',
+      ar: 'اعرف فروع زول وأوقات العمل وأرقام الهاتف والاتجاهات. زرنا في الهفوف للقياسات وتذوّق القهوة وأحدث الإصدارات.'
+    },
+    label: { en: 'Branches', ar: 'الفروع' },
+    indexable: true
+  },
+  blog: {
+    path: '/blog',
+    title: { en: 'Journal: Coffee, Craft & Heritage | ZOAL', ar: 'المدونة: القهوة والحرفة والإرث | زول' },
+    description: {
+      en: 'Read ZOAL stories on Saudi coffee rituals, zari embroidery, Al-Ahsa architecture and seasonal collection launches.',
+      ar: 'اقرأ قصص زول عن تقاليد القهوة السعودية، تطريز الزري، عمارة الأحساء، وإصدارات المجموعات الموسمية.'
+    },
+    label: { en: 'Blog', ar: 'المدونة' },
+    indexable: true
+  },
+  contact: {
+    path: '/contact',
+    title: { en: 'Contact & Private Inquiries | ZOAL', ar: 'تواصل معنا والاستفسارات | زول' },
+    description: {
+      en: 'Contact ZOAL for custom fittings, event bookings, bulk coffee orders or support. Reach our team by phone, email or WhatsApp.',
+      ar: 'تواصل مع زول لطلب قياس خاص، حجز مناسبة، طلب قهوة بالجملة أو الدعم. اتصل بفريقنا أو راسلنا بالبريد أو واتساب.'
+    },
+    label: { en: 'Contact', ar: 'تواصل معنا' },
+    indexable: true
+  },
+  faq: {
+    path: '/faq',
+    title: { en: 'Frequently Asked Questions | ZOAL', ar: 'الأسئلة الشائعة | زول' },
+    description: {
+      en: 'Answers on ZOAL orders, payment, delivery times, returns and custom tailoring requests, in Arabic and English.',
+      ar: 'إجابات عن طلبات زول والدفع ومواعيد التوصيل والاسترجاع وطلبات الخياطة الخاصة، بالعربية والإنجليزية.'
+    },
+    label: { en: 'FAQ', ar: 'الأسئلة الشائعة' },
+    indexable: true
+  },
+  privacy: {
+    path: '/privacy-policy',
+    title: { en: 'Privacy Policy | ZOAL', ar: 'سياسة الخصوصية | زول' },
+    description: {
+      en: 'How ZOAL collects, uses and protects your personal data, and how to exercise your privacy rights in Saudi Arabia.',
+      ar: 'كيف يجمع زول بياناتك الشخصية ويستخدمها ويحميها، وكيف تمارس حقوقك في الخصوصية داخل السعودية.'
+    },
+    label: { en: 'Privacy Policy', ar: 'سياسة الخصوصية' },
+    indexable: true
+  },
+  terms: {
+    path: '/terms-and-conditions',
+    title: { en: 'Terms and Conditions | ZOAL', ar: 'الشروط والأحكام | زول' },
+    description: {
+      en: 'The terms that govern ZOAL purchases, accounts, delivery and returns, written for customers in Saudi Arabia.',
+      ar: 'الشروط التي تنظّم الشراء من زول والحسابات والتوصيل والاسترجاع، مكتوبة لعملائنا في السعودية.'
+    },
+    label: { en: 'Terms & Conditions', ar: 'الشروط والأحكام' },
+    indexable: true
+  },
+  shipping: {
+    path: '/shipping-policy',
+    title: { en: 'Shipping and Delivery Policy | ZOAL', ar: 'سياسة الشحن والتوصيل | زول' },
+    description: {
+      en: 'ZOAL delivery windows, shipping fees by region, order tracking and pickup options for Al Hofuf and the rest of Saudi Arabia.',
+      ar: 'مواعيد التوصيل من زول ورسوم الشحن حسب المنطقة وتتبع الطلبات وخيارات الاستلام في الهفوف وبقية مناطق السعودية.'
+    },
+    label: { en: 'Shipping Policy', ar: 'سياسة الشحن' },
+    indexable: true
+  },
+  returns: {
+    path: '/return-refund-policy',
+    title: { en: 'Return and Refund Policy | ZOAL', ar: 'سياسة الاسترجاع والاستبدال | زول' },
+    description: {
+      en: 'When and how to return a ZOAL order, what can be exchanged, and how refunds are processed after we receive your item.',
+      ar: 'متى وكيف تعيد طلب زول، وما الذي يمكن استبداله، وكيف تُعالج المبالغ المستردة بعد وصول المنتج إلينا.'
+    },
+    label: { en: 'Return Policy', ar: 'سياسة الاسترجاع' },
+    indexable: true
+  },
+  cookies: {
+    path: '/cookie-policy',
+    title: { en: 'Cookie Policy | ZOAL', ar: 'سياسة ملفات تعريف الارتباط | زول' },
+    description: {
+      en: 'The cookies ZOAL uses, what each one does, and how to change your cookie choices at any time.',
+      ar: 'ملفات تعريف الارتباط التي يستخدمها زول، ووظيفة كل ملف، وكيف تغيّر اختياراتك في أي وقت.'
+    },
+    label: { en: 'Cookie Policy', ar: 'سياسة الكوكيز' },
+    indexable: true
+  },
+  deletion: {
+    path: '/data-deletion',
+    title: { en: 'Request Account Data Deletion | ZOAL', ar: 'طلب حذف بيانات الحساب | زول' },
+    description: {
+      en: 'Request deletion of your ZOAL account and personal data. See what is removed, what we must retain, and how long it takes.',
+      ar: 'اطلب حذف حسابك في زول وبياناتك الشخصية. اعرف ما يُحذف وما يجب الاحتفاظ به والمدة المتوقعة.'
+    },
+    label: { en: 'Data Deletion', ar: 'حذف البيانات' },
+    indexable: true
+  },
+  cart: {
+    path: '/cart',
+    title: { en: 'Shopping Cart | ZOAL', ar: 'سلة التسوق | زول' },
+    description: {
+      en: 'Review the items in your ZOAL cart before checkout.',
+      ar: 'راجع المنتجات في سلة تسوقك قبل إتمام الطلب.'
+    },
+    label: { en: 'Cart', ar: 'سلة التسوق' },
+    indexable: false
+  },
+  checkout: {
+    path: '/checkout',
+    title: { en: 'Secure Checkout | ZOAL', ar: 'إتمام الطلب بأمان | زول' },
+    description: {
+      en: 'Complete your ZOAL order with secure payment and delivery details.',
+      ar: 'أكمل طلبك من زول مع بيانات الدفع والتوصيل الآمنة.'
+    },
+    label: { en: 'Checkout', ar: 'إتمام الطلب' },
+    indexable: false
+  },
+  track: {
+    path: '/track-order',
+    title: { en: 'Track Your Order | ZOAL', ar: 'تتبع طلبك | زول' },
+    description: {
+      en: 'Track a ZOAL order with your order ID and see the latest recorded delivery status.',
+      ar: 'تتبع طلبك من زول برقم الطلب واعرف آخر حالة توصيل مسجلة.'
+    },
+    label: { en: 'Track Order', ar: 'تتبع الطلب' },
+    indexable: false
+  },
+  wishlist: {
+    path: '/wishlist',
+    title: { en: 'Wishlist | ZOAL', ar: 'المفضلة | زول' },
+    description: {
+      en: 'Your saved ZOAL products, kept for later.',
+      ar: 'منتجاتك المحفوظة من زول لمتابعتها لاحقاً.'
+    },
+    label: { en: 'Wishlist', ar: 'المفضلة' },
+    indexable: false
+  },
+  dashboard: {
+    path: '/dashboard',
+    title: { en: 'Account Dashboard | ZOAL', ar: 'لوحة الحساب | زول' },
+    description: { en: 'Your ZOAL account, orders and invoices.', ar: 'حسابك في زول وطلباتك وفواتيرك.' },
+    label: { en: 'Account', ar: 'الحساب' },
+    indexable: false
+  },
+  admin: {
+    path: '/admin',
+    title: { en: 'Admin Portal | ZOAL', ar: 'بوابة الإدارة | زول' },
+    description: { en: 'Private ZOAL operations portal.', ar: 'بوابة عمليات زول الخاصة.' },
+    label: { en: 'Admin', ar: 'الإدارة' },
+    indexable: false
+  },
+  login: {
+    path: '/login',
+    title: { en: 'Sign In | ZOAL', ar: 'تسجيل الدخول | زول' },
+    description: { en: 'Sign in to your ZOAL account.', ar: 'سجّل الدخول إلى حسابك في زول.' },
+    label: { en: 'Sign In', ar: 'تسجيل الدخول' },
+    indexable: false
+  },
+  register: {
+    path: '/register',
+    title: { en: 'Create an Account | ZOAL', ar: 'إنشاء حساب | زول' },
+    description: { en: 'Create a ZOAL account to track orders and save favourites.', ar: 'أنشئ حساباً في زول لتتبع الطلبات وحفظ المفضلة.' },
+    label: { en: 'Create Account', ar: 'إنشاء حساب' },
+    indexable: false
+  },
+  '404': {
+    path: '/404',
+    title: { en: 'Page Not Found | ZOAL', ar: 'الصفحة غير موجودة | زول' },
+    description: {
+      en: 'The page you requested is not available. Return to the ZOAL home page or browse the store.',
+      ar: 'الصفحة المطلوبة غير متاحة. عُد إلى الصفحة الرئيسية لزول أو تصفّح المتجر.'
+    },
+    label: { en: 'Page Not Found', ar: 'صفحة غير موجودة' },
+    indexable: false
+  },
+  'payment-simulate': {
+    path: '/payment-simulate',
+    title: { en: 'Payment | ZOAL', ar: 'الدفع | زول' },
+    description: { en: 'Secure ZOAL payment step.', ar: 'خطوة الدفع الآمنة في زول.' },
+    label: { en: 'Payment', ar: 'الدفع' },
+    indexable: false
+  }
+};
+
+const FALLBACK_PAGE: PageSeo = {
+  path: '/',
+  title: { en: 'ZOAL', ar: 'زول' },
+  description: { en: 'ZOAL, Al Hofuf, Saudi Arabia.', ar: 'زول، الهفوف، المملكة العربية السعودية.' },
+  label: { en: 'Home', ar: 'الرئيسية' },
+  indexable: false
+};
+
+function trimDescription(value: string, max = 165): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
+}
+
+function absoluteUrl(value?: string | null): string {
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith('data:')) return value;
+  return `${window.location.origin}${value.startsWith('/') ? '' : '/'}${value}`;
+}
+
+export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView, products = [] }: SEOProps) {
   const { settings } = useBranding();
   const { i18n } = useTranslation();
-  const brandName = 'ZOAL';
+  const lang: Lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const isAr = lang === 'ar';
+  const origin = window.location.origin;
 
   useEffect(() => {
-    // Update global document attributes for accessibility and SEO
-    document.documentElement.lang = i18n.language;
-    document.documentElement.dir = i18n.language === 'ar' ? 'rtl' : 'ltr';
+    const page = PAGE_SEO[currentPage] || FALLBACK_PAGE;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isAr ? 'rtl' : 'ltr';
 
-    // 1. Establish page-specific metadata configs
-    let title = `${brandName} | Premium Coffee, Pastry, Couture, & Sandstone Accessories`;
-    let description = `${settings.businessName} is a premium Saudi brand based in Al Hofuf, offering curated specialty coffee, exquisite couture (Royal Bisht Thobes), custom Al-Ula ghutras, and luxury sandstone homeware accessories.`;
-    let keywords = `${brandName.toLowerCase()}, luxury saudi fashion, specialty coffee hofuf, royal bisht, saudi couture, sandstone accessories, al-ahsa fashion`;
-    let canonical = window.location.origin + window.location.pathname;
-    let ogType = 'website';
-    let ogImage = settings.businessLogo; // Use business logo as default OG image
-    
-    // Dynamic page determination
+    // One place decides the metadata. Product and article views override the page copy.
+    let title = page.title[lang];
+    let description = trimDescription(page.description[lang]);
+    let path = page.path;
+    let label = page.label[lang];
+    let indexable = page.indexable;
+    let ogType: string = page.ogType || 'website';
+    let image = absoluteUrl(settings.businessLogo) || `${origin}/images/branding/zoal%20logo.4.jpeg`;
+    let imageAlt = isAr ? `شعار ${settings.businessName}` : `${settings.businessName} logo`;
+    let productName = '';
+    let productBrand = settings.businessName;
+
     if (selectedPost) {
-      const activeTitle = i18n.language === 'ar' && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
-      title = `${activeTitle} | ${settings.businessName}`;
-      
-      const activeExcerpt = i18n.language === 'ar' && selectedPost.excerpt_ar ? selectedPost.excerpt_ar : (selectedPost.excerpt || '');
-      description = activeExcerpt || `${activeTitle} - Curated luxury article from ${settings.businessName} house of excellence.`;
-      
-      keywords = `${activeTitle.toLowerCase()}, blog, ${keywords}`;
-      canonical = selectedPost.canonical_url || `${window.location.origin}/blog/${selectedPost.slug || selectedPost.id}`;
+      const postTitle = isAr && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
+      const postExcerpt = isAr && selectedPost.excerpt_ar ? selectedPost.excerpt_ar : selectedPost.excerpt || '';
+      title = `${postTitle} | ${isAr ? 'مدونة زول' : 'ZOAL Journal'}`;
+      description = trimDescription(postExcerpt || postTitle, 165);
+      path = `/blog/${selectedPost.slug || selectedPost.id}`;
+      label = postTitle;
+      indexable = !selectedPost.status || selectedPost.status === 'published';
       ogType = 'article';
       if (selectedPost.featured_image) {
-        ogImage = selectedPost.featured_image;
-      }
-
-      // Draft/unpublished articles should not be indexed publicly
-      if (selectedPost.status && selectedPost.status !== 'published') {
-        let robotsTag = document.querySelector('meta[name="robots"]');
-        if (!robotsTag) {
-          robotsTag = document.createElement('meta');
-          robotsTag.setAttribute('name', 'robots');
-          document.head.appendChild(robotsTag);
-        }
-        robotsTag.setAttribute('content', 'noindex, nofollow');
+        image = absoluteUrl(selectedPost.featured_image);
+        imageAlt = postTitle;
       }
     } else if (selectedProduct) {
-      title = `${selectedProduct.name} | ${settings.businessName} Luxury Selection`;
-      description = selectedProduct.description || `${selectedProduct.name} - Curated luxury accessory designed meticulously with gold zari stitchwork at Al Hofuf house of excellence.`;
-      keywords = `${selectedProduct.name.toLowerCase()}, ${keywords}`;
+      const arName = selectedProduct.nameAr || (selectedProduct as any).name_ar || '';
+      const arDesc = (selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr || '';
+      productName = isAr && arName ? arName : selectedProduct.name;
+      const rawDescription = isAr && arDesc ? arDesc : selectedProduct.description || selectedProduct.subDescription || '';
+      title = `${productName} | ${isAr ? 'متجر زول' : 'ZOAL Store'}`;
+      description = trimDescription(
+        rawDescription || (isAr ? `${productName} من متجر زول في الهفوف.` : `${productName} from the ZOAL store in Al Hofuf.`)
+      );
+      path = `/store?product=${encodeURIComponent(selectedProduct.id)}`;
+      label = productName;
+      indexable = true;
       ogType = 'product';
-      ogImage = resolveProductImage(selectedProduct);
-    } else {
-      switch (currentPage) {
-        case 'home':
-          title = `${brandName} | Custom Saudi Couture, Speciality Coffee & Homeware`;
-          break;
-        case 'store':
-          title = `The Royal Store | ${brandName} Catalog`;
-          description = `Acquire our premier collection of Royal Bisht Thobes, premium Cashmere Al-Ula Ghutras, Ivory Sandals, and pure Dehn El-Oud Concentrates.`;
-          keywords = `royal thobe store, buy bisht online, buy saudi ghutra, dehn el oud, luxury saudi sandals`;
-          break;
-        case 'portfolio':
-          title = `The Boutique Gallery | ${brandName} Couture Craftsmanship`;
-          description = `A visual showcase of ${brandName} craftsmanship. Explore our gold-thread zari embroidery, tailored collars, and the premium textiles crafted at our Al Hofuf house.`;
-          break;
-        case 'about':
-          title = `Our Heritage | The House of ${brandName}`;
-          description = `Discover the legacy of ${brandName}. Blending the deep heritage of Al-Ahsa bisht sewers with contemporary specialty coffee and homeware designs.`;
-          break;
-        case 'branches':
-          title = `Imperial Locations & Branches | ${brandName}`;
-          description = `Visit our physical luxury boutiques in Al Hofuf, Dammam, and Riyadh. Experience personal tailored consultations, premium single-origin coffee tastings, and exclusive product launches.`;
-          break;
-        case 'blog':
-          title = `Al-Ahsa Chronicles & Luxury Insights | ${brandName} Blog`;
-          description = `Read stories on saudi coffee protocols, the artistry of German gold wire zari sewing, Al-Ahsa architectural details, and seasonal designer launches.`;
-          break;
-        case 'contact':
-          title = `Private Inquiries & Support Service | ${brandName}`;
-          description = `Initiate a secure line of contact with ${brandName} masters for custom fittings, event bookings, bulk coffee orders, or feedback.`;
-          break;
-        case 'faq':
-          title = `Frequently Asked Questions | ${brandName} Support`;
-          description = `Find clear guidelines on custom dimensions, regional express shipping, courier tracking, and premium gold-plated bisht dry-clean parameters.`;
-          break;
-        case 'cart':
-          title = `Your Treasury Cart | ${brandName}`;
-          description = `Review your chosen luxury coffee beans, sandals, and premium couture before completing your priority order dispatch.`;
-          break;
-        case 'checkout':
-          title = `Secure Checkout | ${brandName}`;
-          description = `Finalize your premium transaction securely with Saudi payment standards (Mada, Visa, Apple Pay) or Bank Transfer options.`;
-          break;
-        case 'dashboard':
-          title = `Account Center & Invoices | ${brandName}`;
-          description = `Access your personal measurement profile, tracking status, support tickets, and printable gold-standard tax invoices.`;
-          break;
-        case 'wishlist':
-          title = `Your Curated Wishlist | ${brandName}`;
-          description = `Save your favorite premium items, from royal thobes to elite single-origin coffees, for custom consultation later.`;
-          break;
-        case 'track':
-          title = `Order Dispatch Tracker | ${brandName} Logistics`;
-          description = `Track your priority secure courier delivery live across all regions in Saudi Arabia and the GCC.`;
-          break;
-        case 'admin':
-          title = `Imperial Administration Portal | ${brandName}`;
-          description = `Secure business monitoring dashboard for staff details, order statuses, catalog settings, and system-wide activity logs.`;
-          break;
-        case 'deletion':
-          title = `User Data Deletion | ${brandName}`;
-          description = `Learn how to request deletion of your ${brandName} account and personal information. We respect customer privacy and provide a structured process for requesting data erasure.`;
-          break;
-        default:
-          title = `Page Not Found | ${brandName}`;
-          description = `The luxury asset requested is currently unavailable or has been relocated to another gallery section.`;
-          break;
-      }
+      const productImage = selectedProduct.seoOpenGraphImage || resolveProductImage(selectedProduct);
+      image = absoluteUrl(productImage) || image;
+      imageAlt = productName;
+      if (selectedProduct.brand) productBrand = selectedProduct.brand;
     }
-
-    // Calculate customized browser tab title according to Brand and Title map
-    const titleMap: Record<string, string> = {
-      home: "Al Zoal | Luxury Arabian Fashion",
-      store: "Al Zoal | Store",
-      portfolio: "Al Zoal | Collections",
-      collection: "Al Zoal | Collections",
-      collections: "Al Zoal | Collections",
-      about: "Al Zoal | About Us",
-      contact: "Al Zoal | Contact",
-      blog: "Al Zoal | Journal",
-      cart: "Al Zoal | Shopping Cart",
-      wishlist: "Al Zoal | Wishlist",
-      checkout: "Al Zoal | Checkout",
-      track: "Al Zoal | Track Order",
-      login: "Al Zoal | Login",
-      register: "Al Zoal | Create Account",
-      '404': "Al Zoal | Page Not Found"
-    };
-
-    let browserTabTitle = "Al Zoal | Luxury Arabian Fashion";
 
     if (authModalOpen) {
-      if (authModalView === 'register') {
-        browserTabTitle = "Al Zoal | Create Account";
-      } else {
-        browserTabTitle = "Al Zoal | Login";
-      }
-    } else if (selectedProduct) {
-      browserTabTitle = `Al Zoal | ${selectedProduct.name || 'Product'}`;
-    } else if (selectedPost) {
-      browserTabTitle = `Al Zoal | ${selectedPost.title || 'Journal'}`;
-    } else {
-      browserTabTitle = titleMap[currentPage] || `Al Zoal | ${currentPage.charAt(0).toUpperCase() + currentPage.slice(1)}`;
+      // A login dialog is not a separate document; keep the underlying route metadata.
+      indexable = false;
     }
 
-    // 2. Safely Update the Title
-    document.title = browserTabTitle;
+    const canonical = `${origin}${path}${isAr ? (path.includes('?') ? '&' : '?') + 'lang=ar' : ''}`;
 
-    // 3. Helper to update/create meta tags in document head
-    const setMetaTag = (attrName: string, attrVal: string, content: string) => {
-      let element = document.querySelector(`meta[${attrName}="${attrVal}"]`);
+    document.title = title;
+
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      if (!content) {
+        document.querySelector(`meta[${attr}="${key}"]`)?.remove();
+        return;
+      }
+      let element = document.querySelector(`meta[${attr}="${key}"]`);
       if (!element) {
         element = document.createElement('meta');
-        element.setAttribute(attrName, attrVal);
+        element.setAttribute(attr, key);
         document.head.appendChild(element);
       }
       element.setAttribute('content', content);
     };
 
-    // Standard SEO Tags
-    setMetaTag('name', 'description', description);
-    setMetaTag('name', 'keywords', keywords);
-    setMetaTag('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    setMeta('name', 'description', description);
+    setMeta('name', 'robots', indexable
+      ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+      : 'noindex, nofollow');
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:type', ogType);
+    setMeta('property', 'og:url', canonical);
+    setMeta('property', 'og:image', image);
+    setMeta('property', 'og:image:alt', imageAlt);
+    setMeta('property', 'og:site_name', settings.businessName);
+    setMeta('property', 'og:locale', isAr ? 'ar_SA' : 'en_US');
+    setMeta('property', 'og:locale:alternate', isAr ? 'en_US' : 'ar_SA');
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+    setMeta('name', 'twitter:image', image);
+    setMeta('name', 'twitter:image:alt', imageAlt);
 
-    // Open Graph Tags
-    setMetaTag('property', 'og:title', title);
-    setMetaTag('property', 'og:description', description);
-    setMetaTag('property', 'og:url', canonical);
-    setMetaTag('property', 'og:image', ogImage);
-    setMetaTag('property', 'og:type', ogType);
-    setMetaTag('property', 'og:site_name', settings.businessName);
-    setMetaTag('property', 'og:locale', i18n.language === 'ar' ? 'ar_SA' : 'en_US');
-
-    // Twitter Card Tags
-    setMetaTag('name', 'twitter:card', 'summary_large_image');
-    setMetaTag('name', 'twitter:title', title);
-    setMetaTag('name', 'twitter:description', description);
-    setMetaTag('name', 'twitter:image', ogImage);
-
-    // Canonical link tag update
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');
@@ -209,196 +385,185 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     }
     canonicalLink.setAttribute('href', canonical);
 
-    // 4. Generate & Inject JSON-LD Schema Scripts
-    const schemaScripts: HTMLScriptElement[] = [];
-
-    // Helper to inject JSON-LD schema
-    const injectJSONLD = (id: string, schemaObj: any) => {
-      // Remove any existing tag with the same ID to avoid duplicates on route change
-      const existing = document.getElementById(id);
-      if (existing) {
-        existing.remove();
+    // hreflang pairs point at real, language-specific URLs that the app honours via ?lang=.
+    const altAr = `${origin}${path}${path.includes('?') ? '&' : '?'}lang=ar`;
+    const altEn = `${origin}${path}`;
+    const hreflangs: Array<[string, string]> = [
+      ['ar', altAr],
+      ['en', altEn],
+      ['x-default', altEn]
+    ];
+    hreflangs.forEach(([code, href]) => {
+      let link = document.querySelector(`link[rel="alternate"][hreflang="${code}"]`);
+      if (!link) {
+        link = document.createElement('link');
+        link.setAttribute('rel', 'alternate');
+        link.setAttribute('hreflang', code);
+        document.head.appendChild(link);
       }
+      link.setAttribute('href', href);
+    });
+
+    const injectJsonLd = (id: string, data: unknown) => {
+      document.getElementById(id)?.remove();
       const script = document.createElement('script');
       script.id = id;
       script.type = 'application/ld+json';
-      script.innerHTML = JSON.stringify(schemaObj, null, 2);
+      script.textContent = JSON.stringify(data);
       document.head.appendChild(script);
-      schemaScripts.push(script);
     };
 
-    // (A) Organization Schema
     const orgSchema = {
       '@context': 'https://schema.org',
-      '@type': 'Organization',
-      '@id': `${window.location.origin}/#organization`,
-      'name': settings.businessName,
-      'url': settings.website || window.location.origin,
-      'logo': {
-        '@type': 'ImageObject',
-        'url': window.location.origin + (settings.favicon || settings.businessLogo)
+      '@type': ['Organization', 'Store'],
+      '@id': `${origin}/#organization`,
+      name: settings.businessName,
+      url: settings.website || origin,
+      logo: { '@type': 'ImageObject', url: absoluteUrl(settings.favicon || settings.businessLogo) },
+      email: settings.email || undefined,
+      telephone: settings.phone || undefined,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: settings.address || undefined,
+        addressLocality: 'Al Hofuf',
+        addressRegion: 'Eastern Province',
+        addressCountry: 'SA'
       },
-      'contactPoint': {
+      contactPoint: {
         '@type': 'ContactPoint',
-        'telephone': settings.phone,
-        'contactType': 'customer support',
-        'areaServed': 'SA',
-        'availableLanguage': ['Arabic', 'English']
+        telephone: settings.phone || undefined,
+        contactType: 'customer support',
+        areaServed: 'SA',
+        availableLanguage: ['Arabic', 'English']
       },
-      'sameAs': [
-        'https://instagram.com/alzoal',
-        'https://wa.me/966567699315'
-      ]
+      sameAs: [settings.instagram, settings.twitter].filter(Boolean)
     };
-    injectJSONLD('schema-organization', orgSchema);
+    injectJsonLd('schema-organization', orgSchema);
 
-    // (B) Breadcrumb Schema
-    const breadcrumbItems = [
-      {
-        '@type': 'ListItem',
-        'position': 1,
-        'name': 'Home',
-        'item': `${window.location.origin}/`
-      }
+    const crumbs: any[] = [
+      { '@type': 'ListItem', position: 1, name: isAr ? 'الرئيسية' : 'Home', item: `${origin}/` }
     ];
-
     if (selectedPost) {
-      breadcrumbItems.push({
+      crumbs.push({
         '@type': 'ListItem',
-        'position': 2,
-        'name': 'Blog',
-        'item': `${window.location.origin}/blog`
+        position: 2,
+        name: isAr ? 'المدونة' : 'Blog',
+        item: `${origin}/blog`
       });
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        'position': 3,
-        'name': i18n.language === 'ar' && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title,
-        'item': `${window.location.origin}/blog/${selectedPost.slug}`
-      });
+      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: `${origin}${path}` });
     } else if (selectedProduct) {
-      breadcrumbItems.push({
+      crumbs.push({
         '@type': 'ListItem',
-        'position': 2,
-        'name': 'Store',
-        'item': `${window.location.origin}/store`
+        position: 2,
+        name: isAr ? 'المتجر' : 'Store',
+        item: `${origin}/store`
       });
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        'position': 3,
-        'name': selectedProduct.name,
-        'item': `${window.location.origin}/store?product=${selectedProduct.id}`
-      });
-    } else if (currentPage !== 'home') {
-      const pageLabel = currentPage.charAt(0).toUpperCase() + currentPage.slice(1);
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        'position': 2,
-        'name': pageLabel,
-        'item': `${window.location.origin}/${currentPage}`
-      });
+      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: `${origin}${path}` });
+    } else if (page.path !== '/') {
+      crumbs.push({ '@type': 'ListItem', position: 2, name: label, item: `${origin}${path}` });
     }
-
-    const breadcrumbSchema = {
+    injectJsonLd('schema-breadcrumb', {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
-      '@id': `${window.location.origin}/#breadcrumb`,
-      'itemListElement': breadcrumbItems
-    };
-    injectJSONLD('schema-breadcrumb', breadcrumbSchema);
+      itemListElement: crumbs
+    });
 
-    // (C) Product Schema (Only on Product details view)
+    // Store collection page: list only the products that are visible in the catalog.
+    if (currentPage === 'store' && !selectedProduct && products.length > 0) {
+      injectJsonLd('schema-collection', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: page.title[lang],
+        description,
+        url: canonical,
+        isPartOf: { '@id': `${origin}/#organization` },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: products.length,
+          itemListElement: products.slice(0, 24).map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            url: `${origin}/store?product=${encodeURIComponent(item.id)}`,
+            name: isAr ? item.nameAr || item.name : item.name
+          }))
+        }
+      });
+    } else {
+      document.getElementById('schema-collection')?.remove();
+    }
+
     if (selectedProduct) {
-      const productSchema = {
+      const price = Number(selectedProduct.salePrice || selectedProduct.price || 0);
+      const reviews = Array.isArray(selectedProduct.reviews) ? selectedProduct.reviews : [];
+      const productSchema: Record<string, any> = {
         '@context': 'https://schema.org',
         '@type': 'Product',
-        '@id': `${window.location.origin}/store?product=${selectedProduct.id}#product`,
-        'name': selectedProduct.name,
-        'image': selectedProduct.images || [ogImage],
-        'description': selectedProduct.description || `${selectedProduct.name} crafted exclusively for ${brandName} customers.`,
-        'sku': `ZOAL-${selectedProduct.id.slice(0, 8).toUpperCase()}`,
-        'brand': {
-          '@type': 'Brand',
-          'name': brandName
-        },
-        'offers': {
+        '@id': `${origin}${path}#product`,
+        name: productName,
+        image: (selectedProduct.images || [image]).map(absoluteUrl).filter(Boolean),
+        description: trimDescription(
+          (isAr && ((selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr)) ||
+            selectedProduct.description ||
+            selectedProduct.subDescription ||
+            productName,
+          500
+        ),
+        sku: selectedProduct.sku || `ZOAL-${selectedProduct.id.slice(0, 8).toUpperCase()}`,
+        brand: { '@type': 'Brand', name: productBrand },
+        offers: {
           '@type': 'Offer',
-          'url': `${window.location.origin}/store?product=${selectedProduct.id}`,
-          'priceCurrency': 'SAR',
-          'price': selectedProduct.price.toFixed(2),
-            'availability': selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          'itemCondition': 'https://schema.org/NewCondition',
-          'seller': {
-            '@type': 'Organization',
-            'name': settings.businessName
-          }
-        },
-        'aggregateRating': selectedProduct.rating ? {
-          '@type': 'AggregateRating',
-          'ratingValue': selectedProduct.rating.toString(),
-          'bestRating': '5',
-          'worstRating': '1'
-        } : undefined
-      };
-      injectJSONLD('schema-product', productSchema);
-    } else {
-      // Remove product schema if we are not on a product page
-      const productScript = document.getElementById('schema-product');
-      if (productScript) {
-        productScript.remove();
-      }
-    }
-
-    // (D) Article Schema (Only on Blog Article view)
-    if (selectedPost) {
-      const activeTitle = i18n.language === 'ar' && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
-      const activeExcerpt = i18n.language === 'ar' && selectedPost.excerpt_ar ? selectedPost.excerpt_ar : (selectedPost.excerpt || '');
-      const activeAuthorName = selectedPost.zoal_blog_authors 
-        ? (i18n.language === 'ar' && selectedPost.zoal_blog_authors.name_ar ? selectedPost.zoal_blog_authors.name_ar : selectedPost.zoal_blog_authors.name)
-        : 'ZOAL';
-
-      const articleSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'BlogPosting',
-        '@id': `${window.location.origin}/blog/${selectedPost.slug}#article`,
-        'headline': activeTitle,
-        'description': activeExcerpt || activeTitle,
-        'image': selectedPost.featured_image ? [selectedPost.featured_image] : [ogImage],
-        'datePublished': selectedPost.published_at || selectedPost.created_at || new Date().toISOString(),
-        'dateModified': selectedPost.updated_at || selectedPost.created_at || new Date().toISOString(),
-        'author': {
-          '@type': 'Person',
-          'name': activeAuthorName,
-          'image': selectedPost.zoal_blog_authors?.avatar_url || undefined
-        },
-        'publisher': {
-          '@type': 'Organization',
-          'name': settings.businessName,
-          'logo': {
-            '@type': 'ImageObject',
-            'url': window.location.origin + (settings.favicon || settings.businessLogo)
-          }
-        },
-        'mainEntityOfPage': {
-          '@type': 'WebPage',
-          '@id': `${window.location.origin}/blog/${selectedPost.slug}`
+          url: `${origin}${path}`,
+          priceCurrency: selectedProduct.currency || 'SAR',
+          price: price.toFixed(2),
+          availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+          itemCondition: 'https://schema.org/NewCondition',
+          seller: { '@id': `${origin}/#organization` }
         }
       };
-      injectJSONLD('schema-article', articleSchema);
-    } else {
-      // Remove article schema if we are not on a blog article page
-      const articleScript = document.getElementById('schema-article');
-      if (articleScript) {
-        articleScript.remove();
+      if (selectedProduct.inventory <= 0) {
+        productSchema.offers.availability = 'https://schema.org/OutOfStock';
       }
+      // Ratings are published only when real customer reviews exist.
+      if (selectedProduct.rating > 0 && reviews.length > 0) {
+        productSchema.aggregateRating = {
+          '@type': 'AggregateRating',
+          ratingValue: Number(selectedProduct.rating).toFixed(1),
+          reviewCount: reviews.length,
+          bestRating: '5',
+          worstRating: '1'
+        };
+      }
+      injectJsonLd('schema-product', productSchema);
+    } else {
+      document.getElementById('schema-product')?.remove();
     }
 
-    // Cleanup function on unmount
-    return () => {
-      schemaScripts.forEach(script => {
-        if (script) script.remove();
+    if (selectedPost) {
+      const postTitle = isAr && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
+      const postExcerpt = isAr && selectedPost.excerpt_ar ? selectedPost.excerpt_ar : selectedPost.excerpt || '';
+      const authorName = selectedPost.zoal_blog_authors
+        ? (isAr && selectedPost.zoal_blog_authors.name_ar ? selectedPost.zoal_blog_authors.name_ar : selectedPost.zoal_blog_authors.name)
+        : settings.businessName;
+      injectJsonLd('schema-article', {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        '@id': `${origin}${path}#article`,
+        headline: postTitle,
+        description: trimDescription(postExcerpt || postTitle, 300),
+        image: [absoluteUrl(selectedPost.featured_image) || image],
+        datePublished: selectedPost.published_at || selectedPost.created_at || undefined,
+        dateModified: selectedPost.updated_at || selectedPost.published_at || selectedPost.created_at || undefined,
+        inLanguage: isAr ? 'ar-SA' : 'en',
+        author: { '@type': 'Person', name: authorName },
+        publisher: { '@id': `${origin}/#organization` },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': `${origin}${path}` }
       });
-    };
-  }, [currentPage, selectedProduct, selectedPost, i18n.language, authModalOpen, authModalView]);
+    } else {
+      document.getElementById('schema-article')?.remove();
+    }
 
-  return null; // This component performs side effects only
+    // FAQPage schema is owned by the FAQ view so its questions match the visible accordion.
+  }, [currentPage, selectedProduct, selectedPost, lang, isAr, settings, products, authModalOpen, authModalView]);
+
+  return null;
 }

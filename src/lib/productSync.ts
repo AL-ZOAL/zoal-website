@@ -248,14 +248,38 @@ function mergeProductsConflictFree(serverProducts: Product[], _localProducts: Pr
   return serverProducts.filter(p => p && p.id);
 }
 
-// Fetch products from the database/API. LocalStorage is not a storefront fallback.
-export async function triggerProductFetch(forceUpdate = false): Promise<Product[] | null> {
-  void forceUpdate;
+// Every storefront view mounts a products hook. Coalesce those calls into one
+// request and reuse the result briefly, so one page load does not send several
+// identical catalog requests or parse the same JSON many times.
+const PRODUCT_FETCH_TTL_MS = 15_000;
+let lastProducts: Product[] | null = null;
+let lastFetchedAt = 0;
+let inFlightFetch: Promise<Product[] | null> | null = null;
 
+export async function triggerProductFetch(forceUpdate = false): Promise<Product[] | null> {
+  if (typeof window === 'undefined') return null;
+
+  if (inFlightFetch) return inFlightFetch;
+
+  if (!forceUpdate && lastProducts && Date.now() - lastFetchedAt < PRODUCT_FETCH_TTL_MS) {
+    window.dispatchEvent(new CustomEvent<Product[]>('zoal-products-updated', { detail: lastProducts }));
+    return lastProducts;
+  }
+
+  inFlightFetch = performProductFetch(forceUpdate).finally(() => {
+    inFlightFetch = null;
+  });
+  return inFlightFetch;
+}
+
+// Fetch products from the database/API. LocalStorage is not a storefront fallback.
+async function performProductFetch(forceUpdate: boolean): Promise<Product[] | null> {
   try {
     if (typeof window === 'undefined') return null;
     console.log('[Cache] Fetching fresh product data from Supabase DB (Source of Truth)...');
-    const res = await fetch('/api/products?page=1&limit=100', { cache: 'no-store' });
+    // A forced refresh must bypass the browser cache. Normal reads may use it.
+    const fetchOptions: RequestInit = forceUpdate ? { cache: 'no-store' } : { cache: 'default' };
+    const res = await fetch('/api/products?page=1&limit=100', fetchOptions);
     if (!res.ok) throw new Error('API returned status ' + res.status);
 
     const contentType = res.headers.get('content-type');
@@ -274,7 +298,7 @@ export async function triggerProductFetch(forceUpdate = false): Promise<Product[
     const firstPagination = firstData && firstData.pagination;
     const totalPages = Number(firstPagination?.totalPages || 1);
     for (let nextPage = 2; nextPage <= totalPages; nextPage++) {
-      const pageRes = await fetch(`/api/products?page=${nextPage}&limit=100`, { cache: 'no-store' });
+      const pageRes = await fetch(`/api/products?page=${nextPage}&limit=100`, fetchOptions);
       if (!pageRes.ok) throw new Error('Product API returned status ' + pageRes.status + ' while loading page ' + nextPage);
       const pageType = pageRes.headers.get('content-type');
       if (!pageType || !pageType.includes('application/json')) throw new Error('Product API returned a non-JSON page ' + nextPage);
@@ -288,6 +312,8 @@ export async function triggerProductFetch(forceUpdate = false): Promise<Product[
     // local cache. No static or stale records can be resurrected.
     if (Array.isArray(allProducts)) {
       const finalProducts = mergeProductsConflictFree(allProducts, []);
+      lastProducts = finalProducts;
+      lastFetchedAt = Date.now();
       localStorage.setItem(CACHE_KEYS.PRODUCTS, JSON.stringify(finalProducts));
       updateCacheMeta({ lastFetched: Date.now() });
       window.dispatchEvent(new Event('storage'));
@@ -301,6 +327,8 @@ export async function triggerProductFetch(forceUpdate = false): Promise<Product[
     console.warn('[Cache] Failed to fetch live products; clearing catalog cache to preserve server authority:', err);
     clearCatalogCache();
     updateCacheMeta({ lastFetched: 0 });
+    lastProducts = [];
+    lastFetchedAt = Date.now();
     window.dispatchEvent(new Event('storage'));
     notifyPoolListeners();
     window.dispatchEvent(new CustomEvent<Product[]>('zoal-products-updated', { detail: [] }));
@@ -411,6 +439,9 @@ if (typeof window !== 'undefined') {
 
   setInterval(() => {
     triggerRetryLoop();
-    triggerProductFetch(true);
+    // Do not refresh the catalog in a hidden tab; it wastes network and main-thread time.
+    if (document.visibilityState === 'visible') {
+      triggerProductFetch(true);
+    }
   }, 45000);
 }

@@ -180,7 +180,7 @@ export default function Contact() {
         )}
 
         {/* Title */}
-        <div className="hidden md:block text-center mt-7 mb-8">
+        <div className="hidden md:block text-center mt-7 mb-8 lux-reveal">
           <h1 className="text-4xl font-semibold tracking-[0.2em] uppercase font-display">
             {t('contact.title', { defaultValue: isAr ? 'دعم زول' : 'SUPPORT SERVICES' })}
           </h1>
@@ -190,7 +190,7 @@ export default function Contact() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-12 items-start pt-3 md:pt-0">
           
           {/* Contact Details Information side (columns 1 to 5) */}
-          <div className="lg:col-span-5 space-y-6 text-start">
+          <div className="lg:col-span-5 space-y-6 text-start lux-reveal">
             
             <div className="space-y-2">
               <h3 className="text-white text-base font-display uppercase tracking-widest font-semibold">
@@ -243,7 +243,7 @@ export default function Contact() {
           </div>
 
           {/* Form input side (columns 6 to 12) */}
-          <div className="lg:col-span-7 bg-[#050505] border border-white/5 p-4 md:p-10 rounded-sm space-y-3 md:space-y-6 text-start">
+          <div className="lg:col-span-7 bg-[#050505] border border-white/5 p-4 md:p-10 rounded-sm space-y-3 md:space-y-6 text-start lux-reveal">
             
             <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2 md:pb-3">
               {t('contact.form.header', { defaultValue: isAr ? 'تقديم طلب استفسار' : 'Inquiry Application' })}

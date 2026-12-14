@@ -393,7 +393,7 @@ export default function TermsAndConditions() {
             )}
             <button 
               onClick={handlePrint}
-              className="flex items-center gap-1.5 hover:text-gold-pure transition-colors duration-300 print:hidden cursor-pointer bg-white/5 hover:bg-gold-pure/10 px-2.5 py-1 rounded-sm border border-white/5"
+              className="flex min-h-[40px] items-center gap-1.5 hover:text-gold-pure transition-colors duration-300 print:hidden cursor-pointer bg-white/5 hover:bg-gold-pure/10 px-2.5 py-1 rounded-sm border border-white/5"
               title={isAr ? 'طباعة الوثيقة' : 'Print this document'}
             >
               <Printer className="w-3 h-3 text-gold-pure/80" />

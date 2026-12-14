@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Syncopate", "Inter", sans-serif;
+  --font-sans: "Inter", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Jost", "IBM Plex Sans Arabic", "Inter", sans-serif;
+
+  /* Account surfaces: one warm near-black, soft bronze hairlines. */
+  --color-zoal-ink: #0b0a09;
+  --color-zoal-ink-raised: #0f0e0b;
+  --color-zoal-hairline: rgba(216, 201, 174, 0.12);
+  --color-zoal-hairline-strong: rgba(216, 201, 174, 0.22);
+  --color-zoal-muted: #b9b1a2;
   
   --color-gold-50: #fefbeb;
   --color-gold-100: #fef3c7;
@@ -26,14 +33,45 @@ html {
   background-color: #01020B;
   color: #ffffff;
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 html[lang="ar"], [dir="rtl"], [dir="rtl"] html {
-  font-family: "Cairo", "Inter", system-ui, -apple-system, sans-serif !important;
+  font-family: "IBM Plex Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif !important;
+  /* Arabic ascenders and diacritics need more vertical room than Latin text. */
+  line-height: 1.75;
 }
 
 [dir="rtl"] *, :lang(ar) * {
   letter-spacing: 0 !important;
+}
+
+/* Arabic keeps its own tracking and never clips tall marks. */
+[dir="rtl"] :where(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.5;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+[dir="rtl"] :where(button, label, .font-display) {
+  line-height: 1.6;
+}
+
+[dir="rtl"] :where(sup, .arabic-mark) {
+  line-height: 1.9;
+}
+
+/* Latin headings use the lighter display cut, never a wide uppercase face. */
+:where(.font-display) {
+  font-weight: 500;
+}
+
+/* Figures: prices, order numbers, phone numbers and dates line up. */
+:where(.tabular-nums, .tabular-nums-fix) {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
 body {
@@ -535,6 +573,152 @@ textarea:focus-visible {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* ---- Storefront: responsive, touch and motion layer ---- */
+/* One contract for every public page:
+   - no element may push the page wider than the screen
+   - fields keep a 16px text size on phones so mobile browsers never zoom in
+   - icon controls and footer links get a finger-sized tap area
+   - long words wrap instead of forcing a wide page
+   - reduced motion is honoured everywhere */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 60px;
+}
+
+@media (min-width: 640px) {
+  html {
+    scroll-padding-top: 72px;
+  }
+}
+
+/* Media never grows past its container. Brand seals keep their 145% crop. */
+#root :where(img, video, canvas, iframe) {
+  max-width: 100%;
+}
+
+#root img[class*="145%"] {
+  max-width: none;
+}
+
+/* Long product names, emails and policy text break cleanly. */
+#root :where(h1, h2, h3, h4) {
+  overflow-wrap: break-word;
+}
+
+#root :where(p, li, dd, dt) {
+  overflow-wrap: break-word;
+}
+
+/* Grid and flex children may shrink below their content width. */
+#root :where(.grid) > * {
+  min-width: 0;
+}
+
+/* Horizontal carousels scroll inside themselves, never the page. */
+#root [class*="overflow-x-auto"],
+#root [class*="overflow-x-scroll"] {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Notched phones: the fixed header does not slide under the sensor housing. */
+#root > div > nav.fixed {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Touch: no 300ms delay, no double-tap zoom, no grey flash. */
+#root :where(a, button, [role="button"], input, select, textarea, label) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 767px) {
+  /* A focused field at 16px or more stops iOS and Android from zooming the page. */
+  #root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  /* The admin panel keeps its dense table typography. */
+  #root #enterprise-admin-panel :where(input, select, textarea) {
+    font-size: inherit;
+  }
+
+  /* Icon-only controls get a 40px tap area without growing the icon. */
+  #root :where(button, [role="button"], a[href]):has(> svg:only-child):not([class*="absolute"]) {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Storefront header: comfortable targets for menu, cart, wishlist, language. */
+  #root > div > nav.fixed :where(button, a[href]) {
+    min-height: 44px;
+  }
+
+  /* Footer: every link gets a finger-sized row. */
+  #root > div > footer :where(button, a[href]) {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Form controls line up at one comfortable height. */
+  #root :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+    min-height: 40px;
+  }
+
+  #root textarea {
+    min-height: 88px;
+  }
+}
+
+/* Short landscape phones: full-screen dialogs stay scrollable and inside the view. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #root .fixed.inset-0 {
+    padding: 8px;
+    overflow-y: auto;
+  }
+
+  #root .fixed.inset-0 > :where(div, section) {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Reduced motion: stop entrance, zoom and pulse effects for users who ask for it. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  #root *,
+  #root *::before,
+  #root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  #root .scroll-zoom-effect {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  #root .animate-pulse,
+  #root .animate-ping,
+  #root .animate-bounce {
+    animation: none !important;
+  }
+}
+
 /* Map picker rendering guard: scoped to the fullscreen checkout location picker only. */
 .zoal-map-picker .leaflet-tile {
   visibility: visible !important;
@@ -549,4 +733,76 @@ textarea:focus-visible {
 .zoal-map-picker .leaflet-tile-pane,
 .zoal-map-picker .leaflet-map-pane {
   visibility: visible;
+}
+
+/* ---- Storefront luxury motion ---- */
+/* A slow gold sheen across the header logo on hover or keyboard focus. */
+@keyframes zoalSheenSweep {
+  from { transform: translateX(-130%) skewX(-12deg); }
+  to { transform: translateX(130%) skewX(-12deg); }
+}
+
+.zoal-logo-sheen {
+  position: absolute;
+  inset: -25% -70%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(244, 223, 158, 0.5) 50%,
+    rgba(212, 175, 55, 0.28) 58%,
+    transparent 70%
+  );
+  transform: translateX(-130%) skewX(-12deg);
+}
+
+.group:hover .zoal-logo-sheen,
+.group:focus-visible .zoal-logo-sheen {
+  opacity: 1;
+  animation: zoalSheenSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scroll-linked settle for headings, panels and section text.
+   Browsers without animation-timeline simply show the blocks static. */
+@supports (animation-timeline: view()) {
+  .lux-reveal {
+    animation: zoalFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+
+/* Language switch: a short cross-fade instead of a hard text swap. */
+.zoal-lang-switch {
+  transition: opacity 260ms ease-out;
+}
+
+.zoal-lang-switch.is-switching {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .zoal-logo-sheen,
+  .group:focus-visible .zoal-logo-sheen {
+    animation: none !important;
+    opacity: 0 !important;
+    transform: none !important;
+  }
+
+  .zoal-lang-switch,
+  .zoal-lang-switch.is-switching {
+    transition: none !important;
+    opacity: 1 !important;
+  }
+
+  .lux-reveal {
+    animation: none !important;
+  }
+
+  .group:hover .zoal-logo-mark,
+  .group:focus-visible .zoal-logo-mark {
+    scale: 1 !important;
+    transform: none !important;
+  }
 }

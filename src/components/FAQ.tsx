@@ -47,50 +47,9 @@ export default function FAQ({ setCurrentPage }: FAQProps) {
 
   // SEO Optimization & Structured FAQ Schema (JSON-LD) Injection
   useEffect(() => {
-    // 1. Store original metadata
-    const originalTitle = document.title;
-    const originalMetaDesc = document.querySelector('meta[name="description"]')?.getAttribute('content') || '';
-
-    // 2. Set premium SEO Title and Description
-    const seoTitle = isAr 
-      ? 'الأسئلة الشائعة | زول - فخامة الضيافة والأناقة' 
-      : 'Frequently Asked Questions | ZOAL - Curated Luxury & Heritage';
-    const seoDescription = isAr
-      ? 'اعثر على إجابات لجميع الأسئلة الشائعة حول الشراء، الدفع الإلكتروني، التوصيل السريع للمدن، سياسة الاسترجاع والطلبات الخاصة من متجر زول الفاخر.'
-      : 'Find answers to your questions about shopping, payments, shipping, returns, and custom tailoring requests at ZOAL.';
-    
-    // document.title = seoTitle;
-
-    // Find or create standard meta description
-    let descMeta = document.querySelector('meta[name="description"]');
-    if (!descMeta) {
-      descMeta = document.createElement('meta');
-      descMeta.setAttribute('name', 'description');
-      document.head.appendChild(descMeta);
-    }
-    descMeta.setAttribute('content', seoDescription);
-
-    // Find or create Open Graph meta tags
-    const ogTags = [
-      { property: 'og:title', content: seoTitle },
-      { property: 'og:description', content: seoDescription },
-      { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: 'ZOAL' }
-    ];
-
-    const createdOgElements: HTMLMetaElement[] = [];
-    ogTags.forEach(tag => {
-      let element = document.querySelector(`meta[property="${tag.property}"]`);
-      if (!element) {
-        element = document.createElement('meta');
-        element.setAttribute('property', tag.property);
-        document.head.appendChild(element);
-        createdOgElements.push(element as HTMLMetaElement);
-      }
-      element.setAttribute('content', tag.content);
-    });
-
-    // 3. Inject Structured FAQ Schema JSON-LD
+    // Page metadata is owned by SEO.tsx. This view adds only the FAQ schema so the
+    // questions in the markup always match the questions shown on screen.
+    document.getElementById('zoal-faq-schema-json')?.remove();
     const schemaData = {
       "@context": "https://schema.org",
       "@type": "FAQPage",
@@ -107,16 +66,12 @@ export default function FAQ({ setCurrentPage }: FAQProps) {
     const scriptElement = document.createElement('script');
     scriptElement.type = 'application/ld+json';
     scriptElement.id = 'zoal-faq-schema-json';
+    scriptElement.id = 'zoal-faq-schema-json';
     scriptElement.innerHTML = JSON.stringify(schemaData);
     document.head.appendChild(scriptElement);
 
-    // Clean up on unmounting to avoid leak
+        // Clean up on unmounting to avoid leak
     return () => {
-      // document.title = originalTitle;
-      if (descMeta) {
-        descMeta.setAttribute('content', originalMetaDesc);
-      }
-      createdOgElements.forEach(el => el.remove());
       document.getElementById('zoal-faq-schema-json')?.remove();
     };
   }, [isAr]);

@@ -9,6 +9,17 @@ import arTranslations from './locales/ar.json';
 function getInitialLanguage(): 'ar' | 'en' {
   if (typeof window !== 'undefined') {
     try {
+      // 0. An explicit ?lang= link wins. These are the URLs used by hreflang,
+      // so an Arabic alternate URL must open in Arabic.
+      const urlLanguage = new URLSearchParams(window.location.search).get('lang');
+      if (urlLanguage) {
+        const normalizedUrlLanguage = urlLanguage.trim().toLowerCase();
+        if (normalizedUrlLanguage === 'ar' || normalizedUrlLanguage === 'en') {
+          localStorage.setItem('zoal_language', normalizedUrlLanguage);
+          return normalizedUrlLanguage;
+        }
+      }
+
       // 1. Existing persisted user language preference
       const saved =
         localStorage.getItem('zoal_language') ||

@@ -749,14 +749,14 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
 
         {/* SECTION 1: Why You'll Love It (Replaced Narrative) */}
         <div className="mt-4.5 md:mt-20 border-t border-white/5 pt-4 md:pt-16">
-          <div className="text-center max-w-2xl mx-auto mb-2 md:mb-12">
+          <div className="text-center max-w-2xl mx-auto mb-2 md:mb-12 lux-reveal">
             <h2 className="text-lg sm:text-2xl font-display uppercase tracking-widest text-white">{t('product_detail.why_you_love_it')}</h2>
             <div className="w-10 sm:w-12 h-0.5 sm:h-1 bg-gold-pure mx-auto mt-1 sm:mt-4 rounded-full" />
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 md:gap-6 max-w-5xl mx-auto">
             {productFeatures.map((feature, idx) => (
-              <div key={idx} className="bg-[#050505] border border-white/5 py-2.5 px-3 md:p-6 rounded-xs text-left group hover:border-gold-pure/30 transition-colors space-y-1 md:space-y-5">
+              <div key={idx} className="bg-[#050505] border border-white/5 py-2.5 px-3 md:p-6 rounded-xs text-left group hover:border-gold-pure/30 transition-colors space-y-1 md:space-y-5 lux-reveal">
                 <div className="flex items-center space-x-2 rtl:space-x-reverse mb-0.5 md:mb-3">
                   <div className="w-6 h-6 sm:w-10 sm:h-10 rounded-full bg-zinc-900 flex items-center justify-center shrink-0 group-hover:bg-gold-pure/10 transition-colors">
                     <Star className="w-3 h-3 sm:w-4 sm:h-4 text-gold-pure" />
@@ -1141,7 +1141,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
             
             {relatedProducts.length <= 2 ? (
               /* CASE 1: Standard Fixed Grid (length <= 2) */
-              <div className="grid grid-cols-2 gap-[6px] md:grid-cols-3 md:gap-8">
+              <div className="grid grid-cols-2 gap-[6px] md:grid-cols-3 md:gap-8 lux-reveal">
                 {relatedProducts.map((rel, idx) => (
                   <RelatedProductCard
                     key={`related-fixed-${rel.id}-${idx}`}

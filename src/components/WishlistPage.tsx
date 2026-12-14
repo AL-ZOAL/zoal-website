@@ -230,9 +230,9 @@ export default function WishlistPage({
           >
             <ArrowLeft className="w-3 h-3 rtl:rotate-180" /> {t('wishlist.back', { defaultValue: 'Back to Home' })}
           </button>
-          <h1 className="text-3xl font-bold tracking-wider font-display uppercase text-white border-b border-white/5 pb-6">
+          <h2 className="text-3xl font-bold tracking-wider font-display uppercase text-white border-b border-white/5 pb-6">
             {t('wishlist.title', { defaultValue: 'Your Private Collection' })}
-          </h1>
+          </h2>
         </div>
 
         {wishlistProducts.length === 0 ? (

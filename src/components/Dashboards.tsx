@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
   MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useBranding } from './BrandingContext';
 import DashboardLanguageSwitcher from './dashboard/DashboardLanguageSwitcher';
 import { formatCurrency } from '../utils';
+import { customerStatusLabel, formatAccountDate, formatPhone } from '../lib/accountFormat';
 import { downloadHtmlAsPdf } from '../lib/pdf';
 import { generatePrintableInvoiceHtml } from './EnterpriseOrderManagement';
 import { getShippingConfig, saveShippingConfig, ShippingConfig } from '../data/shippingData';
@@ -129,13 +130,13 @@ export default function Dashboards({
   );
 
   const formatMemberSince = (dateVal: any) => {
-    if (!dateVal) return '—';
+    if (!dateVal) return isAr ? 'عضو جديد' : 'Recently joined';
     try {
       const d = new Date(dateVal);
-      if (isNaN(d.getTime())) return '—';
+      if (isNaN(d.getTime())) return isAr ? 'عضو جديد' : 'Recently joined';
       return memberSinceFormatter.format(d);
     } catch {
-      return '—';
+      return isAr ? 'عضو جديد' : 'Recently joined';
     }
   };
 
@@ -208,8 +209,15 @@ export default function Dashboards({
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(false);
   const [customerOrdersError, setCustomerOrdersError] = useState<string | null>(null);
 
+  // These refs keep the latest data without making the orders request re-run on every render.
+  const allProductsRef = useRef<any[]>(allProducts || []);
+  allProductsRef.current = allProducts || [];
+  const currentUserRef = useRef(currentUser);
+  currentUserRef.current = currentUser;
+
   useEffect(() => {
-    if (!currentUser?.id || userRole !== 'customer') {
+    const user = currentUserRef.current;
+    if (!user?.id || userRole !== 'customer') {
       setAuthoritativeCustomerOrders([]);
       return;
     }
@@ -226,16 +234,21 @@ export default function Dashboards({
 
     const loadCustomerOrders = async () => {
       try {
-        const response = await fetch('/api/orders?limit=100&page=1', {
+        const response = await fetch('/api/orders/my-orders?limit=100&page=1', {
           headers: { Authorization: `Bearer ${token}` }
         });
         const payload = await response.json().catch(() => null);
-        if (!response.ok || !Array.isArray(payload?.data?.orders)) {
+        const rawOrders = Array.isArray(payload?.data?.orders)
+          ? payload.data.orders
+          : Array.isArray(payload?.orders)
+            ? payload.orders
+            : null;
+        if (!response.ok || !rawOrders) {
           throw new Error(payload?.error || 'Failed to load customer orders');
         }
 
-        const productMap = new Map((allProducts || []).map((product: any) => [String(product.id), product]));
-        const normalized = payload.data.orders.map((row: any) => {
+        const productMap = new Map((allProductsRef.current || []).map((product: any) => [String(product.id), product]));
+        const normalized = rawOrders.map((row: any) => {
           const rawStatus = String(row.status || 'pending').toLowerCase();
           const statusMap: Record<string, Order['status']> = {
             pending: 'Pending', confirmed: 'Confirmed', processing: 'Processing', preparing: 'Preparing',
@@ -265,9 +278,9 @@ export default function Dashboards({
             discount: Number(row.discount_amount || 0),
             total: Number(row.total_amount || 0),
             status: statusMap[rawStatus] || 'Pending',
-            customerName: currentUser.name || 'Customer',
-            email: currentUser.email || '',
-            phone: currentUser.phone || '',
+            customerName: user.name || 'Customer',
+            email: user.email || '',
+            phone: user.phone || '',
             address: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress || ''),
             paymentMethod: row.payment_method || 'Not provided',
             trackingNumber: row.order_data?.tracking_number || '',
@@ -289,7 +302,7 @@ export default function Dashboards({
 
     void loadCustomerOrders();
     return () => { cancelled = true; };
-  }, [currentUser, userRole, allProducts]);
+  }, [currentUser?.id, userRole]);
 
   const customerOrders = useMemo(() => authoritativeCustomerOrders, [authoritativeCustomerOrders]);
   const customerOrdersStatus = customerOrdersLoading ? 'loading' : customerOrdersError ? 'error' : customerOrders.length === 0 ? 'empty' : 'success';
@@ -587,8 +600,8 @@ export default function Dashboards({
                   >
                     <Menu className="w-4 h-4" />
                   </button>
-                  <div className="flex items-center text-[10px] uppercase tracking-wider text-zinc-500 font-mono truncate">
-                    <span className="text-[#D4AF37] font-semibold truncate max-w-[100px] sm:max-w-[130px] block">
+                  <div className="flex items-center text-[12px] text-zinc-300 truncate">
+                    <span className="text-[#D4AF37] font-medium truncate max-w-[150px] sm:max-w-[180px] block">
                       {customerSubTab === 'overview' ? (isAr ? 'الملخص' : 'Dashboard') :
                        customerSubTab === 'orders' ? (selectedOrder ? (isAr ? 'تفاصيل الطلب' : 'Order Details') : (isAr ? 'طلباتي' : 'My Orders')) :
                        customerSubTab === 'track' ? (isAr ? 'تتبع الطلبات' : 'Track Orders') :
@@ -688,8 +701,8 @@ export default function Dashboards({
                     <span className="text-[9px] uppercase tracking-widest font-bold">{isAr ? 'رجوع' : 'Back'}</span>
                   </button>
 
-                  <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-[0.25em] text-zinc-500 font-mono">
-                    <span className="text-[#D4AF37] font-semibold">
+                  <div className="flex items-center gap-1.5 text-[12px] text-zinc-300">
+                    <span className="text-white font-medium">
                       {customerSubTab === 'overview' ? (isAr ? 'الملخص' : 'Dashboard') :
                      customerSubTab === 'orders' ? (selectedOrder ? (isAr ? 'تفاصيل الطلب' : 'Order Details') : (isAr ? 'طلباتي' : 'My Orders')) :
                      customerSubTab === 'track' ? (isAr ? 'تتبع الطلبات' : 'Track Orders') :
@@ -789,8 +802,8 @@ export default function Dashboards({
                   <div className="space-y-4">
                     {sidebarGroups.map((group, groupIdx) => (
                       <div key={groupIdx} className="space-y-1">
-                        <div className="flex items-center gap-2 px-3 py-1 text-[8px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] font-semibold">
-                          <group.icon className="w-3.5 h-3.5 text-[#D4AF37]/70" />
+                        <div className="flex items-center gap-2 px-3 pt-1 pb-2 text-[10px] font-sans uppercase tracking-[0.16em] text-[#D4AF37]/80 font-semibold">
+                          <group.icon className="w-3.5 h-3.5 text-[#D4AF37]/60" />
                           <span>{group.title}</span>
                         </div>
                         <div className="space-y-0.5">
@@ -802,10 +815,10 @@ export default function Dashboards({
                                 setSelectedOrder(null);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className={`w-full text-left py-2 px-3 flex items-center gap-3 text-[9px] font-display uppercase tracking-[0.15em] transition-all rounded-xs cursor-pointer ${
+                              className={`w-full text-start py-2.5 px-3 flex items-center gap-3 text-[12px] font-sans tracking-normal transition-all rounded-sm cursor-pointer ${
                                 customerSubTab === item.id 
-                                  ? 'bg-[#D4AF37] text-black font-bold shadow-[0_4px_12px_rgba(212,175,55,0.15)]' 
-                                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                                  ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-semibold border border-[#D4AF37]/25' 
+                                  : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                               }`}
                             >
                               <item.icon className="w-3.5 h-3.5 shrink-0" />
@@ -870,8 +883,8 @@ export default function Dashboards({
                         <div className="space-y-5">
                           {sidebarGroups.map((group, groupIdx) => (
                             <div key={groupIdx} className="space-y-1">
-                              <div className="flex items-center gap-2 px-3 py-1 text-[8px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] font-semibold">
-                                <group.icon className="w-3.5 h-3.5 text-[#D4AF37]/70" />
+                              <div className="flex items-center gap-2 px-3 pt-1 pb-2 text-[10px] font-sans uppercase tracking-[0.16em] text-[#D4AF37]/80 font-semibold">
+                                <group.icon className="w-3.5 h-3.5 text-[#D4AF37]/60" />
                                 <span>{group.title}</span>
                               </div>
                               <div className="space-y-0.5">
@@ -884,10 +897,10 @@ export default function Dashboards({
                                       setSidebarOpen(false);
                                       window.scrollTo({ top: 0, behavior: 'smooth' });
                                     }}
-                                    className={`w-full text-left py-2 px-3 flex items-center gap-3 text-[9px] font-display uppercase tracking-[0.15em] transition-all rounded-xs cursor-pointer ${
+                                    className={`w-full text-start py-2.5 px-3 flex items-center gap-3 text-[12px] font-sans tracking-normal transition-all rounded-sm cursor-pointer ${
                                       customerSubTab === item.id 
-                                        ? 'bg-[#D4AF37] text-black font-bold' 
-                                        : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                                        ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-semibold border border-[#D4AF37]/25' 
+                                        : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
                                     }`}
                                   >
                                     <item.icon className="w-3.5 h-3.5 shrink-0" />
@@ -918,7 +931,7 @@ export default function Dashboards({
               </AnimatePresence>
 
               {/* 3. MAIN DASHBOARD CONTENT PANEL */}
-              <div className="flex-1 w-full bg-zinc-950/30 border border-white/5 rounded-sm p-3.5 sm:p-6 min-h-[500px]">
+              <div className="flex-1 w-full min-w-0 bg-zinc-950/40 border border-white/[0.06] rounded-sm p-4 sm:p-7 lg:p-8 min-h-[500px]">
                 
                 <AnimatePresence mode="wait">
                   
@@ -968,13 +981,12 @@ export default function Dashboards({
                       </div>
 
                       {/* Privilege Stats Widgets Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+                                              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                         {[
                           { id: 'orders', label: isAr ? 'طلباتي' : 'Orders', value: customerOrders.length, desc: isAr ? 'عرض سجل الطلبات بالكامل' : 'View order history', icon: ClipboardList, color: 'text-[#D4AF37]' },
                           { id: 'wishlist', label: isAr ? 'المفضلة' : t('nav.wishlist', { defaultValue: 'My Wishlist' }), value: wishlist.length, desc: isAr ? 'القطع المحفوظة لشرائها لاحقاً' : 'Your saved items', icon: Heart, color: 'text-rose-500' },
                           { id: 'reviews', label: isAr ? 'التقييمات' : 'Reviews', value: customerReviews.length, desc: isAr ? 'آرائي حول المنتجات' : 'My product feedback', icon: Star, color: 'text-orange-400' },
-                          { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', value: 0, desc: isAr ? 'تنبيهات وتحديثات الحساب' : 'Account alerts', icon: Bell, color: 'text-blue-500' },
-                          { id: 'addresses', label: isAr ? 'العناوين' : 'Addresses', value: (currentUser?.addresses || []).length, desc: isAr ? 'إدارة مواقع التوصيل المحددة' : 'Manage your locations', icon: MapPin, color: 'text-emerald-500' },
+                          { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', value: activeNotificationEngine.unreadCount, desc: isAr ? 'تنبيهات وتحديثات الحساب' : 'Account alerts', icon: Bell, color: 'text-blue-500' },
                         ].map((stat) => {
                           const Icon = stat.icon;
                           return (
@@ -985,14 +997,14 @@ export default function Dashboards({
                                 setSelectedOrder(null);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className="bg-[#060606]/95 border border-white/5 hover:border-[#D4AF37]/30 hover:bg-zinc-950/85 duration-300 p-2 sm:p-4 rounded-xs text-center relative group cursor-pointer flex flex-col justify-between h-[76px] sm:h-32 focus:outline-none"
+                              className="bg-[#0b0a09] border border-white/[0.06] hover:border-[#D4AF37]/30 hover:bg-zinc-950 duration-300 p-3 sm:p-4 rounded-sm text-center relative group cursor-pointer flex flex-col justify-between gap-2 min-h-[96px] sm:min-h-[132px] focus:outline-none"
                             >
                               <div>
                                 <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 mx-auto mb-0.5 sm:mb-1 ${stat.color} group-hover:scale-115 duration-300`} />
-                                <span className="text-[9.5px] sm:text-[11px] font-bold text-white block truncate leading-snug">{stat.label}</span>
-                                <span className="text-[6.5px] sm:text-[7.5px] text-zinc-500 block leading-tight mt-0.5 max-w-[120px] mx-auto font-sans font-medium hidden sm:block">{stat.desc}</span>
+                                <span className="text-[11px] sm:text-xs font-semibold text-white block leading-snug">{stat.label}</span>
+                                <span className="text-[10px] text-zinc-500 block leading-snug mt-1 max-w-[130px] mx-auto font-sans font-normal hidden sm:block">{stat.desc}</span>
                               </div>
-                              <span className="text-base sm:text-xl font-mono text-[#D4AF37] font-extrabold block mt-0.5 sm:mt-1.5">{stat.value}</span>
+                              <span className="text-lg sm:text-2xl text-[#D4AF37] font-bold tracking-tight tabular-nums block">{stat.value}</span>
                             </button>
                           );
                         })}
@@ -1002,7 +1014,7 @@ export default function Dashboards({
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         
                         {/* Left Side: Recent Orders Summary */}
-                        <div className="lg:col-span-8 bg-[#060606]/50 border border-white/5 rounded-xs p-5 space-y-4">
+                        <div className="lg:col-span-8 bg-[#0b0a09]/50 border border-white/5 rounded-xs p-5 space-y-4">
                           <div className="flex justify-between items-center border-b border-white/5 pb-2">
                             <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-wider flex items-center gap-2">
                               <ClipboardList className="w-4 h-4 text-[#D4AF37]" /> {isAr ? 'الطلبات الأخيرة' : 'Recent Orders'}
@@ -1046,18 +1058,20 @@ export default function Dashboards({
                             ) : (
                               customerOrders.slice(0, 2).map((order) => (
                                 <div key={order.id} className="p-3 bg-black border border-white/5 rounded-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#D4AF37]/20 duration-300" dir={isAr ? 'rtl' : 'ltr'}>
-                                  <div>
-                                    <span className="text-white font-mono text-[10px] font-semibold block">{order.id}</span>
-                                    <span className="text-[9px] text-zinc-500 font-mono">{order.date} • {order.items.reduce((acc, item) => acc + item.quantity, 0)} {isAr ? 'قطع' : 'Items'}</span>
+                                  <div className="min-w-0">
+                                    <span className="text-white text-[11px] font-semibold block break-all">{isAr ? `طلب ${order.id}` : `Order ${order.id}`}</span>
+                                    <span className="text-[10px] text-zinc-500 block mt-0.5">
+                                      {formatAccountDate(order.date, isAr)} · {order.items.reduce((acc, item) => acc + item.quantity, 0)} {isAr ? 'قطعة' : 'items'}
+                                    </span>
                                   </div>
-                                  <div className="flex items-center gap-3 justify-between sm:justify-end">
-                                    <span className="text-white font-mono text-xs font-bold">{formatCurrency(order.total)} SAR</span>
-                                    <span className={`px-2 py-0.5 border text-[7.5px] uppercase tracking-wider rounded-sm font-bold font-mono ${
+                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 justify-between sm:justify-end">
+                                    <span className="text-white text-xs font-semibold tabular-nums whitespace-nowrap">{formatCurrency(order.total)} {isAr ? 'ر.س' : 'SAR'}</span>
+                                    <span className={`px-2.5 py-1 border text-[10px] rounded-sm font-medium whitespace-nowrap ${
                                       order.status === 'Completed' ? 'border-emerald-500/35 text-emerald-400 bg-emerald-500/5' :
                                       order.status === 'Cancelled' ? 'border-rose-500/35 text-rose-400 bg-rose-500/5' :
                                       'border-amber-500/35 text-amber-400 bg-amber-500/5'
                                     }`}>
-                                      {order.status ? t(`checkout.status.${(order.status || '').toLowerCase().replace(/ /g, '_')}`, { defaultValue: order.status }) : ''}
+                                      {customerStatusLabel(order.status, isAr)}
                                     </span>
                                     <button
                                       onClick={() => { setSelectedOrder(order); setCustomerSubTab('orders'); }}
@@ -1074,17 +1088,17 @@ export default function Dashboards({
                         </div>
 
                         {/* Right Side: Quick Action Suite */}
-                        <div className="lg:col-span-4 bg-[#060606]/50 border border-white/5 rounded-xs p-5 space-y-4">
+                        <div className="lg:col-span-4 bg-[#0b0a09]/50 border border-white/5 rounded-xs p-5 space-y-4">
                           <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-wider border-b border-white/5 pb-2 flex items-center gap-2">
                             <Sparkles className="w-4 h-4 text-[#D4AF37]" /> {isAr ? 'إجراءات سريعة' : 'Quick Actions'}
                           </h3>
                           <div className="grid grid-cols-1 gap-2.5">
                             {[
                               { label: isAr ? 'تسوق الآن' : 'Shop Now', action: () => setCurrentPage('store'), desc: isAr ? 'تصفح أحدث القطع والروائع الفاخرة' : 'Browse latest premium creations' },
-                              { label: isAr ? 'تتبع الطلبات' : 'Track Orders', action: () => { setCustomerSubTab('track'); setSelectedOrder(null); }, desc: isAr ? 'عرض مسار التوصيل وحالة الشحن الفوري' : 'View dispatch map and delivery status' },
-                              { label: isAr ? 'كتالوج المفضلة' : 'Wishlist Catalog', action: () => { setCustomerSubTab('wishlist'); setSelectedOrder(null); }, desc: isAr ? 'تفقد روائعك وقطعك المفضلة المحفوظة' : 'Inspect saved luxury creations' },
-                              { label: isAr ? 'إضافة عنوان' : 'Add Address', action: () => { setCustomerSubTab('addresses'); setSelectedOrder(null); }, desc: isAr ? 'تهيئة وتعديل إحداثيات عناوين التوصيل' : 'Configure checkout delivery coordinates' },
-                              { label: isAr ? 'كتابة تقييم' : 'Write Review', action: () => { setCustomerSubTab('reviews'); setSelectedOrder(null); }, desc: isAr ? 'شارك تجربتك الحصرية الفاخرة مع الآخرين' : 'Share your exclusive experience' }
+                              { label: isAr ? 'تتبع الطلبات' : 'Track an order', action: () => { setCustomerSubTab('track'); setSelectedOrder(null); }, desc: isAr ? 'تابع حالة الشحن والتوصيل' : 'Follow delivery and shipping status' },
+                              { label: isAr ? 'المفضلة' : 'My wishlist', action: () => { setCustomerSubTab('wishlist'); setSelectedOrder(null); }, desc: isAr ? 'راجع القطع التي حفظتها' : 'See the items you saved' },
+                              { label: isAr ? 'إضافة عنوان' : 'Add an address', action: () => { setCustomerSubTab('addresses'); setSelectedOrder(null); }, desc: isAr ? 'أضف عنوان توصيل أو عدّله' : 'Add or edit a delivery address' },
+                              { label: isAr ? 'كتابة تقييم' : 'Write a review', action: () => { setCustomerSubTab('reviews'); setSelectedOrder(null); }, desc: isAr ? 'أخبرنا برأيك في منتج اشتريته' : 'Tell us about a product you bought' }
                             ].map((act, i) => (
                               <button
                                 key={i}
@@ -1094,7 +1108,7 @@ export default function Dashboards({
                               >
                                 <div>
                                   <span className="text-white font-display uppercase tracking-wider text-[9px] font-bold group-hover:text-[#D4AF37] transition-colors">{act.label}</span>
-                                  <span className="text-[8px] text-zinc-500 block leading-tight font-mono">{act.desc}</span>
+                                  <span className="text-[10px] text-zinc-500 block leading-snug mt-0.5">{act.desc}</span>
                                 </div>
                                 <ChevronRight className={`w-3.5 h-3.5 text-zinc-600 group-hover:text-[#D4AF37] transition-all ${isAr ? 'group-hover:-translate-x-0.5 rotate-180' : 'group-hover:translate-x-0.5'}`} />
                               </button>
@@ -1141,7 +1155,7 @@ export default function Dashboards({
                           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             
                             {/* Detailed List of Ordered Items */}
-                            <div className="lg:col-span-2 bg-[#060606]/60 border border-white/5 rounded-xs p-5 space-y-4">
+                            <div className="lg:col-span-2 bg-[#0b0a09]/60 border border-white/5 rounded-xs p-5 space-y-4">
                               <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-widest flex items-center gap-2 border-b border-white/5 pb-2.5">
                                 <FileText className="w-4 h-4 text-[#D4AF37]" /> Invoice Receipt details
                               </h3>
@@ -1200,7 +1214,7 @@ export default function Dashboards({
                             <div className="space-y-4 text-left">
                               
                               {/* Order Information Card */}
-                              <div className="bg-[#060606]/60 border border-white/5 rounded-xs p-5 space-y-4">
+                              <div className="bg-[#0b0a09]/60 border border-white/5 rounded-xs p-5 space-y-4">
                                 <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-widest border-b border-white/5 pb-2.5">
                                   Order Summary
                                 </h3>
@@ -1231,7 +1245,7 @@ export default function Dashboards({
                               </div>
 
                               {/* Destination Addresses Card */}
-                              <div className="bg-[#060606]/60 border border-white/5 rounded-xs p-5 space-y-3">
+                              <div className="bg-[#0b0a09]/60 border border-white/5 rounded-xs p-5 space-y-3">
                                 <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-widest border-b border-white/5 pb-2.5">
                                   Delivery Coordinates
                                 </h3>
@@ -1261,7 +1275,7 @@ export default function Dashboards({
                         <div className="space-y-4 text-left">
                           
                           {/* Filters Toolbar */}
-                          <div className="bg-[#060606]/40 border border-white/5 rounded-xs p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+                          <div className="bg-[#0b0a09]/40 border border-white/5 rounded-xs p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
                             
                             {/* Search Field */}
                             <div className="relative w-full md:w-72">
@@ -1316,7 +1330,7 @@ export default function Dashboards({
                                 .map((order) => (
                                   <div 
                                     key={order.id} 
-                                    className="p-4 border border-white/5 bg-[#060606]/80 rounded-xs flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#D4AF37]/25 transition-all duration-300"
+                                    className="p-4 border border-white/5 bg-[#0b0a09]/80 rounded-xs flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#D4AF37]/25 transition-all duration-300"
                                   >
                                     <div className="space-y-1">
                                       <div className="flex items-center gap-2.5">
@@ -1394,13 +1408,7 @@ export default function Dashboards({
                       exit={{ opacity: 0, y: -10 }}
                       className="space-y-4"
                     >
-                      <div className="bg-[#060606]/40 border border-white/5 rounded-xs p-5 text-left">
-                        <h3 className="text-white text-[11px] uppercase font-display font-bold tracking-widest border-b border-white/5 pb-2.5 mb-4 flex items-center gap-2">
-                          <Truck className="w-4.5 h-4.5 text-[#D4AF37]" /> {isAr ? 'تتبع طلبك' : 'Track Your Order'}
-                        </h3>
-                        <p className="text-zinc-500 text-xs mb-4 max-w-xl">
-                          {isAr ? 'أدخل تفاصيل طلبك أدناه للتحقق من التحديثات المباشرة والحالة.' : 'Enter your order details below to check live updates and status.'}
-                        </p>
+                      <div className="bg-[#0b0a09]/60 border border-white/[0.06] rounded-sm p-4 sm:p-6 text-start">
                         <TrackOrder 
                           orders={customerOrders} 
                           setCurrentPage={setCurrentPage} 
@@ -1419,7 +1427,7 @@ export default function Dashboards({
                       exit={{ opacity: 0, y: -10 }}
                       className="space-y-4 text-left"
                     >
-                      <div className="bg-[#060606]/40 border border-white/5 rounded-xs p-4 flex gap-4 items-center justify-between mb-2">
+                      <div className="bg-[#0b0a09]/40 border border-white/5 rounded-xs p-4 flex gap-4 items-center justify-between mb-2">
                         <div className="relative w-full max-w-sm">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                           <input
@@ -1430,7 +1438,7 @@ export default function Dashboards({
                             className="w-full bg-black border border-white/10 rounded-xs py-2 pl-10 pr-4 text-xs text-white focus:outline-none focus:border-[#D4AF37]/35 font-sans"
                           />
                         </div>
-                        <span className="text-zinc-500 text-[10px] font-mono whitespace-nowrap">{wishlist.length} {isAr ? 'قطع' : 'Items'}</span>
+                        <span className="text-zinc-400 text-[11px] whitespace-nowrap">{wishlist.length} {isAr ? 'قطعة' : 'items'}</span>
                       </div>
 
                       {wishlist.length === 0 ? (
@@ -1450,7 +1458,7 @@ export default function Dashboards({
                           {allProducts
                             .filter((p) => wishlist.includes(p.id) && (p.name || '').toLowerCase().includes(wishlistSearch.toLowerCase()))
                             .map((product) => (
-                              <div key={product.id} className="p-4 border border-white/5 bg-[#060606] rounded-xs flex gap-4 hover:border-[#D4AF37]/20 duration-300 items-center">
+                              <div key={product.id} className="p-4 border border-white/5 bg-[#0b0a09] rounded-xs flex gap-4 hover:border-[#D4AF37]/20 duration-300 items-center">
                                 <SafeImage
                                   product={product}
                                   alt={product.name}
@@ -1458,9 +1466,9 @@ export default function Dashboards({
                                   containerClassName="w-16 h-16 relative rounded-xs overflow-hidden shrink-0"
                                 />
                                 <div className="flex-1 min-w-0 text-left">
-                                  <span className="text-[8.5px] uppercase tracking-widest text-[#D4AF37] font-mono">{product.category}</span>
-                                  <h4 className="text-white text-xs font-semibold truncate mt-0.5">{product.name}</h4>
-                                  <span className="text-zinc-400 font-mono text-[10.5px] mt-1 block">{product.price} SAR</span>
+                                  <span className="text-[10px] tracking-wide text-[#D4AF37]/90">{product.category}</span>
+                                  <h4 className="text-white text-[13px] font-medium truncate mt-0.5">{product.name}</h4>
+                                  <span className="text-zinc-300 font-semibold text-[12px] mt-1 block tabular-nums">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</span>
                                   
                                   <div className="flex gap-2 mt-3">
                                     <button
@@ -1514,134 +1522,78 @@ export default function Dashboards({
                       className="space-y-6 text-left"
                     >
                       {/* Profile Information */}
-                      <div className="bg-[#060606]/60 border border-white/5 rounded-xs p-5 space-y-5">
-                        <h3 className="text-white text-[11px] uppercase font-display font-bold tracking-widest border-b border-white/5 pb-2.5 flex items-center gap-2">
-                          <User className="w-4.5 h-4.5 text-[#D4AF37]" /> {isAr ? 'المعلومات الشخصية والبيانات' : 'Personal Information'}
-                        </h3>
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]/80 font-semibold">{isAr ? 'حسابي' : 'My Account'}</p>
+                        <h2 className="text-xl sm:text-2xl font-display font-semibold text-white tracking-wide">{isAr ? 'ملفي الشخصي' : 'My Profile'}</h2>
+                        <p className="text-xs sm:text-[13px] text-zinc-400 leading-relaxed max-w-xl">
+                          {isAr ? 'راجع بياناتك الشخصية وعنوان التوصيل الافتراضي وإعدادات حسابك.' : 'Review your personal details, default address and account preferences.'}
+                        </p>
+                      </div>
 
-                        <div className="flex flex-col sm:flex-row items-center gap-5 border-b border-white/5 pb-5">
+                      <div className="bg-[#0b0a09] border border-white/[0.06] rounded-sm p-5 sm:p-7 space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-white/[0.06]">
                           {/* Profile Photo */}
-                          <div className="w-20 h-20 rounded-full border-2 border-[#D4AF37] overflow-hidden bg-zinc-950 flex items-center justify-center text-2xl shadow-xl shrink-0 relative group font-mono text-[#D4AF37] font-bold select-none">
+                          <div className="w-20 h-20 rounded-full border border-[#D4AF37]/60 ring-1 ring-white/5 overflow-hidden bg-zinc-950 flex items-center justify-center text-2xl shrink-0 relative select-none text-[#D4AF37] font-semibold">
                             {currentUser?.name?.[0]?.toUpperCase() || 'U'}
-                            <div className="absolute inset-0 bg-black/60 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer" title={isAr ? 'تغيير الصورة' : 'Change Photo'}>
-                              <Camera className="w-6 h-6 text-[#D4AF37]" />
+                          </div>
+
+                          <div className="min-w-0 flex-1 text-center sm:text-start space-y-1.5">
+                            <h3 className="text-white font-display font-semibold text-lg tracking-wide break-words">{currentUser?.name || (isAr ? 'عميل زول' : 'ZOAL Customer')}</h3>
+                            <p className="text-[12px] text-zinc-400 break-all" dir="ltr">{currentUser?.email}</p>
+                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10px] font-medium">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> {isAr ? 'حساب نشط' : 'Active account'}
+                              </span>
                             </div>
                           </div>
 
-                          <div className="space-y-1 text-center sm:text-left">
-                            <h4 className="text-white font-display uppercase font-semibold text-base tracking-wider">{currentUser?.name}</h4>
-                            <p className="text-[#D4AF37] font-mono text-[9px] uppercase tracking-widest">{isAr ? 'عضو منذ • ' : 'Member Since • '}{formatMemberSince((currentUser as any)?.created_at)}</p>
-                          </div>
+                          <button
+                            onClick={() => setCustomerSubTab('settings')}
+                            className="shrink-0 self-center sm:self-start px-4 py-2 border border-[#D4AF37]/50 hover:bg-[#D4AF37] hover:text-black text-[#D4AF37] text-[10px] font-semibold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                          >
+                            {isAr ? 'تعديل البيانات' : 'Edit details'}
+                          </button>
                         </div>
 
                         {/* Grid Fields */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans">
-                          <div className="p-3 bg-black border border-white/5 rounded-xs space-y-1">
-                            <span className="text-zinc-500 block uppercase font-mono text-[8px] tracking-widest">{isAr ? 'الاسم بالكامل' : 'Full Name'}</span>
-                            <span className="text-white font-medium">{currentUser?.name}</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-white/[0.06] border border-white/[0.06] rounded-sm overflow-hidden text-xs font-sans">
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'الاسم بالكامل' : 'Full name'}</span>
+                            <span className="text-white font-medium text-[13px] break-words">{currentUser?.name || (isAr ? 'غير متوفر' : 'Not provided')}</span>
                           </div>
-                          <div className="p-3 bg-black border border-white/5 rounded-xs space-y-1">
-                            <span className="text-zinc-500 block uppercase font-mono text-[8px] tracking-widest">{isAr ? 'البريد الإلكتروني' : 'Email Address'}</span>
-                            <span className="text-zinc-300 font-mono">{currentUser?.email}</span>
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5 min-w-0">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'البريد الإلكتروني' : 'Email address'}</span>
+                            <span className="text-zinc-200 text-[13px] break-all" dir="ltr">{currentUser?.email || '—'}</span>
                           </div>
-                          <div className="p-3 bg-black border border-white/5 rounded-xs space-y-1">
-                            <span className="text-zinc-500 block uppercase font-mono text-[8px] tracking-widest">{isAr ? 'رقم الهاتف الجوال' : 'Phone Number'}</span>
-                            <span className="text-zinc-300 font-mono">{currentUser?.phone || (isAr ? 'غير محدد' : 'Not Specified')}</span>
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'رقم الجوال' : 'Phone number'}</span>
+                            <span className="text-zinc-200 text-[13px] tabular-nums" dir="ltr">
+                              {formatPhone(currentUser?.phone) || (isAr ? 'لم يتم إضافة رقم' : 'No phone added')}
+                            </span>
                           </div>
-                          <div className="p-3 bg-black border border-white/5 rounded-xs space-y-1">
-                            <span className="text-zinc-500 block uppercase font-mono text-[8px] tracking-widest">{isAr ? 'تاريخ الانضمام' : 'Member Since'}</span>
-                            <span className="text-zinc-300 font-mono">{formatMemberSince((currentUser as any)?.created_at)}</span>
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'تاريخ الانضمام' : 'Member since'}</span>
+                            <span className="text-zinc-200 text-[13px]">{formatMemberSince((currentUser as any)?.created_at)}</span>
                           </div>
-                          <div className="p-3 bg-black border border-white/5 rounded-xs space-y-1">
-                            <span className="text-zinc-500 block uppercase font-mono text-[8px] tracking-widest">{isAr ? 'اللغة المفضلة' : 'Preferred Language'}</span>
-                            <span className="text-zinc-300 font-mono">{isAr ? 'العربية' : 'English'}</span>
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'اللغة المفضلة' : 'Preferred language'}</span>
+                            <span className="text-zinc-200 text-[13px]">{isAr ? 'العربية' : 'English'}</span>
                           </div>
-                          <div className="p-3 bg-black border border-white/5 rounded-xs space-y-1 sm:col-span-2 flex justify-between items-center" dir={isAr ? 'rtl' : 'ltr'}>
-                            <div>
-                              <span className="text-zinc-500 block uppercase font-mono text-[8px] tracking-widest">{isAr ? 'عنوان التوصيل الافتراضي' : 'Default Delivery Address'}</span>
-                              <span className="text-zinc-400 text-xs">
-                                {currentUser?.addresses?.find((a: any) => a.isDefault)?.addressLine || (isAr ? 'لا يوجد عنوان افتراضي محدد بعد' : 'No Default Address Selected')}
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'طلباتي حتى الآن' : 'Orders placed'}</span>
+                            <span className="text-zinc-200 text-[13px] tabular-nums">{customerOrdersLoading ? '—' : customerOrders.length}</span>
+                          </div>
+                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-2 sm:col-span-2">
+                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'عنوان التوصيل الافتراضي' : 'Default delivery address'}</span>
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                              <span className="text-zinc-300 text-[13px] leading-relaxed">
+                                {currentUser?.addresses?.find((a: any) => a.isDefault)?.addressLine || (isAr ? 'لم تحفظ عنواناً افتراضياً بعد.' : 'You have not saved a default address yet.')}
                               </span>
+                              <button onClick={() => setCustomerSubTab('addresses')} className="self-start text-[11px] text-[#D4AF37] hover:underline font-medium whitespace-nowrap">{isAr ? 'إدارة العناوين' : 'Manage addresses'}</button>
                             </div>
-                            <button onClick={() => setCustomerSubTab('addresses')} className="text-[9.5px] text-[#D4AF37] hover:underline uppercase font-mono font-bold">{isAr ? 'إدارة العناوين' : 'Manage Addresses'}</button>
                           </div>
                         </div>
 
-                        {/* Quick Actions */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-white/5">
-                          <button 
-                            onClick={() => setCurrentPage('store')} 
-                            className="flex items-center gap-4 p-4 bg-zinc-950/40 backdrop-blur-md border border-[#D4AF37]/10 hover:border-[#D4AF37]/40 hover:bg-[#D4AF37]/5 rounded-sm group transition-all duration-300 cursor-pointer relative overflow-hidden text-left rtl:text-right"
-                            dir={isAr ? 'rtl' : 'ltr'}
-                          >
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#D4AF37]/0 via-[#D4AF37]/0 to-[#D4AF37]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="w-11 h-11 flex items-center justify-center bg-zinc-900/80 border border-white/5 text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-black transition-all duration-300 rounded-xs shrink-0 z-10">
-                              <ShoppingBag className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 z-10">
-                              <div className="text-[11px] text-white uppercase tracking-widest font-bold font-display">{isAr ? 'تسوق الآن' : 'SHOP NOW'}</div>
-                              <div className="text-[10px] text-zinc-500 font-sans tracking-wide mt-0.5 uppercase">{isAr ? 'تصفح أحدث التشكيلات الفاخرة والروائع' : 'Browse latest premium creations'}</div>
-                            </div>
-                            <ChevronRight className={`w-4 h-4 text-zinc-800 group-hover:text-[#D4AF37] transition-all duration-300 z-10 ${isAr ? 'group-hover:-translate-x-1 rotate-180' : 'group-hover:translate-x-1'}`} />
-                          </button>
-
-                          <button 
-                            onClick={() => setCustomerSubTab('track')} 
-                            className="flex items-center gap-4 p-4 bg-zinc-950/40 backdrop-blur-md border border-[#D4AF37]/10 hover:border-[#D4AF37]/40 hover:bg-[#D4AF37]/5 rounded-sm group transition-all duration-300 cursor-pointer relative overflow-hidden text-left rtl:text-right"
-                            dir={isAr ? 'rtl' : 'ltr'}
-                          >
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#D4AF37]/0 via-[#D4AF37]/0 to-[#D4AF37]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="w-11 h-11 flex items-center justify-center bg-zinc-900/80 border border-white/5 text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-black transition-all duration-300 rounded-xs shrink-0 z-10">
-                              <MapPin className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 z-10">
-                              <div className="text-[11px] text-white uppercase tracking-widest font-bold font-display">{isAr ? 'تتبع الطلبات' : 'TRACK ORDERS'}</div>
-                              <div className="text-[10px] text-zinc-500 font-sans tracking-wide mt-0.5 uppercase">{isAr ? 'تفقد مسارات الشحن المباشرة مع البريد السعودي' : 'View dispatch map and delivery status'}</div>
-                            </div>
-                            <ChevronRight className={`w-4 h-4 text-zinc-800 group-hover:text-[#D4AF37] transition-all duration-300 z-10 ${isAr ? 'group-hover:-translate-x-1 rotate-180' : 'group-hover:translate-x-1'}`} />
-                          </button>
-
-                          <button 
-                            onClick={() => setCustomerSubTab('wishlist')} 
-                            className="flex items-center gap-4 p-4 bg-zinc-950/40 backdrop-blur-md border border-[#D4AF37]/10 hover:border-[#D4AF37]/40 hover:bg-[#D4AF37]/5 rounded-sm group transition-all duration-300 cursor-pointer relative overflow-hidden text-left rtl:text-right"
-                            dir={isAr ? 'rtl' : 'ltr'}
-                          >
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#D4AF37]/0 via-[#D4AF37]/0 to-[#D4AF37]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="w-11 h-11 flex items-center justify-center bg-zinc-900/80 border border-white/5 text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-black transition-all duration-300 rounded-xs shrink-0 z-10">
-                              <Heart className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 z-10">
-                              <div className="text-[11px] text-white uppercase tracking-widest font-bold font-display">{isAr ? 'كتالوج المفضلة' : 'WISHLIST CATALOG'}</div>
-                              <div className="text-[10px] text-zinc-500 font-sans tracking-wide mt-0.5 uppercase">{isAr ? 'استعراض الروائع والقطع المحفوظة لديك' : 'Inspect saved luxury creations'}</div>
-                            </div>
-                            <ChevronRight className={`w-4 h-4 text-zinc-800 group-hover:text-[#D4AF37] transition-all duration-300 z-10 ${isAr ? 'group-hover:-translate-x-1 rotate-180' : 'group-hover:translate-x-1'}`} />
-                          </button>
-
-                          <button 
-                            onClick={() => setCustomerSubTab('reviews')} 
-                            className="flex items-center gap-4 p-4 bg-zinc-950/40 backdrop-blur-md border border-[#D4AF37]/10 hover:border-[#D4AF37]/40 hover:bg-[#D4AF37]/5 rounded-sm group transition-all duration-300 cursor-pointer relative overflow-hidden text-left rtl:text-right"
-                            dir={isAr ? 'rtl' : 'ltr'}
-                          >
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#D4AF37]/0 via-[#D4AF37]/0 to-[#D4AF37]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="w-11 h-11 flex items-center justify-center bg-zinc-900/80 border border-white/5 text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-black transition-all duration-300 rounded-xs shrink-0 z-10">
-                              <Pencil className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 z-10">
-                              <div className="text-[11px] text-white uppercase tracking-widest font-bold font-display">{isAr ? 'تقييم المنتجات' : 'WRITE REVIEW'}</div>
-                              <div className="text-[10px] text-zinc-500 font-sans tracking-wide mt-0.5 uppercase">{isAr ? 'شارك تجربتك الحصرية الفاخرة مع دار زول' : 'Share your exclusive experience'}</div>
-                            </div>
-                            <ChevronRight className={`w-4 h-4 text-zinc-800 group-hover:text-[#D4AF37] transition-all duration-300 z-10 ${isAr ? 'group-hover:-translate-x-1 rotate-180' : 'group-hover:translate-x-1'}`} />
-                          </button>
-                        </div>
-
-                        <div className="flex justify-end pt-2">
-                          <button
-                            onClick={() => setCustomerSubTab('settings')}
-                            className="px-6 py-2.5 bg-[#D4AF37] hover:bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded-xs transition-colors cursor-pointer font-sans"
-                          >
-                            {isAr ? 'تعديل بيانات الحساب' : 'Edit Profile'}
-                          </button>
-                        </div>
                       </div>
                     </motion.div>
                   )}
@@ -1655,7 +1607,13 @@ export default function Dashboards({
                       exit={{ opacity: 0, y: -10 }}
                       className="space-y-4"
                     >
-                      <div className="bg-[#060606]/40 border border-white/5 rounded-xs p-5 space-y-6 text-left">
+                      <div className="bg-[#0b0a09]/60 border border-white/[0.06] rounded-sm p-5 sm:p-6 space-y-6 text-start">
+                        <div className="space-y-1">
+                          <h3 className="text-white text-base sm:text-lg font-display font-semibold tracking-wide">{isAr ? 'إعدادات الحساب' : 'Account settings'}</h3>
+                          <p className="text-xs text-zinc-400 leading-relaxed">
+                            {isAr ? 'حدّث بياناتك الشخصية أو غيّر كلمة المرور بأمان.' : 'Update your personal details or change your password securely.'}
+                          </p>
+                        </div>
                         <AccountSettingsSection 
                           currentUser={currentUser} 
                           onUpdateCurrentUser={onUpdateCurrentUser} 
@@ -1688,7 +1646,7 @@ export default function Dashboards({
                       </div>
 
                       {activeNotificationEngine.notifications.length === 0 ? (
-                        <div className="bg-[#060606]/80 border border-white/10 rounded-sm p-10 flex flex-col items-center justify-center text-center space-y-4 shadow-xl">
+                        <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-10 flex flex-col items-center justify-center text-center space-y-4 shadow-xl">
                           <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center border border-white/5 mb-2">
                             <Bell className="w-8 h-8 text-zinc-700" />
                           </div>
@@ -1712,17 +1670,17 @@ export default function Dashboards({
                       ) : (
                         <div className="space-y-3">
                           <div className="flex justify-between items-center pb-2 border-b border-white/10">
-                            <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">
-                              {isAr ? `${activeNotificationEngine.notifications.length} إشعار` : `${activeNotificationEngine.notifications.length} Notifications`}
+                            <span className="text-[11px] text-zinc-400">
+                              {isAr ? `${activeNotificationEngine.notifications.length} إشعار` : `${activeNotificationEngine.notifications.length} notifications`}
                             </span>
                             <button
                               onClick={() => activeNotificationEngine.markAllAsRead()}
-                              className="text-[9px] font-mono uppercase text-[#D4AF37] hover:text-white tracking-widest cursor-pointer"
+                              className="text-[11px] text-[#D4AF37] hover:text-white cursor-pointer"
                             >
-                              {isAr ? 'تحديد الكل كمعروء' : 'Mark all read'}
+                              {isAr ? 'تحديد الكل كمعروء' : 'Mark all as read'}
                             </button>
                           </div>
-                          <div className="divide-y divide-white/5 bg-[#060606]/80 border border-white/10 rounded-sm">
+                          <div className="divide-y divide-white/5 bg-[#0b0a09]/80 border border-white/10 rounded-sm">
                             {activeNotificationEngine.notifications.map((notif: any) => (
                               <div
                                 key={notif.id}
@@ -1737,8 +1695,8 @@ export default function Dashboards({
                                     <h4 className="text-white font-semibold text-xs font-sans uppercase tracking-wide">{notif.title}</h4>
                                   </div>
                                   <p className="text-zinc-400 leading-relaxed font-sans text-xs">{notif.message}</p>
-                                  <span className="text-zinc-500 text-[9px] font-mono block pt-1">
-                                    {new Date(notif.timestamp).toLocaleTimeString()} - {new Date(notif.timestamp).toLocaleDateString()}
+                                  <span className="text-zinc-500 text-[10px] block pt-1">
+                                    {formatAccountDate(notif.timestamp, isAr)}
                                   </span>
                                 </div>
                                 <button
@@ -1788,13 +1746,13 @@ export default function Dashboards({
                       </div>
 
                       {/* Eligible Products List */}
-                      <div className="bg-[#060606]/80 border border-white/10 rounded-sm p-5 space-y-4 shadow-xl">
+                      <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-5 space-y-4 shadow-xl">
                         <h4 className="text-white text-xs uppercase font-display font-bold tracking-wider">
                           {isAr ? 'المنتجات المؤهلة للتقييم' : 'Eligible Products'}
                         </h4>
                         {customerOrders.length === 0 ? (
-                          <div className="text-center py-6 text-zinc-500 text-xs font-mono">
-                            {isAr ? 'لا توجد منتجات مؤهلة للتقييم. أكمل طلبًا لشراء منتجات لتقييمها.' : 'No eligible products for review. Complete an order to review purchased items.'}
+                          <div className="text-center py-6 text-zinc-400 text-xs leading-relaxed">
+                            {isAr ? 'لا توجد منتجات يمكنك تقييمها بعد. ستظهر هنا بعد إتمام أول طلب.' : 'You have no products to review yet. They appear here after you place an order.'}
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1804,7 +1762,7 @@ export default function Dashboards({
                                 <div className="flex-1 min-w-0">
                                   <h5 className="text-white font-semibold text-[11px] truncate">{item.name}</h5>
                                   <span className="text-[9px] text-zinc-500 font-mono block">
-                                    {isAr ? 'منتج مؤكد من طلبك' : 'Verified Order Item'}
+                                    {isAr ? 'من طلبك' : 'From your order'}
                                   </span>
                                   <button
                                     onClick={() => {
@@ -1824,7 +1782,7 @@ export default function Dashboards({
                       </div>
 
                       {/* Submit / Edit New Review Section */}
-                      <div className="bg-[#060606]/80 border border-white/10 rounded-sm p-6 space-y-5 shadow-xl">
+                      <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-6 space-y-5 shadow-xl">
                         <div className="border-b border-white/5 pb-3">
                           <h4 className="text-[#D4AF37] text-xs uppercase font-display font-bold tracking-wider">
                             {editingReviewId 
@@ -2045,7 +2003,7 @@ export default function Dashboards({
                       </div>
 
                       {/* Reviews History List (My Reviews) */}
-                      <div className="bg-[#060606]/80 border border-white/10 rounded-sm p-6 space-y-4 shadow-xl">
+                      <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-6 space-y-4 shadow-xl">
                         <div className="border-b border-white/5 pb-3">
                           <h4 className="text-white text-xs uppercase font-display font-bold tracking-wider">
                             {isAr ? 'تقييماتي السابقة' : 'My Reviews'}
@@ -2321,7 +2279,7 @@ export default function Dashboards({
                                     ? 'bg-black border-[#D4AF37] text-[#D4AF37] font-bold shadow-[0_0_12px_rgba(212,175,55,0.6)] scale-110 z-10' 
                                     : isDone 
                                     ? 'bg-[#D4AF37] border-[#D4AF37] text-black font-semibold' 
-                                    : 'bg-[#060606] border-zinc-900 text-zinc-500'
+                                    : 'bg-[#0b0a09] border-zinc-900 text-zinc-500'
                                 }`}
                               >
                                 {isDone ? '✓' : step.stepNum}

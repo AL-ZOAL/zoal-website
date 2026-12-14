@@ -14,6 +14,17 @@ const OUR_SPACE_STATIC = {
   thobes: '/assets/our-space/thobes.webp',
 };
 
+// Remote backup photos for the "Our Spaces" tiles. The bundled files can fail to
+// decode, which leaves an empty dark tile; these keep the hero visuals intact.
+const OUR_SPACE_REMOTE_FALLBACK: Record<string, string> = {
+  coffee: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=900',
+  bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80&w=900',
+  market: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=900',
+  // Premium Collections and Thobes reuse the brand's own curated editorial photos.
+  fashion: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785794789944_priuem_collection.jpeg',
+  thobes: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785800025664_thoves.jpeg',
+};
+
 const ThobeIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
     <path d="M7 2h10l3 7h-3v13H7V9H4z" />
@@ -382,8 +393,11 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
         },
       ];
 
-  // Reactively synchronize Browser SEO Title, Description, OpenGraph, Twitter, hreflang, and JSON-LD tags
+  // SEO metadata is owned by components/SEO.tsx. The hero used to rewrite the
+  // document head on every slide change, which produced duplicate and
+  // contradictory tags (including a second canonical and a second JSON-LD block).
   useEffect(() => {
+    return;
     if (slides.length === 0 || activeSlide >= slides.length) return;
 
     let seoTitle = '';
@@ -641,7 +655,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
 
   return (
     <div 
-      className="relative min-h-screen bg-black overflow-hidden flex flex-col justify-between"
+      className="relative min-h-[100svh] bg-black overflow-hidden flex flex-col justify-between"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={onTouchStart}
@@ -692,8 +706,8 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
       </div>
 
       {/* Hero Editorial Divided Grid */}
-      <div className="relative z-20 flex-grow flex items-center px-4 sm:px-8 lg:px-16 pt-[80px] sm:pt-[84px] md:pt-[88px] lg:pt-[92px] pb-16">
-        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <div className="relative z-20 flex-grow flex items-center px-4 sm:px-6 lg:px-10 pt-[88px] sm:pt-[96px] lg:pt-[108px] pb-10 sm:pb-14">
+        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center">
           
           {/* Left Column: Hero Typography (60% equivalent: col-span-7) */}
           <div 
@@ -714,7 +728,10 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
             </motion.div>
 
             {/* Majestic Main Heading with hollow stroke effect - Title rises from bottom! */}
-            <h1 className="w-full sm:w-auto text-3xl sm:text-5xl md:text-6xl lg:text-[3.25rem] xl:text-7xl font-extrabold tracking-tighter uppercase leading-[0.85] font-display min-h-[150px] sm:min-h-[250px] md:min-h-[290px] flex flex-col justify-center overflow-visible">
+            <h1
+              aria-label={[slides[activeSlide]?.line1, slides[activeSlide]?.line2, slides[activeSlide]?.line3, slides[activeSlide]?.line4].filter(Boolean).join(' ')}
+              className="w-full sm:w-auto text-3xl sm:text-5xl md:text-6xl lg:text-[3.25rem] xl:text-7xl font-extrabold tracking-tighter uppercase leading-[0.85] font-display min-h-[150px] sm:min-h-[250px] md:min-h-[290px] flex flex-col justify-center overflow-visible"
+            >
               <span className="block pb-1">
                 <motion.span 
                   key={`l1-${activeSlide}`}
@@ -770,7 +787,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="text-zinc-300 w-[90%] sm:w-auto text-[11px] sm:text-sm tracking-wide max-w-lg leading-relaxed font-sans text-justify bg-black/10 backdrop-blur-xs p-1 rounded-sm"
+                className="text-zinc-300 w-[90%] sm:w-auto text-[11px] sm:text-sm tracking-wide max-w-lg leading-relaxed font-sans bg-black/10 backdrop-blur-xs p-1 rounded-sm"
               >
                 {slides[activeSlide].subtitle}
               </motion.p>
@@ -788,7 +805,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                   if (setSelectedCategoryFilter) setSelectedCategoryFilter('all');
                   setCurrentPage(slides[activeSlide]?.cta_link || 'store');
                 }}
-                className="w-auto px-4 py-2 sm:w-auto sm:px-10 sm:py-4 bg-[#D4AF37] text-black text-[11px] sm:text-[10px] font-bold tracking-widest sm:tracking-[0.2em] uppercase whitespace-nowrap hover:bg-white hover:text-black transition-all duration-300 cursor-pointer shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)]"
+                className="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 sm:w-auto sm:px-10 sm:py-4 bg-[#D4AF37] text-black text-[11px] sm:text-[10px] font-bold tracking-widest sm:tracking-[0.2em] uppercase whitespace-nowrap hover:bg-white hover:text-black transition-all duration-300 cursor-pointer shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)]"
               >
                 {(() => {
                   const currentSlide = slides[activeSlide];
@@ -823,7 +840,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
-              className="text-[10px] tracking-[0.4em] uppercase text-zinc-500 mb-6 font-display text-center lg:text-left"
+              className="text-[10px] tracking-[0.4em] uppercase text-zinc-300 mb-6 font-display text-center lg:text-left [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]"
             >
               {t('home.hero.our_spaces')}
             </motion.div>
@@ -850,25 +867,34 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     aria-label={t('home.hero.explore_pillar', { name: p.name })}
-                    className={`group relative h-[85px] min-[375px]:h-[95px] sm:min-h-[160px] md:h-44 rounded-sm overflow-hidden border border-white/10 bg-gradient-to-br from-neutral-900 to-black p-2 sm:p-5 md:p-6 text-left transition-all duration-400 hover:border-[#D4AF37]/40 hover:shadow-[0_0_20px_rgba(212,175,55,0.15)] hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between ${gridClass}`}
+                    className={`group relative h-[96px] min-[375px]:h-[106px] sm:min-h-[168px] md:h-48 overflow-hidden bg-[#0b0a09] p-2.5 sm:p-5 md:p-6 text-left rtl:text-right transition-[transform,box-shadow] duration-400 hover:shadow-[0_14px_34px_rgba(0,0,0,0.55)] hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between ${gridClass}`}
                   >
+                    {/* Warm fallback surface so the tile reads as a finished card when no photo loads */}
+                    <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
+
                     {/* Protected Static Image for OUR SPACE */}
                     <div className="absolute inset-0 z-0 overflow-hidden">
                       <img
                         src={p.img}
                         alt={p.name}
-                        className="w-full h-full object-cover opacity-65 group-hover:opacity-85 transition-all duration-400 scale-100 group-hover:scale-[1.04] group-hover:brightness-110 select-none pointer-events-none"
+                        className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-all duration-400 scale-100 group-hover:scale-[1.03] select-none pointer-events-none"
                         loading="eager"
                         onError={(e) => {
-                          // Hide only the known unreadable static assets, never a CMS image.
-                          if (e.currentTarget.src.includes('/assets/our-space/')) {
-                            e.currentTarget.style.display = 'none';
+                          const el = e.currentTarget;
+                          const remote = OUR_SPACE_REMOTE_FALLBACK[p.id];
+                          // Swap a broken bundled file for the photo backup once, then hide it.
+                          if (el.dataset.fallbackApplied !== '1' && remote) {
+                            el.dataset.fallbackApplied = '1';
+                            el.src = remote;
+                            return;
                           }
+                          el.style.display = 'none';
                         }}
                       />
                     </div>
                     
-                    <div className="absolute inset-x-0 bottom-0 h-[75%] bg-gradient-to-t from-black via-black/35 to-transparent z-10" />
+                    <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10" />
+                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
 
                     <div className="relative z-20 flex justify-between items-start w-full">
                       <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold group-hover:text-[#D4AF37] transition-colors mt-0.5 sm:mt-1">
@@ -906,7 +932,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.8, duration: 0.8 }}
-        className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-8 flex flex-col items-center"
+        className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8 flex flex-col items-center"
       >
         {/* Scroll indicator with bounce animation */}
         <div className="flex flex-col items-center justify-center text-zinc-500 hover:text-[#D4AF37] transition-all duration-300">

@@ -3,6 +3,7 @@ import { MapPin, Plus, Trash2, Loader2, CheckCircle2, AlertCircle, X, Navigation
 import { motion, AnimatePresence } from 'motion/react';
 import { useBranding } from './BrandingContext';
 import { useTranslation } from 'react-i18next';
+import { addressLabel, cityLabel, formatPhone } from '../lib/accountFormat';
 
 interface Address {
   id: string;
@@ -233,16 +234,16 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-left">
+    <div className="space-y-6 animate-fade-in text-start">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h3 className="text-white text-lg font-display font-bold uppercase tracking-wider">
-            {isAr ? 'العناوين المحفوظة' : 'Saved Addresses'}
+          <h3 className="text-white text-lg sm:text-xl font-display font-semibold tracking-wide">
+            {isAr ? 'العناوين المحفوظة' : 'Saved addresses'}
           </h3>
-          <p className="text-zinc-400 text-xs mt-1">
+          <p className="text-zinc-400 text-xs sm:text-[13px] mt-1 leading-relaxed">
             {isAr 
-              ? 'إدارة عناوين التوصيل الخاصة بك لتجربة دفع أسرع وأكثر سلاسة.' 
-              : 'Manage your saved delivery addresses for a faster and smoother checkout experience.'}
+              ? 'احفظ عناوين التوصيل لتظهر لك تلقائياً عند إتمام الطلب.' 
+              : 'Keep your delivery addresses here so checkout takes less time.'}
           </p>
         </div>
         <button
@@ -263,7 +264,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
             setError(null); 
             setSuccess(null); 
           }}
-          className="px-4 py-2 bg-[#D4AF37] hover:bg-white text-black text-[9px] font-bold uppercase tracking-widest rounded-xs transition-colors duration-250 cursor-pointer flex items-center gap-1.5 shrink-0"
+          className="px-4 py-2.5 bg-[#D4AF37] hover:bg-white text-black text-[10px] font-semibold uppercase tracking-widest rounded-sm transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
         >
           {isAdding ? (
             <>
@@ -335,11 +336,12 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
                       type="button"
                       key={type}
                       onClick={() => setLabel(type)}
-                      className={`flex-1 py-2 px-3 border rounded-xs text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
-                        label === type ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-white' : 'border-white/10 bg-black text-zinc-400 hover:text-white'
+                      aria-pressed={label === type}
+                      className={`flex-1 py-2.5 px-3 border rounded-sm text-[11px] font-medium tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        label === type ? 'border-[#D4AF37]/60 bg-[#D4AF37]/10 text-[#D4AF37]' : 'border-white/10 bg-black text-zinc-400 hover:text-white hover:border-white/20'
                       }`}
                     >
-                      {emoji}
+                      <span aria-hidden="true">{emoji}</span>
                       {isAr ? labelAr : labelEn}
                     </button>
                   );
@@ -511,7 +513,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {addresses.length === 0 ? (
-          <div className="md:col-span-2 p-12 text-center border border-dashed border-white/10 bg-zinc-950/30 rounded-sm space-y-3">
+          <div className="md:col-span-2 p-12 text-center border border-dashed border-white/10 bg-[#0b0a09]/50 rounded-sm space-y-3">
             <MapPin className="w-8 h-8 text-[#D4AF37] mx-auto opacity-80" />
             <h5 className="text-white text-sm font-semibold uppercase tracking-wider">
               {isAr ? 'لا توجد عناوين محفوظة' : 'No Saved Addresses'}
@@ -530,59 +532,56 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
           </div>
         ) : (
           addresses.map((addr, idx) => {
-            const displayLabelAr = addr.label === 'Home' ? 'المنزل' : addr.label === 'Work' ? 'العمل' : addr.label || 'أخرى';
-            const displayCityAr = addr.city === 'Dammam' ? 'الدمام' : addr.city === 'Al Hofuf' ? 'الهفوف' : addr.city === 'Riyadh' ? 'الرياض' : addr.city === 'Jeddah' ? 'جدة' : addr.city === 'Khobar' ? 'الخبر' : addr.city;
             return (
-              <div key={addr.id} className="p-5 border border-white/10 bg-zinc-950/60 rounded-xs flex flex-col justify-between space-y-4 hover:border-[#D4AF37]/30 transition-all">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-[#D4AF37]" />
-                      <span className="text-white font-semibold text-xs uppercase tracking-wider">
-                        {isAr ? displayLabelAr : (addr.label || 'Home')}
+              <div key={addr.id} className="p-5 sm:p-6 border border-white/[0.07] bg-[#0b0a09] rounded-sm flex flex-col justify-between gap-5 hover:border-[#D4AF37]/30 transition-colors">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-zinc-300">
+                      <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                      <span className="text-white font-semibold text-[13px] tracking-wide">
+                        {addressLabel(addr.label, isAr)}
                       </span>
                     </div>
-                    {(addr.isDefault || idx === 0) ? (
-                      <span className="text-[9px] bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-xs font-mono font-bold">
-                        {isAr ? '✓ افتراضي' : '✓ DEFAULT'}
-                      </span>
-                    ) : (
-                      <span className="text-[9px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-xs font-mono">
-                        {isAr ? 'محفوظ' : 'SAVED'}
+                    {(addr.isDefault || idx === 0) && (
+                      <span className="text-[10px] text-emerald-400 border border-emerald-500/25 bg-emerald-500/[0.07] px-2.5 py-1 rounded-full font-medium whitespace-nowrap">
+                        {isAr ? 'العنوان الافتراضي' : 'Default address'}
                       </span>
                     )}
                   </div>
 
-                  <div className="text-xs text-zinc-300 font-sans space-y-1">
+                  <div className="text-[13px] text-zinc-300 space-y-1 leading-relaxed">
                     <p className="font-semibold text-white">{addr.fullName || currentUser?.name || (isAr ? 'العميل' : 'Customer')}</p>
                     <p className="text-zinc-400">{addr.addressLine}</p>
-                    {addr.district && <p className="text-zinc-400">{isAr ? `حي ${addr.district}` : addr.district}</p>}
                     <p className="text-zinc-400">
-                      {isAr ? `${displayCityAr}، المملكة العربية السعودية` : `${addr.city}, Saudi Arabia`}
+                      {[addr.district, cityLabel(addr.city, isAr), isAr ? 'المملكة العربية السعودية' : 'Saudi Arabia'].filter(Boolean).join(isAr ? '، ' : ', ')}
                     </p>
+                    {addr.notes && <p className="text-zinc-500 text-[12px] italic leading-relaxed">{addr.notes}</p>}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-zinc-500">
+                    <span>
+                      {isAr ? 'الجوال ' : 'Phone '}
+                      <span className="text-zinc-300 tabular-nums" dir="ltr">{formatPhone(addr.phone) || '—'}</span>
+                    </span>
                     {addr.postalCode && (
-                      <p className="text-zinc-500 font-mono text-[10px]">
-                        {isAr ? 'الرمز البريدي: ' : 'Postal Code: '}
-                        {addr.postalCode}
-                      </p>
+                      <span>
+                        {isAr ? 'الرمز البريدي ' : 'Postal code '}
+                        <span className="text-zinc-300 tabular-nums" dir="ltr">{addr.postalCode}</span>
+                      </span>
                     )}
-                    <p className="text-zinc-500 font-mono text-[10px]">
-                      {isAr ? 'رقم الجوال: ' : 'Phone: '}
-                      {addr.phone}
-                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-3 border-t border-white/5">
+                <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-white/[0.06]">
                   <button
                     onClick={() => handleEditAddress(addr)}
-                    className="px-3 py-1.5 bg-black border border-white/10 hover:border-[#D4AF37]/50 text-zinc-300 hover:text-white rounded-xs text-[10px] uppercase tracking-wider font-semibold transition-all"
+                    className="px-3 py-1.5 bg-white/[0.03] border border-white/10 hover:border-[#D4AF37]/50 text-zinc-300 hover:text-white rounded-sm text-[11px] font-medium transition-colors cursor-pointer"
                   >
                     {isAr ? 'تعديل' : 'Edit'}
                   </button>
                   <button
                     onClick={() => handleDeleteAddress(addr.id)}
-                    className="px-3 py-1.5 bg-black border border-white/10 hover:border-rose-500/50 text-zinc-400 hover:text-rose-400 rounded-xs text-[10px] uppercase tracking-wider font-semibold transition-all"
+                    className="px-3 py-1.5 bg-white/[0.03] border border-white/10 hover:border-rose-500/50 text-zinc-400 hover:text-rose-400 rounded-sm text-[11px] font-medium transition-colors cursor-pointer"
                   >
                     {isAr ? 'حذف' : 'Delete'}
                   </button>
@@ -616,7 +615,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
                           setError(isAr ? 'فشل تحديث العنوان الافتراضي.' : 'Failed to update default address.');
                         }
                       }}
-                      className="ml-auto text-[10px] text-[#D4AF37] hover:underline font-mono uppercase"
+                      className="ms-auto text-[11px] text-[#D4AF37] hover:underline font-medium cursor-pointer"
                     >
                       {isAr ? 'تعيين كافتراضي' : 'Set as Default'}
                     </button>

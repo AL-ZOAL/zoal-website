@@ -334,9 +334,9 @@ export default React.memo(function Store({
         <div className="bg-[#030303] sm:bg-glass border border-white/5 rounded-sm px-1 pt-1 sm:pt-1.5 pb-0.5 md:p-3.5 mb-1 md:mb-3.5 space-y-0.5 md:space-y-2.5 relative z-30">
           
           {/* Combined Toolbar: Search Box + Filters on Desktop/Tablet */}
-          <div className="flex flex-row items-center gap-1.5 md:gap-3 w-full">
+          <div className="flex w-full flex-col items-stretch gap-1.5 sm:flex-row sm:items-center md:gap-3">
             {/* Search Box */}
-            <div className="w-[70%] md:w-auto md:flex-1 relative">
+            <div className="relative w-full sm:w-[62%] md:w-auto md:flex-1">
               <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-zinc-500">
                 <Search className="w-3.5 h-3.5" />
               </span>
@@ -359,7 +359,7 @@ export default React.memo(function Store({
             </div>
 
             {/* Filters & Sorting Controls */}
-            <div className="w-[30%] md:w-auto flex items-center space-x-1.5 md:space-x-3 rtl:space-x-reverse justify-end shrink-0">
+            <div className="flex w-full shrink-0 items-center justify-between space-x-1.5 sm:w-[38%] sm:justify-end md:w-auto md:space-x-3 rtl:space-x-reverse">
               {brandsList.length > 1 && (
                 <select
                   value={activeBrand}
@@ -376,7 +376,7 @@ export default React.memo(function Store({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
                 aria-label={t('store.sort.label', { defaultValue: 'Sort products' })}
-                className="w-full bg-black border border-white/5 rounded-sm text-[10px] md:text-[11px] text-zinc-400 py-1 md:py-2 px-1.5 md:px-2.5 focus:outline-none focus:border-gold-pure/40 rtl:text-right h-9 md:h-11 min-w-[95px] max-w-[120px] md:min-w-[180px] md:max-w-none"
+                className="w-full min-w-0 max-w-none bg-black border border-white/5 rounded-sm text-[10px] md:text-[11px] text-zinc-400 py-1 md:py-2 px-1.5 md:px-2.5 focus:outline-none focus:border-gold-pure/40 rtl:text-right h-9 md:h-11 md:min-w-[180px]"
               >
                 <option value="featured">{t('store.sort.featured')}</option>
                 <option value="newest">{t('store.sort.newest')}</option>
@@ -445,7 +445,7 @@ export default React.memo(function Store({
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-[#1a1510] via-[#0d0b08] to-black" />
                     )}
-                    <div className="absolute inset-0 bg-black/60 transition-opacity duration-300 group-hover:bg-black/50" />
+                    <div className="absolute inset-0 bg-black/75 transition-opacity duration-300 group-hover:bg-black/65" />
                   </div>
 
                   <span
@@ -537,6 +537,9 @@ export default React.memo(function Store({
         ) : (
           <motion.div 
             key={activeCategory}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.05 }}
             className="grid grid-cols-2 min-[480px]:grid-cols-3 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-[6px] md:gap-4 lg:gap-5"
           >
             {filteredProducts.map((product, idx) => {
@@ -545,16 +548,22 @@ export default React.memo(function Store({
               return (
                 <motion.div
                   key={product.id}
-                  variants={idx < 6 ? {
-                    hidden: { opacity: 1, y: 0 },
-                    show: { opacity: 1, y: 0, transition: { duration: 0 } }
-                  } : {
-                    hidden: { opacity: 0, y: 15 },
-                    show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } }
+                  variants={{
+                    hidden: { opacity: 0, y: 14 },
+                    show: {
+                      opacity: 1,
+                      y: 0,
+                      transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: Math.min(idx * 0.04, 0.2) }
+                    }
                   }}
                   onClick={() => onProductSelect(product)}
-                  className="group bg-zinc-900/40 border border-white/10 rounded-sm p-0 transition-all duration-500 hover:border-gold-pure/30 cursor-pointer flex flex-col justify-between h-full hover:shadow-[0_8px_30px_rgb(0,0,0,0.8)]"
+                  className="group relative bg-zinc-900/40 border border-white/10 rounded-sm p-0 transition-all duration-500 hover:border-gold-pure/30 cursor-pointer flex flex-col justify-between h-full hover:shadow-[0_8px_30px_rgb(0,0,0,0.8)]"
                 >
+                  {/* Gold hairline that draws in on hover or focus. */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1px] origin-left scale-x-0 bg-gradient-to-r from-transparent via-gold-pure/70 to-transparent transition-transform duration-500 ease-out group-hover:scale-x-100 rtl:origin-right"
+                  />
                   
                    {/* Aspect Ratio Box with zoom state */}
                   <div className={`rounded-t-sm overflow-hidden relative shrink-0 ${
@@ -573,7 +582,7 @@ export default React.memo(function Store({
                     ) : null}
 
                     <div className={`w-full h-full transition-transform duration-700 ease-out ${
-                      product.category === 'market' ? '' : 'group-hover:scale-105'
+                      product.category === 'market' ? '' : 'group-hover:scale-[1.03]'
                     }`}>
                       <SafeImage
                         product={product}
@@ -663,7 +672,7 @@ export default React.memo(function Store({
                   {/* Card Descriptive details */}
                   <div className="px-2 py-2 sm:px-2.5 sm:py-2 text-left rtl:text-right flex flex-col justify-between flex-grow">
                     <div>
-                      <h3 className="font-display font-medium text-[8.5px] sm:text-[11.5px] leading-tight sm:leading-tight uppercase tracking-wider sm:tracking-wider text-white group-hover:text-gold-pure duration-300 line-clamp-2 sm:line-clamp-1 mb-0 z-10 relative">
+                      <h3 className="font-display font-medium text-[8.5px] sm:text-[11.5px] leading-tight sm:leading-tight uppercase tracking-wider sm:tracking-wider text-white group-hover:text-gold-pure duration-300 line-clamp-2 mb-0 z-10 relative">
                         {i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}
                       </h3>
                       <p className="hidden sm:block text-zinc-500 text-[10px] sm:text-[10.5px] font-sans mt-1 sm:mt-1 line-clamp-2 leading-snug font-light sm:min-h-0">

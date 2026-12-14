@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { Order, Product, CartItem } from '../types';
 import { useTranslation } from 'react-i18next';
+import { formatAccountDate } from '../lib/accountFormat';
 import { SafeImage } from '../imageRegistry';
 import { RoleGuard } from '../rbac/guards';
 import { useAccess } from '../rbac/hooks';
@@ -1119,21 +1120,23 @@ export default function EnterpriseOrderManagement({
                 ? (isAr ? 'لوحة التحكم للمشرف' : 'Admin Panel') 
                 : userRole === 'staff' 
                 ? (isAr ? 'جناح إدارة وتجهيز الطلبات' : 'Staff Fulfillment Suite') 
-                : (isAr ? 'الدعم الفني للعملاء' : 'Customer Support')}
+                : (isAr ? 'حسابي' : 'My account')}
             </span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'مركز الإدارة v2.4' : 'Management Center v2.4'}</span>
+            {userRole !== 'customer' && (
+              <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'مركز الإدارة v2.4' : 'Management Center v2.4'}</span>
+            )}
           </div>
-          <h1 className="text-2xl font-bold tracking-widest font-display text-white uppercase">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-wide font-display text-white">
             {userRole === 'customer' 
-              ? (isAr ? 'سجل الطلبات السابقة' : 'Order History') 
+              ? (isAr ? 'سجل الطلبات' : 'Order history') 
               : (isAr ? 'إدارة الطلبات الفاخرة' : 'Order Management')}
           </h1>
-          <p className="text-xs text-zinc-400 mt-1 font-sans">
+          <p className="text-xs sm:text-[13px] text-zinc-400 mt-1 font-sans leading-relaxed">
             {userRole === 'customer' 
               ? (isAr 
-                  ? 'عرض وتتبع طلباتك السابقة وتفاصيل الفواتير المسجلة.' 
-                  : 'View and manage your previous orders and purchase history.') 
+                  ? 'راجع طلباتك السابقة وتفاصيل كل طلب.' 
+                  : 'Review your past orders and open any order to see its details.') 
               : (isAr 
                   ? 'إدارة طلبات العملاء وتتبع مراحل الشحن والتوصيل ومتابعة تقارير المبيعات الفورية.' 
                   : 'Manage customer orders, track fulfillment status, and view revenue analytics in real-time.')}
@@ -1366,7 +1369,7 @@ export default function EnterpriseOrderManagement({
               <div className="bg-[#09090b]/80 border border-white/5 rounded-xs p-4 space-y-4 text-left">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
                   <span className="text-[10px] uppercase tracking-wider font-mono text-white font-bold flex items-center gap-1.5">
-                    <Filter className="w-3.5 h-3.5 text-gold-pure" /> {isAr ? 'تصفية قائمة الطلبات المتقدمة' : 'Order Matrix Filter'}
+                    <Filter className="w-3.5 h-3.5 text-gold-pure" /> {isAr ? 'تصفية الطلبات' : 'Filter orders'}
                   </span>
                   <span className="text-[9px] font-mono text-zinc-500">
                     {isAr 
@@ -1596,19 +1599,19 @@ export default function EnterpriseOrderManagement({
                           />
                         </th>
                       )}
-                      <th className="p-4">{isAr ? 'رمز الطلب' : 'Order Code'}</th>
+                      <th className="p-4">{isAr ? 'رقم الطلب' : 'Order'}</th>
                       <th className="p-4">
                         {!hasRole('staff') 
-                          ? (isAr ? 'تفاصيل الطلب' : 'Order Details') 
+                          ? (isAr ? 'المنتجات' : 'Items') 
                           : (isAr ? 'تفاصيل العميل' : 'Client Detail')}
                       </th>
                       <th className="p-4">{isAr ? 'التاريخ' : 'Date'}</th>
-                      <th className="p-4">{isAr ? 'تفاصيل الدفع' : 'Payment Info'}</th>
-                      <th className="p-4">{isAr ? 'طريقة الشحن' : 'Courier Method'}</th>
-                      <th className="p-4">{isAr ? 'مرحلة الشحن والتنفيذ' : 'Fulfillment Stage'}</th>
+                      <th className="p-4">{isAr ? 'الدفع' : 'Payment'}</th>
+                      <th className="p-4">{isAr ? 'التوصيل' : 'Delivery'}</th>
+                      <th className="p-4">{isAr ? 'الحالة' : 'Status'}</th>
                       {hasRole('staff') && <th className="p-4">{isAr ? 'فريق العمل المعين' : 'Assigned Crew'}</th>}
-                      <th className="p-4 text-right">{isAr ? 'المجموع الإجمالي' : 'Sum Total'}</th>
-                      <th className="p-4 text-right">{isAr ? 'الإجراءات' : 'Actions'}</th>
+                      <th className="p-4 text-end">{isAr ? 'الإجمالي' : 'Total'}</th>
+                      <th className="p-4 text-end">{isAr ? 'الإجراءات' : 'Actions'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5 font-sans">
@@ -1629,14 +1632,26 @@ export default function EnterpriseOrderManagement({
                             </td>
                           )}
                           <td className="p-4 font-mono font-bold text-gold-pure">{o.id}</td>
-                          <td className="p-4">
-                            <p className="font-semibold text-zinc-200">{o.customerName}</p>
-                            <p className="text-[10px] text-zinc-500">{o.phone}</p>
+                          <td className="p-4 min-w-0">
+                            {hasRole('staff') ? (
+                              <>
+                                <p className="font-semibold text-zinc-200">{o.customerName}</p>
+                                <p className="text-[10px] text-zinc-500" dir="ltr">{o.phone}</p>
+                              </>
+                            ) : (
+                              <>
+                                <p className="font-medium text-zinc-200 truncate max-w-[220px]">{o.items?.[0]?.name || (isAr ? 'طلب' : 'Order')}</p>
+                                <p className="text-[10px] text-zinc-500 mt-0.5">
+                                  {o.items?.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) || 0} {isAr ? 'قطعة' : 'items'}
+                                  {o.items && o.items.length > 1 ? (isAr ? ` · ${o.items.length} منتجات` : ` · ${o.items.length} products`) : ''}
+                                </p>
+                              </>
+                            )}
                           </td>
-                          <td className="p-4 text-zinc-400 font-mono text-[10px]">{o.date}</td>
+                          <td className="p-4 text-zinc-400 text-[11px] whitespace-nowrap">{formatAccountDate(o.date, isAr)}</td>
                           <td className="p-4">
                             <div className="space-y-0.5">
-                              <p className="text-zinc-300 font-medium text-[11px]">{o.paymentMethod || 'Mada Pay'}</p>
+                              <p className="text-zinc-300 font-medium text-[11px]">{o.paymentMethod || (isAr ? 'غير محدد' : 'Not specified')}</p>
                               <span className={`inline-block px-1.5 py-0.5 rounded-sm text-[8px] uppercase tracking-wider font-semibold font-mono ${
                                 (o.paymentStatus || 'Unpaid') === 'Paid' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/20' :
                                 (o.paymentStatus || 'Unpaid') === 'Refunded' ? 'bg-zinc-950/60 text-zinc-400 border border-white/10' :
@@ -1652,11 +1667,11 @@ export default function EnterpriseOrderManagement({
                               : (o.shippingMethod || 'AL ZOAL Premium Ship')}
                           </td>
                           <td className="p-4">
-                            <span className={`px-2 py-0.5 rounded-sm text-[8.5px] uppercase tracking-wider font-semibold font-mono ${
-                              o.status === 'Completed' || o.status === 'Delivered' ? 'bg-emerald-950 text-emerald-400' :
-                              o.status === 'Shipped' ? 'bg-blue-950 text-blue-400' :
-                              o.status === 'Cancelled' ? 'bg-rose-950 text-rose-400' :
-                              'bg-amber-950 text-amber-400 animate-pulse'
+                            <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-medium ${
+                              o.status === 'Completed' || o.status === 'Delivered' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
+                              o.status === 'Shipped' || o.status === 'Out for Delivery' ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20' :
+                              o.status === 'Cancelled' || o.status === 'Returned' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
+                              'bg-amber-500/10 text-amber-300 border border-amber-500/20'
                             }`}>
                               {getLocalizedStatus(o.status)}
                             </span>
@@ -1668,10 +1683,10 @@ export default function EnterpriseOrderManagement({
                               )}
                             </td>
                           )}
-                          <td className="p-4 text-right font-sans font-bold text-white tabular-nums-fix">
-                            {formatCurrency(o.total)} {isAr ? 'ريال' : 'SAR'}
+                          <td className="p-4 text-end font-sans font-semibold text-white tabular-nums-fix whitespace-nowrap">
+                            {formatCurrency(o.total)} {isAr ? 'ر.س' : 'SAR'}
                           </td>
-                          <td className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
+                          <td className="p-4 text-end" onClick={(e) => e.stopPropagation()}>
                             <button
                               onClick={() => handleOpenDetails(o)}
                               className="px-2 py-1 bg-zinc-900 hover:bg-gold-pure hover:text-black border border-white/5 rounded-xs transition-colors cursor-pointer text-[10px]"
@@ -1684,9 +1699,11 @@ export default function EnterpriseOrderManagement({
                     ) : (
                       <tr>
                         <td colSpan={10} className="p-8 text-center text-zinc-500 font-sans italic">
-                          {isAr 
-                            ? 'لم يتم العثور على أي طلبات تطابق معايير التصفية المحددة.' 
-                            : 'No matching orders registered under current filter matrix.'}
+                          {userRole === 'customer'
+                            ? (isAr ? 'لا توجد طلبات تطابق ما تبحث عنه.' : 'No orders match your search.')
+                            : (isAr 
+                                ? 'لا توجد طلبات تطابق عوامل التصفية المحددة.' 
+                                : 'No orders match these filters.')}
                         </td>
                       </tr>
                     )}
@@ -1725,15 +1742,15 @@ export default function EnterpriseOrderManagement({
                         </div>
                         <div className="space-y-0.5">
                           <span className="text-[8px] font-mono text-zinc-500 uppercase block">{isAr ? 'التاريخ' : 'Date'}</span>
-                          <span className="text-zinc-400 font-mono">{o.date}</span>
+                          <span className="text-zinc-400">{formatAccountDate(o.date, isAr)}</span>
                         </div>
                         <div className="space-y-0.5">
-                          <span className="text-[8px] font-mono text-zinc-500 uppercase block">{isAr ? 'المجموع الإجمالي' : 'Sum Value'}</span>
-                          <span className="text-white font-sans font-bold tabular-nums-fix">{formatCurrency(o.total)} {isAr ? 'ريال' : 'SAR'}</span>
+                          <span className="text-[8px] font-mono text-zinc-500 uppercase block">{isAr ? 'الإجمالي' : 'Total'}</span>
+                          <span className="text-white font-sans font-semibold tabular-nums-fix">{formatCurrency(o.total)} {isAr ? 'ر.س' : 'SAR'}</span>
                         </div>
                         <div className="space-y-0.5">
-                          <span className="text-[8px] font-mono text-zinc-500 uppercase block">{isAr ? 'بوابة الدفع' : 'Payment Gate'}</span>
-                          <span className="text-zinc-400">{o.paymentMethod}</span>
+                          <span className="text-[8px] font-mono text-zinc-500 uppercase block">{isAr ? 'الدفع' : 'Payment'}</span>
+                          <span className="text-zinc-400">{o.paymentMethod || (isAr ? 'غير محدد' : 'Not specified')}</span>
                         </div>
                       </div>
 
