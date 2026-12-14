@@ -202,21 +202,41 @@ export function xssSanitizerMiddleware(req: Request, res: Response, next: NextFu
 // 5. SEO SITEMAP.XML & ROBOTS.TXT GENERATION ENDPOINTS
 // -------------------------------------------------------------
 
+// Public pages stay crawlable. Account, checkout and operational views are private.
+const PRIVATE_ROUTES = [
+ '/admin',
+ '/dashboard',
+ '/checkout',
+ '/cart',
+ '/track-order',
+ '/wishlist',
+ '/login',
+ '/register',
+ '/payment-simulate',
+ '/map-selection',
+ '/api/'
+];
+
+function requestProtocol(req: Request): string {
+ const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+ if (forwarded === 'https' || forwarded === 'http') return forwarded;
+ return req.secure ? 'https' : 'http';
+}
+
 export function serveRobotsTxt(req: Request, res: Response) {
  const host = req.headers.host || 'alzoal.com';
- const protocol = req.secure ? 'https' : 'http';
+ const protocol = requestProtocol(req);
  const robots = [
  'User-agent: *',
  'Allow: /',
- 'Disallow: /admin',
- 'Disallow: /api/',
- 'Disallow: /dashboard',
+ ...PRIVATE_ROUTES.map((route) => `Disallow: ${route}`),
  '',
  `Sitemap: ${protocol}://${host}/sitemap.xml`
  ].join('\n');
 
- res.header('Content-Type', 'text/plain');
- res.send(robots);
+ res.header('Content-Type', 'text/plain; charset=utf-8');
+ res.header('Cache-Control', 'public, max-age=3600');
+ res.send(`${robots}\n`);
 }
 
 export function serveSitemapXml(req: Request, res: Response) {
@@ -234,16 +254,25 @@ export function serveSitemapXml(req: Request, res: Response) {
  { loc: '/blog', changefreq: 'weekly', priority: '0.6' },
  { loc: '/contact', changefreq: 'monthly', priority: '0.5' },
  { loc: '/faq', changefreq: 'monthly', priority: '0.4' },
+ { loc: '/shipping-policy', changefreq: 'yearly', priority: '0.3' },
+ { loc: '/return-refund-policy', changefreq: 'yearly', priority: '0.3' },
  { loc: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
- { loc: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' }
+ { loc: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' },
+ { loc: '/cookie-policy', changefreq: 'yearly', priority: '0.3' },
+ { loc: '/data-deletion', changefreq: 'yearly', priority: '0.2' }
  ];
 
  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
- xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+ xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
 
  staticUrls.forEach(url => {
+ const en = `${domain}${url.loc}`;
+ const ar = `${domain}${url.loc}${url.loc.includes('?') ? '&' : '?'}lang=ar`;
  xml += ' <url>\n';
- xml += ` <loc>${domain}${url.loc}</loc>\n`;
+ xml += ` <loc>${en}</loc>\n`;
+ xml += ` <xhtml:link rel="alternate" hreflang="en" href="${en}" />\n`;
+ xml += ` <xhtml:link rel="alternate" hreflang="ar" href="${ar}" />\n`;
+ xml += ` <xhtml:link rel="alternate" hreflang="x-default" href="${en}" />\n`;
  xml += ` <lastmod>${now}</lastmod>\n`;
  xml += ` <changefreq>${url.changefreq}</changefreq>\n`;
  xml += ` <priority>${url.priority}</priority>\n`;
@@ -252,6 +281,7 @@ export function serveSitemapXml(req: Request, res: Response) {
 
  xml += '</urlset>\n';
 
- res.header('Content-Type', 'application/xml');
+ res.header('Content-Type', 'application/xml; charset=utf-8');
+ res.header('Cache-Control', 'public, max-age=3600');
  res.send(xml);
 }

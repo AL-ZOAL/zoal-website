@@ -9,12 +9,19 @@
   const isAdminPage = () => /^\/admin(?:\/|$)/.test(window.location.pathname);
   const isPublicGeneralPage = () => !isAdminPage() && !DETAIL_QUERY && !/^\/blog\/[^/]+/.test(window.location.pathname);
 
+  // A global CMS value must never replace real page metadata with a sample value.
+  const PLACEHOLDERS = ['example.com', 'الوصف السيو العربي', 'seo description', 'meta description', 'lorem ipsum'];
+  const isPlaceholder = (value) => PLACEHOLDERS.some((word) => String(value || '').toLowerCase().includes(word.toLowerCase()));
+  const usable = (value) => typeof value === 'string' && value.trim() !== '' && !isPlaceholder(value);
+
   function setMeta(selector, attr, value) {
-    if (!value) return;
+    if (!usable(value)) return;
     let el = document.head.querySelector(selector);
     if (!el) {
+      const key = selector.match(/\[name="([^"]+)"\]/)?.[1] || selector.match(/\[property="([^"]+)"\]/)?.[1];
+      if (!key) return;
       el = document.createElement('meta');
-      el.setAttribute(attr, selector.match(/\[name="([^"]+)"\]/)?.[1] || selector.match(/\[property="([^"]+)"\]/)?.[1] || '');
+      el.setAttribute(attr, key);
       document.head.appendChild(el);
     }
     const next = String(value);
@@ -22,7 +29,7 @@
   }
 
   function setCanonical(url) {
-    if (!url) return;
+    if (!usable(url) || !/^https?:\/\//i.test(url)) return;
     let el = document.head.querySelector('link[rel="canonical"]');
     if (!el) {
       el = document.createElement('link');
@@ -37,9 +44,8 @@
     const ar = document.documentElement.lang === 'ar';
     const title = ar ? (seo.title_ar || seo.title) : seo.title;
     const description = ar ? (seo.description_ar || seo.description) : seo.description;
-    if (title && document.title !== title) document.title = title;
+    if (usable(title) && document.title !== title) document.title = title;
     setMeta('meta[name="description"]', 'name', description);
-    setMeta('meta[name="keywords"]', 'name', seo.keywords);
     setMeta('meta[name="robots"]', 'name', seo.robots);
     setMeta('meta[property="og:title"]', 'property', title);
     setMeta('meta[property="og:description"]', 'property', description);
@@ -48,11 +54,15 @@
     setMeta('meta[name="twitter:description"]', 'name', description);
     setMeta('meta[name="twitter:image"]', 'name', seo.twitterImage || seo.ogImage);
     setMeta('meta[name="twitter:card"]', 'name', seo.twitterCard || 'summary_large_image');
-    setCanonical(seo.canonical);
+    // A canonical URL is page-specific. The global setting only applies to the home page.
+    if (window.location.pathname === '/' || window.location.pathname === '') {
+      setCanonical(seo.canonical);
+    }
 
     if (seo.jsonLd) {
       try {
         const parsed = typeof seo.jsonLd === 'string' ? JSON.parse(seo.jsonLd) : seo.jsonLd;
+        if (!parsed || typeof parsed !== 'object' || !parsed['@context']) throw new Error('not structured data');
         const serialized = JSON.stringify(parsed);
         const old = document.getElementById('cms-global-seo-jsonld');
         if (!old || old.textContent !== serialized) {

@@ -23,7 +23,8 @@ import {
 
 import { PRODUCTS } from './src/data.ts';
 import { friendlyToUUID } from './src/lib/uuidMapper.ts';
-import { injectServerSEO } from './backend/seo.ts';
+import { injectServerSEO, warmSeoData } from './backend/seo.ts';
+import { getCachedJson, invalidateCachePrefix, invalidateCachedJson, queryRead } from './backend/db.ts';
 
 import { telemetry, telemetryMiddleware } from './backend/telemetry.ts';
 
@@ -125,6 +126,10 @@ const __dirname_esm = __filename_esm ? path.dirname(__filename_esm) : '';
 const app = express();
 const PORT = 3000;
 
+// Open the SEO database connection while the rest of the server boots, so the
+// first product page does not wait for a cold TLS handshake.
+void warmSeoData();
+
 // A failing async handler must not stop the whole server.
 // Example: a section that needs a missing secret must return an error, not kill every other section.
 process.on('unhandledRejection', (reason) => {
@@ -166,6 +171,33 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Apply dynamic sovereign security headers (CSP, HSTS, Clickjacking, MIME checks, Permissions, Referrer)
 app.use(securityHeadersMiddleware);
+
+// HTTP caching policy. Public catalog/CMS reads may be cached briefly by the browser
+// or CDN. Every other API response stays private and must not be cached (orders,
+// cart, checkout, auth and admin data).
+const PUBLIC_GET_API_PATHS = new Set(['/api/products', '/api/homepage-heroes', '/api/branding', '/api/categories']);
+app.use((req, res, next) => {
+  if (req.method === 'GET' && req.path.startsWith('/api')) {
+    if (PUBLIC_GET_API_PATHS.has(req.path) && !req.headers.authorization) {
+      res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=120');
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+  }
+  next();
+});
+
+// Drop the public catalog cache after a successful product write so the storefront
+// never shows an old price, stock level or product list.
+const invalidateCatalogOnSuccess = (req: any, res: any, next: any) => {
+  res.on('finish', () => {
+    if (res.statusCode < 400) {
+      invalidateCachedJson('public:catalog');
+      invalidateCachePrefix('public:products:');
+    }
+  });
+  next();
+};
 
 // Clean incoming payload data recursively against Cross-Site Scripting (XSS) injections
 app.use(xssSanitizerMiddleware);
@@ -1854,32 +1886,19 @@ app.post('/api/orders/create', optionalAuthenticate, async (req: any, res: any) 
 
 // Helper to look up product price from database or clean in-memory defaults (Phase 7)
 async function getProductPriceAndDetails(productId: string): Promise<{ price: number; name: string } | null> {
-  const connectionString = process.env.DATABASE_URL;
-  if (connectionString) {
-    const client = new Client({
-      connectionString,
-      ssl: { rejectUnauthorized: false }
-    });
-    try {
-      await client.connect();
-      // Look up by UUID or by friendly ID
-      const res = await client.query(
-        'SELECT price, name, data FROM zoal_supabase_products WHERE id = $1 OR friendly_id = $2',
-        [productId, productId]
-      );
-      if (res.rows.length > 0) {
-        const row = res.rows[0];
-        let price = Number(row.price);
-        if (!price && row.data && row.data.price) {
-          price = Number(row.data.price);
-        }
-        return { price: price || 0, name: row.name };
-      }
-    } catch (err) {
-      console.error('Error fetching product price from database:', err);
-    } finally {
-      await client.end();
+  // Read-only lookup on the shared pool. Checkout writes keep their own dedicated
+  // connections so no transaction state can leak between requests.
+  const rows = await queryRead<any>(
+    'SELECT price, name, data FROM zoal_supabase_products WHERE id = $1 OR friendly_id = $2',
+    [productId, productId]
+  );
+  if (rows && rows.length > 0) {
+    const row = rows[0];
+    let price = Number(row.price);
+    if (!price && row.data && row.data.price) {
+      price = Number(row.data.price);
     }
+    return { price: price || 0, name: row.name };
   }
 
   // Fallback to memory configuration matching exact store pricing
@@ -2921,23 +2940,23 @@ app.get('/api/branding', async (req, res) => {
     theme: 'dark'
   };
 
-  const connectionString = process.env.DATABASE_URL;
-  if (connectionString) {
-    let dbClient: any = null;
-    try {
-      dbClient = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
-      await dbClient.connect();
-      const result = await dbClient.query('SELECT * FROM branding_settings WHERE id = 1 LIMIT 1');
-      if (result.rows.length > 0) {
-        return res.json(mapBrandingToSafeClientSettings(result.rows[0]));
+  // Branding changes rarely, so serve a short cached copy from the shared pool
+  // instead of opening a new database connection on every page load.
+  try {
+    const cachedBranding = await getCachedJson(
+      'public:branding',
+      30_000,
+      5 * 60_000,
+      async () => {
+        const rows = await queryRead<any>('SELECT * FROM branding_settings WHERE id = 1 LIMIT 1');
+        return rows && rows.length > 0 ? mapBrandingToSafeClientSettings(rows[0]) : null;
       }
-    } catch (dbErr: any) {
-      // Direct PG connection or query fallback
-    } finally {
-      if (dbClient) {
-        try { await dbClient.end(); } catch (e) {}
-      }
+    );
+    if (cachedBranding) {
+      return res.json(cachedBranding);
     }
+  } catch (dbErr: any) {
+    // Fall through to the Supabase / defaults path
   }
 
   try {
@@ -3101,6 +3120,7 @@ app.post('/api/branding', authenticateRequest, requireRole(['manager']), async (
       console.warn('⚠️ Non-blocking audit log error:', auditErr.message || auditErr);
     }
 
+    invalidateCachedJson('public:branding');
     return res.json({ success: true, settings: mapBrandingToSafeClientSettings(updatedRow) });
   } catch (err: any) {
     console.error('❌ Error updating branding settings:', err);
@@ -4251,7 +4271,9 @@ async function handleProductMutation(req: express.Request, res: express.Response
   }
 }
 
-app.get('/api/products', async (req, res) => {
+// Builds the catalog response. Wrapped below by a short cache so repeat storefront
+// loads do not run two Supabase queries each time.
+const handleGetProducts = async (req: any, res: any) => {
   const supabase = getServiceSupabaseClient() || getSupabaseClient();
   if (!supabase) {
     return res.json({ 
@@ -4392,13 +4414,41 @@ app.get('/api/products', async (req, res) => {
     console.error('❌ Error in GET /api/products:', err.message || err);
     return res.json({ products: [] });
   }
+};
+
+// Public catalog route with a short cache. Filtered, paginated and authenticated
+// requests always hit the database so admin and search results stay exact.
+app.get('/api/products', async (req, res) => {
+  const q = req.query as any;
+  const cacheable = !q.search && !q.category && (Number(q.offset) || 0) === 0 && !req.headers.authorization;
+  if (!cacheable) {
+    return handleGetProducts(req, res);
+  }
+
+  const key = `public:products:${q.limit || 100}:${q.sort || 'created_at'}:${q.order || ''}`;
+  const buildPayload = () => new Promise<any>((resolve) => {
+    const capture = {
+      status() { return capture; },
+      json(body: any) { resolve(body); return capture; }
+    };
+    Promise.resolve(handleGetProducts(req, capture as any)).catch(() => {
+      resolve({ products: [], pagination: { total: 0, limit: 0, offset: 0, count: 0, hasMore: false } });
+    });
+  });
+
+  try {
+    const payload = await getCachedJson(key, 20_000, 5 * 60_000, buildPayload);
+    return res.json(payload);
+  } catch {
+    return res.json(await buildPayload());
+  }
 });
 
-app.post('/api/products', authenticateRequest, requireRole(['admin', 'staff']), (req, res) => handleProductMutation(req, res, 'upsert'));
+app.post('/api/products', authenticateRequest, requireRole(['admin', 'staff']), invalidateCatalogOnSuccess, (req, res) => handleProductMutation(req, res, 'upsert'));
 
-app.put('/api/products', authenticateRequest, requireRole(['admin', 'staff']), (req, res) => handleProductMutation(req, res, 'upsert'));
+app.put('/api/products', authenticateRequest, requireRole(['admin', 'staff']), invalidateCatalogOnSuccess, (req, res) => handleProductMutation(req, res, 'upsert'));
 
-app.put('/api/products/:id', authenticateRequest, requireRole(['admin', 'staff']), (req, res) => handleProductMutation(req, res, 'upsert'));
+app.put('/api/products/:id', authenticateRequest, requireRole(['admin', 'staff']), invalidateCatalogOnSuccess, (req, res) => handleProductMutation(req, res, 'upsert'));
 
 app.patch('/api/products', authenticateRequest, requireRole(['admin', 'staff']), (req, res) => handleProductMutation(req, res, 'patch'));
 
@@ -4436,7 +4486,7 @@ function extractStorageUrls(obj: any): { bucket: string; path: string }[] {
   return urls;
 }
 
-app.delete('/api/products/:id', authenticateRequest, requireRole(['admin', 'staff']), async (req, res) => {
+app.delete('/api/products/:id', authenticateRequest, requireRole(['admin', 'staff']), invalidateCatalogOnSuccess, async (req, res) => {
   const serviceSupabase = getServiceSupabaseClient();
   if (!serviceSupabase) {
     return res.status(500).json({ error: 'Database is not configured.' });
@@ -4628,6 +4678,7 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
+      void warmSeoData();
     });
     server.on('error', (err) => {
       console.error('Server listen error:', err);

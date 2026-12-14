@@ -1,8 +1,27 @@
 import { Request, Response } from 'express';
 import pg from 'pg';
 import { PRODUCTS } from '../src/data';
+import { getCachedJson, queryRead } from '../backend/db';
 
 const { Client } = pg;
+
+// The public catalog changes only when an admin saves a product. A short TTL plus
+// stale-while-revalidate keeps /api/products off the database on repeat views.
+const CATALOG_CACHE_KEY = 'public:catalog';
+const CATALOG_TTL_MS = 30_000;
+const CATALOG_STALE_MS = 5 * 60_000;
+
+async function loadCatalog(): Promise<any[]> {
+  const rows = await queryRead<{ data: any }>('SELECT data FROM zoal_supabase_products');
+  if (!rows || rows.length === 0) return PRODUCTS;
+  return rows.map(row => {
+    try {
+      return typeof row.data === 'string' ? JSON.parse(row.data) : row.data;
+    } catch (e) {
+      return row.data;
+    }
+  });
+}
 
 function getPgClient() {
   const connectionString = process.env.DATABASE_URL;
@@ -559,32 +578,14 @@ export async function syncAndVerifyProducts(req: Request, res: Response) {
 /**
  * Public/Admin Endpoint to serve /api/products dynamically
  */
-export async function getProductsApi(req: Request, res: Response) {
-  const pgClient = getPgClient();
-  if (!pgClient) {
-    return res.json(PRODUCTS);
-  }
-
+export async function getProductsApi(_req: Request, res: Response) {
   try {
-    await pgClient.connect();
-    const result = await pgClient.query('SELECT data FROM zoal_supabase_products');
-    if (result.rows.length > 0) {
-      const items = result.rows.map(row => {
-        try {
-          return typeof row.data === 'string' ? JSON.parse(row.data) : row.data;
-        } catch (e) {
-          return row.data;
-        }
-      });
-      return res.json(items);
-    }
+    const items = await getCachedJson(CATALOG_CACHE_KEY, CATALOG_TTL_MS, CATALOG_STALE_MS, loadCatalog);
+    return res.json(items);
   } catch (err: any) {
     console.warn('⚠️ API Products: Error fetching from database, returning static PRODUCTS catalog:', err.message);
-  } finally {
-    try { await pgClient.end(); } catch (e) {}
+    return res.json(PRODUCTS);
   }
-
-  return res.json(PRODUCTS);
 }
 
 function hasValidImages(images: any): boolean {
