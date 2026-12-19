@@ -67,6 +67,10 @@
       "dest": "/api/server.ts"
     },
     {
+      "src": "/google0d9d46bca7e8a41e.html",
+      "dest": "/api/google-verify.ts"
+    },
+    {
       "src": "/assets/(.*)",
       "dest": "/assets/$1"
     },
