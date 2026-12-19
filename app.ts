@@ -25,6 +25,7 @@ import { PRODUCTS } from './src/data.ts';
 import { friendlyToUUID } from './src/lib/uuidMapper.ts';
 import { injectServerSEO, warmSeoData } from './backend/seo.ts';
 import { getCachedJson, invalidateCachePrefix, invalidateCachedJson, queryRead } from './backend/db.ts';
+import { pgSslOptions } from './backend/pg_tls.ts';
 
 import { telemetry, telemetryMiddleware } from './backend/telemetry.ts';
 
@@ -2154,7 +2155,7 @@ export async function expireUnpaidOrders(): Promise<number> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return 0;
 
-  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+  const client = new Client({ connectionString, ssl: pgSslOptions() });
   let expiredCount = 0;
   try {
     await client.connect();
@@ -2281,7 +2282,7 @@ const handleManualOrderCancel = async (req: any, res: any) => {
 
   try {
     if (connectionString) {
-      const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+      const client = new Client({ connectionString, ssl: pgSslOptions() });
       await client.connect();
       try {
         await client.query('BEGIN');
@@ -2575,7 +2576,7 @@ app.post('/api/orders/email', async (req, res) => {
 // ==========================================
 
 // Get Supabase Connection Status and instructions
-app.get('/api/supabase/status', async (req, res) => {
+app.get('/api/supabase/status', authenticateRequest, requireRole(['admin']), async (req, res) => {
   try {
     const configured = isSupabaseConfigured();
     let connected = false;
@@ -2701,190 +2702,16 @@ async function ensureBrandingRowExists() {
 
   const client = new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 
   try {
     await client.connect();
     
-    // Ensure zoal_blog_media table has the upgraded columns (alt_text, caption, original_url, webp_url)
-    try {
-      await client.query(`
-        ALTER TABLE zoal_blog_media ADD COLUMN IF NOT EXISTS alt_text TEXT;
-        ALTER TABLE zoal_blog_media ADD COLUMN IF NOT EXISTS caption TEXT;
-        ALTER TABLE zoal_blog_media ADD COLUMN IF NOT EXISTS original_url TEXT;
-        ALTER TABLE zoal_blog_media ADD COLUMN IF NOT EXISTS webp_url TEXT;
-      `);
-      console.log('✅ Checked/Upgraded zoal_blog_media columns.');
-    } catch (tblErr: any) {
-      console.warn('⚠️ Could not check/upgrade zoal_blog_media columns:', tblErr.message);
-    }
+    // Schema changes are managed only by the reviewed migration runner.
+    // Startup must not run tracker or application schema DDL.
 
-    // Ensure zoal_blog_posts and zoal_blog_seo have bilingual columns
-    try {
-      await client.query(`
-        ALTER TABLE zoal_blog_posts ADD COLUMN IF NOT EXISTS title_ar TEXT;
-        ALTER TABLE zoal_blog_posts ADD COLUMN IF NOT EXISTS content_ar TEXT;
-        ALTER TABLE zoal_blog_posts ADD COLUMN IF NOT EXISTS excerpt_ar TEXT;
-      `);
-      console.log('✅ Checked/Upgraded zoal_blog_posts bilingual columns.');
-    } catch (tblErr: any) {
-      console.warn('⚠️ Could not check/upgrade zoal_blog_posts bilingual columns:', tblErr.message);
-    }
 
-    // Ensure Enterprise AI Translation Review queue tables exist
-    try {
-      await client.query(`
-        CREATE TABLE IF NOT EXISTS zoal_ai_translations (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          entity_type VARCHAR(50) NOT NULL,
-          entity_id VARCHAR(100) NOT NULL,
-          entity_name VARCHAR(255) NOT NULL,
-          field_name VARCHAR(100) NOT NULL,
-          source_lang VARCHAR(10) NOT NULL,
-          target_lang VARCHAR(10) NOT NULL,
-          source_text TEXT NOT NULL,
-          translated_text TEXT NOT NULL,
-          edited_text TEXT,
-          status VARCHAR(30) DEFAULT 'GENERATED' NOT NULL,
-          version INT DEFAULT 1 NOT NULL,
-          reviewer_notes TEXT,
-          approved_by VARCHAR(100),
-          created_by VARCHAR(100) DEFAULT 'System',
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_translation_versions (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          translation_id UUID REFERENCES zoal_ai_translations(id) ON DELETE CASCADE,
-          version INT NOT NULL,
-          edited_text TEXT NOT NULL,
-          edited_by VARCHAR(100) NOT NULL,
-          created_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_translation_logs (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          translation_id UUID,
-          user_name VARCHAR(100) NOT NULL,
-          user_role VARCHAR(50) NOT NULL,
-          action_type VARCHAR(50) NOT NULL,
-          details TEXT NOT NULL,
-          created_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_published_snapshots (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          entity_type VARCHAR(50) NOT NULL,
-          entity_id VARCHAR(100) NOT NULL,
-          field_name VARCHAR(100) NOT NULL,
-          version INT NOT NULL,
-          language VARCHAR(10) NOT NULL,
-          old_value TEXT,
-          new_value TEXT NOT NULL,
-          published_by VARCHAR(100) NOT NULL,
-          published_time TIMESTAMP DEFAULT NOW() NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_translation_queue (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          batch_id UUID,
-          entity_type VARCHAR(50) NOT NULL,
-          entity_id VARCHAR(100) NOT NULL,
-          entity_name VARCHAR(255) NOT NULL,
-          field_name VARCHAR(100) NOT NULL,
-          source_lang VARCHAR(10) NOT NULL,
-          target_lang VARCHAR(10) NOT NULL,
-          source_text TEXT NOT NULL,
-          priority VARCHAR(20) DEFAULT 'Normal' NOT NULL,
-          status VARCHAR(30) DEFAULT 'Queued' NOT NULL,
-          retry_count INT DEFAULT 0 NOT NULL,
-          max_retries INT DEFAULT 3 NOT NULL,
-          next_retry_at TIMESTAMP,
-          error_message TEXT,
-          prompt_tokens INT DEFAULT 0,
-          completion_tokens INT DEFAULT 0,
-          total_tokens INT DEFAULT 0,
-          estimated_cost NUMERIC(10, 6) DEFAULT 0,
-          execution_time_ms INT DEFAULT 0,
-          model_used VARCHAR(50) DEFAULT 'gemini-2.5-flash',
-          from_cache BOOLEAN DEFAULT FALSE,
-          created_by VARCHAR(100) DEFAULT 'System',
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_translation_cache (
-          hash VARCHAR(64) PRIMARY KEY,
-          source_text TEXT NOT NULL,
-          translated_text TEXT NOT NULL,
-          target_lang VARCHAR(10) NOT NULL,
-          prompt_version VARCHAR(20) DEFAULT 'v1.0' NOT NULL,
-          entity_type VARCHAR(50),
-          hit_count INT DEFAULT 1 NOT NULL,
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_model_metrics (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          model_name VARCHAR(50) NOT NULL,
-          action_type VARCHAR(50) NOT NULL,
-          status VARCHAR(20) NOT NULL,
-          prompt_tokens INT DEFAULT 0,
-          completion_tokens INT DEFAULT 0,
-          total_tokens INT DEFAULT 0,
-          execution_time_ms INT DEFAULT 0,
-          estimated_cost NUMERIC(10, 6) DEFAULT 0,
-          error_details TEXT,
-          created_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_localization_tasks (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          entity_type VARCHAR(50) NOT NULL,
-          entity_id VARCHAR(100) NOT NULL,
-          entity_name VARCHAR(255) NOT NULL,
-          field_name VARCHAR(100) NOT NULL,
-          source_lang VARCHAR(10) NOT NULL,
-          target_lang VARCHAR(10) NOT NULL,
-          priority VARCHAR(20) DEFAULT 'Normal' NOT NULL,
-          status VARCHAR(30) DEFAULT 'Pending' NOT NULL,
-          assignee VARCHAR(100),
-          deadline TIMESTAMP,
-          created_by VARCHAR(100) DEFAULT 'System',
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW()
-        );
-
-        CREATE TABLE IF NOT EXISTS zoal_ai_localization_notifications (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          recipient_role VARCHAR(50) NOT NULL,
-          title VARCHAR(255) NOT NULL,
-          message TEXT NOT NULL,
-          read_status BOOLEAN DEFAULT FALSE NOT NULL,
-          created_at TIMESTAMP DEFAULT NOW()
-        );
-      `);
-      console.log('✅ Checked/Initialized Enterprise AI Translation Review Queue, Phase 10 & Phase 11 tables.');
-    } catch (tblErr: any) {
-      console.warn('⚠️ Could not initialize Enterprise AI Translation Review tables:', tblErr.message);
-    }
-
-    try {
-      await client.query(`
-        ALTER TABLE zoal_blog_seo ADD COLUMN IF NOT EXISTS meta_title_ar TEXT;
-        ALTER TABLE zoal_blog_seo ADD COLUMN IF NOT EXISTS meta_description_ar TEXT;
-        ALTER TABLE zoal_blog_seo ADD COLUMN IF NOT EXISTS og_title_ar TEXT;
-        ALTER TABLE zoal_blog_seo ADD COLUMN IF NOT EXISTS og_description_ar TEXT;
-      `);
-      console.log('✅ Checked/Upgraded zoal_blog_seo bilingual columns.');
-    } catch (tblErr: any) {
-      console.warn('⚠️ Could not check/upgrade zoal_blog_seo bilingual columns:', tblErr.message);
-    }
-
-    // In production, we assume migrations have handled the schema.
     // We only perform safe DML operations here if absolutely necessary for app startup.
     const res = await client.query('SELECT COUNT(*) FROM branding_settings');
     const count = parseInt(res.rows[0].count, 10);
@@ -3034,7 +2861,7 @@ app.post('/api/branding', authenticateRequest, requireRole(['manager']), async (
 
     const client = new Client({
       connectionString,
-      ssl: { rejectUnauthorized: false }
+      ssl: pgSslOptions()
     });
 
     await client.connect();
@@ -4160,7 +3987,7 @@ function getPgClient() {
   if (!connectionString) return null;
   return new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 }
 

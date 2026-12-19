@@ -1,35 +1,19 @@
-import { Client } from 'pg';
-import { SUPABASE_SQL_SCHEMA } from './supabase';
+/**
+ * RETIRED: this file must not execute any database schema or SQL.
+ *
+ * The legacy destructive schema setup is removed. Use the single safe
+ * migration entry point:
+ *   npm run migrate -- --plan
+ *   npm run migrate -- --apply --allow <exact-filename.sql> ...
+ */
+const message =
+  'server/setup_db.ts is retired and does not execute SQL. ' +
+  'Use "npm run migrate" for a plan or "npm run migrate -- --apply --allow <file.sql>" for approved execution.';
 
-async function setupDatabase() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error('❌ Error: DATABASE_URL environment variable is not defined.');
-    process.exit(1);
-  }
-
-  console.log('🔄 Connecting to Supabase PostgreSQL database...');
-  const client = new Client({
-    connectionString,
-    ssl: { rejectUnauthorized: false }
-  });
-
-  try {
-    await client.connect();
-    console.log('✅ Connected successfully.');
-
-    console.log('🔄 Executing production-ready ZOAL database schema...');
-    
-    // Execute the complete SQL Schema (tables, indexes, constraints, and RLS policies)
-    await client.query(SUPABASE_SQL_SCHEMA);
-    
-    console.log('🎉 ZOAL Database Schema executed successfully on Supabase!');
-  } catch (error: any) {
-    console.error('❌ Error executing database schema:', error.message || error);
-  } finally {
-    await client.end();
-    console.log('🔌 Database connection closed.');
-  }
+const invokedDirectly = process.argv[1] && process.argv[1].endsWith('setup_db.ts');
+if (invokedDirectly) {
+  console.error(message);
+  process.exitCode = 1;
 }
 
-setupDatabase();
+export const RETIRED_DB_SETUP_MESSAGE = message;

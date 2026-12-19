@@ -16,7 +16,10 @@ export default function SupabaseSyncManager({ userRole }: { userRole: string | n
     
     while (attempts < maxAttempts && !success) {
       try {
-        const res = await fetch('/api/supabase/status');
+        const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
+        const res = await fetch('/api/supabase/status', {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined
+        });
         if (res.ok) {
           const data = await res.json();
           setSupabaseStatus(data);

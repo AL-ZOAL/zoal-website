@@ -87,9 +87,12 @@ export function getServiceSupabaseClient(): SupabaseClient | null {
 }
 
 /**
- * SQL instructions to create tables in Supabase SQL editor.
+ * MANUAL-ONLY LEGACY SQL. This constant is NOT executed by the application,
+ * any runtime route, package script, CI workflow, or deployment command.
+ * It is retained as historical reference for operators who may paste it into
+ * the Supabase SQL Editor by hand. Do not import it for execution.
  */
-export const SUPABASE_SQL_SCHEMA = `-- =========================================================================
+export const LEGACY_MANUAL_SUPABASE_SQL_SCHEMA = `-- =========================================================================
 --             AL ZOAL LUXURY BOUTIQUE - PRODUCTION-READY SUPABASE DATABASE
 -- =========================================================================
 -- Paste this script into your Supabase SQL Editor (https://database.new) to create the schema.
@@ -593,9 +596,12 @@ CREATE POLICY "Users can view their own notifications" ON zoal_notifications FOR
 `;
 
 /**
- * SQL instructions to provision all required Supabase Storage buckets and their RLS policies.
+ * MANUAL-ONLY LEGACY SQL. This constant is NOT executed by the application,
+ * any runtime route, package script, CI workflow, or deployment command.
+ * It is retained as historical reference for operators who may paste it into
+ * the Supabase SQL Editor by hand. Do not import it for execution.
  */
-export const SUPABASE_STORAGE_SQL_SCHEMA = `-- =========================================================================
+export const LEGACY_MANUAL_SUPABASE_STORAGE_SQL_SCHEMA = `-- =========================================================================
 --             AL ZOAL LUXURY BOUTIQUE - PRODUCTION-READY STORAGE SYSTEM
 -- =========================================================================
 

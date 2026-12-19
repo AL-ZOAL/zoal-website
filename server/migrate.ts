@@ -1,43 +1,18 @@
-import { Client } from 'pg';
-import fsPromises from 'fs/promises';
-import path from 'path';
+/**
+ * RETIRED: this file must not execute SQL migrations.
+ *
+ * Use the single safe migration entry point:
+ *   npm run migrate -- --plan
+ *   npm run migrate -- --apply --allow <exact-filename.sql> ...
+ */
+const message =
+  'server/migrate.ts is retired and does not execute migrations. ' +
+  'Use "npm run migrate" for a plan or "npm run migrate -- --apply --allow <file.sql>" for approved execution.';
 
-async function runMigrations() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error('❌ DATABASE_URL is not set.');
-    return;
-  }
-
-  const client = new Client({
-    connectionString,
-    ssl: { rejectUnauthorized: false }
-  });
-
-  try {
-    await client.connect();
-    console.log('🔄 Running Database Migrations...');
-
-    // In a real enterprise app, we would track executed migrations in a table.
-    // For this implementation, we will provide a safe sequence of files.
-    const migrationsDir = path.join(process.cwd(), 'migrations');
-    const files = (await fsPromises.readdir(migrationsDir)).sort();
-
-    for (const file of files) {
-      if (file.endsWith('.sql')) {
-        console.log(`Executing migration: ${file}`);
-        const sql = await fsPromises.readFile(path.join(migrationsDir, file), 'utf8');
-        await client.query(sql);
-      }
-    }
-
-    console.log('✅ All migrations completed successfully.');
-  } catch (err: any) {
-    console.error('❌ Migration failed:', err.message || err);
-    process.exit(1);
-  } finally {
-    await client.end();
-  }
+const invokedDirectly = process.argv[1] && process.argv[1].endsWith('migrate.ts');
+if (invokedDirectly) {
+  console.error(message);
+  process.exitCode = 1;
 }
 
-runMigrations();
+export const RETIRED_MIGRATION_RUNNER_MESSAGE = message;

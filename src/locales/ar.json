@@ -485,6 +485,13 @@
     "shipping": "التوصيل",
     "total": "الإجمالي",
     "authorize": "تأكيد الطلب",
+    "processing": "جاري المعالجة...",
+    "terms_required": "اقبل الشروط والأحكام للمتابعة.",
+    "privacy_note": "نستخدم موقعك للتوصيل فقط.",
+    "edit_on_map": "تعديل على الخريطة",
+    "step_contact": "التواصل",
+    "step_delivery": "التوصيل",
+    "step_payment": "الدفع",
     "status": {
       "pending": "بانتظار التأكيد",
       "confirmed": "مؤكد",

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { createHash } from 'crypto';
+import { isTrustedOrigin } from './csrf_origin.ts';
 
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
  const isProd = process.env.NODE_ENV === 'production';
@@ -8,7 +9,7 @@ export function securityHeadersMiddleware(req: Request, res: Response, next: Nex
  "worker-src 'self' blob:",
  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://*.supabase.in https://*.googleapis.com https://www.googletagmanager.com",
  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
- "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com https://i.imgur.com https://*.google.com https://*.run.app https://api.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com ",
+ "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com https://i.imgur.com https://*.google.com https://*.run.app https://api.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org ",
  "connect-src 'self' ws: wss: https://*.supabase.co https://*.supabase.in https://api.studio https://*.google.com https://*.run.app https://www.googletagmanager.com https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com https://nominatim.openstreetmap.org ",
  "font-src 'self' data: https://fonts.gstatic.com",
  "frame-src 'self' https://*.supabase.co https://www.google.com https://maps.google.com https://*.google.com",
@@ -65,7 +66,7 @@ export function csrfProtectionMiddleware(req: Request, res: Response, next: Next
  if (headerValue && headerValue.startsWith('Bearer ')) return next();
  const origin = req.headers.origin;
  const host = req.headers.host;
- if (origin && host && !origin.includes(host)) return res.status(403).json({ error: 'Forbidden', message: 'CSRF Check Failed: Requester origin is untrusted.' });
+ if (origin && host && !isTrustedOrigin(origin, host, requestProtocol(req))) return res.status(403).json({ error: 'Forbidden', message: 'CSRF Check Failed: Requester origin is untrusted.' });
  next();
 }
 

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import type { Request, Response } from 'express';
 import pg from 'pg';
+import { pgSslOptions } from '../backend/pg_tls';
 
 const { Client } = pg;
 
@@ -15,7 +16,7 @@ const METRICOOL_VERIFY_ENDPOINT = 'https://app.metricool.com/api/admin/simplePro
 function getPgClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw Object.assign(new Error('DATABASE_URL is not configured'), { statusCode: 503 });
-  return new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+  return new Client({ connectionString, ssl: pgSslOptions() });
 }
 
 function getMasterKey(): Buffer {

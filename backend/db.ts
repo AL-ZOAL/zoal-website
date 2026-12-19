@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { pgSslOptions } from './pg_tls.ts';
 
 // Shared read-only pool for public data routes. Opening a new client per request
 // paid a full TLS + auth handshake (about 1-3s) on every storefront load.
@@ -10,7 +11,7 @@ export function getReadPool(): Pool | null {
   if (!readPool) {
     readPool = new Pool({
       connectionString,
-      ssl: { rejectUnauthorized: false },
+      ssl: pgSslOptions(),
       max: 6,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,

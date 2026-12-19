@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import pg from 'pg';
 import { PRODUCTS } from '../src/data';
 import { getCachedJson, queryRead } from '../backend/db';
+import { pgSslOptions } from '../backend/pg_tls';
 
 const { Client } = pg;
 
@@ -28,7 +29,7 @@ function getPgClient() {
   if (!connectionString) return null;
   return new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 }
 
@@ -36,69 +37,9 @@ function getPgClient() {
 const importLogs: any[] = [];
 const syncLogs: any[] = [];
 
-// Helper to ensure target tables exist
-async function ensureTablesExist(client: any) {
-  // Ensure zoal_products exists and matches core schema
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS zoal_products (
-      id UUID PRIMARY KEY,
-      category_id UUID,
-      brand_id UUID,
-      name TEXT NOT NULL,
-      slug TEXT NOT NULL UNIQUE,
-      description TEXT,
-      price NUMERIC(12,2) NOT NULL DEFAULT 0,
-      sale_price NUMERIC(12,2),
-      image_urls TEXT[] DEFAULT '{}'::text[],
-      sku TEXT UNIQUE,
-      is_active BOOLEAN DEFAULT TRUE,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `);
-
-  // Ensure zoal_supabase_products exists
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS zoal_supabase_products (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      friendly_id TEXT UNIQUE,
-      name TEXT,
-      data JSONB,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `);
-
-  // Ensure zoal_product_seo exists
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS zoal_product_seo (
-      product_id UUID PRIMARY KEY REFERENCES zoal_products(id) ON DELETE CASCADE,
-      seo_title TEXT,
-      meta_description TEXT,
-      meta_keywords TEXT,
-      slug TEXT UNIQUE,
-      canonical_url TEXT,
-      og_image TEXT,
-      schema_data JSONB,
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `);
-
-  // Ensure zoal_inventory exists
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS zoal_inventory (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      product_id UUID UNIQUE NOT NULL REFERENCES zoal_products(id) ON DELETE CASCADE,
-      quantity INTEGER NOT NULL DEFAULT 0,
-      warehouse_location TEXT,
-      low_stock_threshold INTEGER DEFAULT 5,
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `);
-}
-
 /**
- * PHASE 3: PRODUCTION IMPORT ENGINE (RESTORED & ENHANCED WITH AUTOMATIC SYNCHRONIZATION)
+ * PHASE 3: PRODUCTION IMPORT ENGINE
+ * Schema changes are managed only by the reviewed migration runner.
  */
 export async function executeProductionImport(req: Request, res: Response) {
   const startTime = Date.now();
@@ -115,7 +56,6 @@ export async function executeProductionImport(req: Request, res: Response) {
 
   try {
     await pgClient.connect();
-    await ensureTablesExist(pgClient);
     await pgClient.query('BEGIN');
 
     let importedCount = 0;
@@ -355,7 +295,6 @@ export async function syncAndVerifyProducts(req: Request, res: Response) {
 
   try {
     await pgClient.connect();
-    await ensureTablesExist(pgClient);
 
     // If triggerSync is active, perform platform wide synchronization
     if (triggerSync) {

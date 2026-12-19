@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { LUX_EASE } from '../lib/motion';
 import { 
   ShoppingBag, CreditCard, ChevronRight, CheckCircle, Truck, ShieldAlert, ArrowLeft, Landmark, Compass, MapPin,
   Map, Check, Clock, Home, Briefcase, Star, RefreshCw, ZoomIn, ZoomOut, AlertTriangle, Eye, EyeOff,
-  Plus, Maximize2, Minimize2, ExternalLink, Store, X
+  Plus, Maximize2, Minimize2, ExternalLink, Store, X, User, Mail, Lock, Loader2
 } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -17,6 +18,7 @@ import { supabaseClient } from '../lib/supabaseClient';
 import { getShippingOptionsFromServer } from '../services/shippingService';
 
 import { useBranding } from './BrandingContext';
+import OsmFallbackMap from './OsmFallbackMap';
 
 interface CheckoutProps {
   cart: CartItem[];
@@ -65,6 +67,8 @@ export default function Checkout({
   const { t, i18n } = useTranslation();
   const { settings } = useBranding();
   const brandName = 'ZOAL';
+  const mapboxToken = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
+  const hasMapboxToken = mapboxToken.startsWith('pk.');
   
   // Contact details
   const [name, setName] = useState('');
@@ -187,6 +191,7 @@ export default function Checkout({
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [accuracy, setAccuracy] = useState('3m');
   const [hasSelectedDeliveryLocation, setHasSelectedDeliveryLocation] = useState(false);
+  const [geocodeVersion, setGeocodeVersion] = useState(0);
   const [isLocating, setIsLocating] = useState(false);
   const [deliveryRouteInfo, setDeliveryRouteInfo] = useState<{ distanceKm: number; durationMin: number } | null>(null);
 
@@ -197,6 +202,15 @@ export default function Checkout({
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [formFeedback, setFormFeedback] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  // Auto-dismiss inline feedback toast so it never blocks the form for long.
+  useEffect(() => {
+    if (!formFeedback) return;
+    const timer = window.setTimeout(() => setFormFeedback(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [formFeedback]);
 
   // Authoritative server totals. The checkout UI must never invent tax or shipping
   // values when the server has not resolved them yet.
@@ -256,6 +270,7 @@ export default function Checkout({
       setLng(newLng);
       setIsGeocoding(true);
       setNominatimAddress(null);
+      setGeocodeVersion((version) => version + 1);
       setHasSelectedDeliveryLocation(true);
       setGoogleMapsLink(`https://www.google.com/maps/search/?api=1&query=${newLat},${newLng}`);
       setAccuracy('Map selected');
@@ -507,9 +522,17 @@ export default function Checkout({
 
     const fetchAddress = async () => {
       try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=${i18n.language === 'ar' ? 'ar' : 'en'}&email=maskrklo@gmail.com`
-        );
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        let response: Response;
+        try {
+          response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=${i18n.language === 'ar' ? 'ar' : 'en'}&email=maskrklo@gmail.com`,
+            { signal: controller.signal, headers: { Accept: 'application/json' } }
+          );
+        } finally {
+          clearTimeout(timeout);
+        }
         if (!response.ok) throw new Error();
         const data = await response.json();
         
@@ -586,7 +609,7 @@ export default function Checkout({
       isCurrent = false;
       clearTimeout(timer);
     };
-  }, [lat, lng, i18n.language]);
+  }, [lat, lng, i18n.language, geocodeVersion]);
 
   // Synchronize dynamic city parameter, textarea text, and updated time
   useEffect(() => {
@@ -597,7 +620,9 @@ export default function Checkout({
 
     // Map/reverse-geocoding is the source of truth for the displayed location.
     if (detectedCity) setCity(detectedCity);
+    else if (!isGeocoding) setCity('');
     if (detectedRegion) setRegion(detectedRegion);
+    else if (!isGeocoding) setRegion('');
 
     // Saudi Arabia is fixed operationally, so it is not shown in the address field.
     const parts = [
@@ -615,17 +640,27 @@ export default function Checkout({
     const now = new Date();
     const pad = (n: number) => n.toString().padStart(2, '0');
     setLastUpdated(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
-  }, [activeAddress]);
+  }, [activeAddress, isGeocoding, hasSelectedDeliveryLocation, lat, lng]);
+
+  const applySelectedMapPoint = (newLat: number, newLng: number) => {
+    setIsGeocoding(true);
+    setNominatimAddress(null);
+    setGeocodeVersion((version) => version + 1);
+    setHasSelectedDeliveryLocation(true);
+    setLat(newLat);
+    setLng(newLng);
+    setSelectedAddressId('');
+    setAccuracy('Map selected');
+    setGoogleMapsLink(`https://www.google.com/maps/search/?api=1&query=${newLat},${newLng}`);
+    setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  };
 
   // Initialize and mount Mapbox map when location is selected
   useEffect(() => {
     if (!hasSelectedDeliveryLocation || !mapContainerRef.current) return;
+    if (!hasMapboxToken) return;
 
-    const token = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
-    if (!token.startsWith('pk.')) {
-      console.error('Mapbox is not configured: VITE_MAPBOX_PUBLIC_TOKEN is missing or invalid.');
-      return;
-    }
+    const token = mapboxToken;
 
     if (mapInstanceRef.current) {
       mapInstanceRef.current.remove();
@@ -663,26 +698,14 @@ export default function Checkout({
       .setLngLat([ZOAL_BRANCH.lng, ZOAL_BRANCH.lat])
       .addTo(map);
 
-    const updateSelectedLocation = (newLat: number, newLng: number) => {
-      setIsGeocoding(true);
-      setNominatimAddress(null);
-      setHasSelectedDeliveryLocation(true);
-      setLat(newLat);
-      setLng(newLng);
-      setSelectedAddressId('');
-      setAccuracy('Map selected');
-      setGoogleMapsLink(`https://www.google.com/maps/search/?api=1&query=${newLat},${newLng}`);
-      setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    };
-
     map.on('click', (e) => {
-      updateSelectedLocation(e.lngLat.lat, e.lngLat.lng);
+      applySelectedMapPoint(e.lngLat.lat, e.lngLat.lng);
       marker.setLngLat([e.lngLat.lng, e.lngLat.lat]);
     });
 
     marker.on('dragend', () => {
       const position = marker.getLngLat();
-      updateSelectedLocation(position.lat, position.lng);
+      applySelectedMapPoint(position.lat, position.lng);
     });
 
     map.on('zoomend', () => setZoom(map.getZoom()));
@@ -704,7 +727,7 @@ export default function Checkout({
         markerInstanceRef.current = null;
       }
     };
-  }, [hasSelectedDeliveryLocation]);
+  }, [hasSelectedDeliveryLocation, hasMapboxToken, mapboxToken]);
 
   // Sync selected coordinates to Mapbox
   useEffect(() => {
@@ -724,8 +747,8 @@ export default function Checkout({
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    const token = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
-    if (!token.startsWith('pk.')) return;
+    if (!hasMapboxToken) return;
+    const token = mapboxToken;
 
     let cancelled = false;
 
@@ -992,11 +1015,12 @@ export default function Checkout({
     if (isLocating) return;
 
     if (!navigator.geolocation) {
-      alert(
-        i18n.language === 'ar'
+      setFormFeedback({
+        type: 'error',
+        text: i18n.language === 'ar'
           ? 'خاصية تحديد الموقع غير مدعومة في متصفحك. يُرجى إدخال العنوان يدويًا.'
           : 'Geolocation is not supported by your browser. Please enter your address manually.'
-      );
+      });
       return;
     }
 
@@ -1011,6 +1035,7 @@ export default function Checkout({
         setLng(lngVal);
         setIsGeocoding(true);
         setNominatimAddress(null);
+        setGeocodeVersion((version) => version + 1);
         setHasSelectedDeliveryLocation(true);
         const accuracyVal = Number.isFinite(position.coords.accuracy) && position.coords.accuracy > 0 ? `±${position.coords.accuracy.toFixed(1)}m` : 'GPS';
         setAccuracy(accuracyVal);
@@ -1046,7 +1071,7 @@ export default function Checkout({
             ? 'تعذر الوصول إلى موقعك الحالي. يُرجى إدخال عنوانك يدويًا أو اختياره من الخريطة.'
             : 'Unable to access your current location. Please enter your address manually or choose your location on the map.';
         }
-        alert(msg);
+        setFormFeedback({ type: 'error', text: msg });
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
     );
@@ -1065,6 +1090,9 @@ export default function Checkout({
     setPinX(pctX);
     setPinY(pctY);
     setSelectedAddressId('');
+    setNominatimAddress(null);
+    setIsGeocoding(true);
+    setGeocodeVersion((version) => version + 1);
     setAccuracy(`${(3.0 + Math.random() * 2).toFixed(1)}m`);
     
     // Map percentages to realistic coordinates inside Saudi Arabia bounding boxes
@@ -1082,26 +1110,27 @@ export default function Checkout({
     e.preventDefault();
     setPhoneBlurred(true);
     setEmailBlurred(true);
+    setFormFeedback(null);
 
     if (!termsAccepted) {
-      alert(i18n.language === 'ar' ? 'يرجى الموافقة على الشروط والأحكام لإتمام الطلب.' : 'Please accept the Terms & Conditions to proceed with your order.');
+      setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'يرجى الموافقة على الشروط والأحكام لإتمام الطلب.' : 'Please accept the Terms & Conditions to proceed with your order.' });
       return;
     }
 
     if (!isCoverageAvailable) {
-      alert(i18n.language === 'ar' ? 'عذراً، التوصيل متاح حالياً داخل المملكة العربية السعودية فقط.' : 'Sorry, delivery is currently available within Saudi Arabia only.');
+      setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'عذراً، التوصيل متاح حالياً داخل المملكة العربية السعودية فقط.' : 'Sorry, delivery is currently available within Saudi Arabia only.' });
       return;
     }
     if (!name.trim() || !phone.trim() || !address.trim() || !city.trim()) {
-      alert(i18n.language === 'ar' ? 'يرجى إكمال بيانات العميل المطلوبة.' : 'Please complete the required customer details.');
+      setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'يرجى إكمال بيانات العميل المطلوبة.' : 'Please complete the required customer details.' });
       return;
     }
     if (!isPhoneValid) {
-      alert(i18n.language === 'ar' ? 'يرجى إدخال رقم جوال صحيح.' : 'Please enter a valid phone number.');
+      setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'يرجى إدخال رقم جوال صحيح.' : 'Please enter a valid phone number.' });
       return;
     }
     if (email.trim() && !isEmailValid) {
-      alert(i18n.language === 'ar' ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+      setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.' });
       return;
     }
 
@@ -1156,7 +1185,7 @@ export default function Checkout({
         }
       })
       .catch(err => {
-        alert(err.message || 'Error initiating payment connection.');
+        setFormFeedback({ type: 'error', text: err.message || 'Error initiating payment connection.' });
         setIsSubmitting(false);
       });
       return;
@@ -1203,8 +1232,51 @@ export default function Checkout({
     });
   };
 
+  // Checkout progress + subtle reveal settings (respects reduced motion).
+  const contactComplete = Boolean(name.trim() && phone.trim() && isPhoneValid && (!email.trim() || isEmailValid));
+  const deliveryComplete = Boolean(hasSelectedDeliveryLocation && (isDigitalOnlyOrder || city.trim()));
+  const activeStep = !contactComplete ? 1 : !deliveryComplete ? 2 : 3;
+  const checkoutSteps = [
+    { num: 1, label: t('checkout.step_contact', { defaultValue: i18n.language === 'ar' ? 'التواصل' : 'Contact' }), done: contactComplete },
+    { num: 2, label: t('checkout.step_delivery', { defaultValue: i18n.language === 'ar' ? 'التوصيل' : 'Delivery' }), done: deliveryComplete },
+    { num: 3, label: t('checkout.step_payment', { defaultValue: i18n.language === 'ar' ? 'الدفع' : 'Payment' }), done: false },
+  ];
+  const reveal: any = reduceMotion ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, ease: LUX_EASE } };
+
   return (
-    <div className="bg-black text-white min-h-screen pt-[36px] sm:pt-[84px] md:pt-[88px] lg:pt-[92px] pb-20 select-none">
+    <div className="bg-black text-white min-h-screen pt-[36px] sm:pt-[84px] md:pt-[88px] lg:pt-[92px] pb-36 lg:pb-20">
+      {/* Non-blocking feedback toast (replaces browser alert dialogs) */}
+      <AnimatePresence>
+        {formFeedback && (
+          <motion.div
+            key="checkout-feedback"
+            initial={reduceMotion ? false : { opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            role="alert"
+            aria-live="assertive"
+            className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md"
+          >
+            <div className={`flex items-start gap-2.5 px-3.5 py-3 rounded-sm border shadow-2xl backdrop-blur-md text-[12px] leading-snug font-sans ${
+              formFeedback.type === 'error' ? 'bg-zinc-950/95 border-red-500/40 text-red-200' : 'bg-zinc-950/95 border-[#D4AF37]/40 text-zinc-200'
+            }`}>
+              {formFeedback.type === 'error'
+                ? <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" aria-hidden="true" />
+                : <CheckCircle className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" aria-hidden="true" />}
+              <p className="flex-1">{formFeedback.text}</p>
+              <button
+                type="button"
+                onClick={() => setFormFeedback(null)}
+                aria-label={i18n.language === 'ar' ? 'إغلاق' : 'Dismiss'}
+                className="p-1 -m-1 text-zinc-500 hover:text-white transition-colors shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         
         {/* Head */}
@@ -1226,6 +1298,34 @@ export default function Checkout({
               {i18n.language === 'ar' ? 'مراجعة الطلب والدفع' : 'Order Review & Checkout'}
             </h1>
           </div>
+
+          {/* Compact 3-step progress indicator */}
+          <ol className="flex items-center gap-1 sm:gap-2 shrink-0 self-start sm:self-center" aria-label={i18n.language === 'ar' ? 'خطوات الطلب' : 'Checkout steps'}>
+            {checkoutSteps.map((step, idx) => {
+              const isActive = activeStep === step.num;
+              return (
+                <li key={step.num} className="flex items-center gap-1 sm:gap-2" aria-current={isActive ? 'step' : undefined}>
+                  <span className={`inline-flex items-center gap-1.5 px-1.5 sm:px-2 py-1 rounded-full border transition-colors ${
+                    step.done
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                      : isActive
+                        ? 'border-[#D4AF37]/50 bg-[#D4AF37]/10 text-[#D4AF37]'
+                        : 'border-white/5 bg-zinc-950 text-zinc-500'
+                  }`}>
+                    <span className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-bold ${
+                      step.done ? 'bg-emerald-500/20 text-emerald-300' : isActive ? 'bg-[#D4AF37] text-black' : 'bg-white/5 text-zinc-500'
+                    }`}>
+                      {step.done ? <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" /> : step.num}
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider leading-none whitespace-nowrap">{step.label}</span>
+                  </span>
+                  {idx < checkoutSteps.length - 1 && (
+                    <span aria-hidden="true" className={`h-px w-2 sm:w-4 ${step.done ? 'bg-emerald-500/40' : 'bg-white/10'}`}></span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
         {/* Form Grid */}
@@ -1235,38 +1335,49 @@ export default function Checkout({
           <div className="lg:col-span-7 space-y-3.5 sm:space-y-6">
             
             {/* Contact Information Box */}
-            <div className="bg-zinc-950 border border-white/5 rounded-sm p-2.5 sm:p-6 space-y-2 sm:space-y-4">
-              <h2 className="text-[#f2f7da] text-[10px] sm:text-[12px] leading-tight font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2 sm:pb-3">
-                {i18n.language === 'ar' ? 'معلومات الاتصال' : 'Contact Information'}
+            <motion.div {...reveal} className="bg-zinc-950 border border-white/5 rounded-sm p-2.5 sm:p-6 space-y-2 sm:space-y-4">
+              <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] leading-tight font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2 sm:pb-3">
+                <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">01</span>
+                <span>{i18n.language === 'ar' ? 'معلومات الاتصال' : 'Contact Information'}</span>
               </h2>
               
               <div className="space-y-2 sm:space-y-4">
                 {/* 1. Full Name */}
                 <div className="space-y-0.5 sm:space-y-1">
-                  <label htmlFor="checkout-name" className="text-[9px] sm:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block mb-0.5 sm:mb-1">
+                  <label htmlFor="checkout-name" className="text-[11px] sm:text-[11px] text-zinc-400 uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">
                     {i18n.language === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-gold-pure">*</span>
                   </label>
-                  <input
-                    id="checkout-name"
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder=""
-                    className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm h-9 sm:h-auto min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 sm:py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0 transition-colors max-w-full min-w-0"
-                  />
+                  <div className="relative flex items-center">
+                    <User className="w-4 h-4 text-zinc-500 pointer-events-none absolute left-3 z-[1]" aria-hidden="true" />
+                    <input
+                      id="checkout-name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      value={name}
+                      onChange={(e) => { setName(e.target.value); if (formFeedback) setFormFeedback(null); }}
+                      placeholder={i18n.language === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'}
+                      className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm h-10 sm:h-auto min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-1.5 sm:py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0 transition-colors max-w-full min-w-0"
+                    />
+                  </div>
                 </div>
 
                 {/* 2. Phone Number */}
                 <div className="space-y-0.5 sm:space-y-1">
-                  <label htmlFor="checkout-phone" className="text-[9px] sm:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block mb-0.5 sm:mb-1">
-                    {i18n.language === 'ar' ? 'رقم الجوال (مطلوب)' : 'Phone Number (Required)'} <span className="text-gold-pure">*</span>
+                  <label htmlFor="checkout-phone" className="text-[11px] sm:text-[11px] text-zinc-400 uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">
+                    {i18n.language === 'ar' ? 'رقم الجوال' : 'Phone Number'} <span className="text-gold-pure">*</span>
                   </label>
                   <div className="relative flex items-center">
+                    <span dir="ltr" aria-hidden="true" className="pointer-events-none absolute left-0 top-0 bottom-0 z-[1] flex items-center pl-2.5 pr-2 border-r border-white/10 text-xs sm:text-[13px] font-mono font-semibold text-zinc-400 select-none">
+                      <span className="text-gold-pure">+966</span>
+                    </span>
                     <input
                       id="checkout-phone"
                       type="tel"
                       required
+                      inputMode="tel"
+                      autoComplete="tel"
+                      dir="ltr"
                       value={phone}
                       onBlur={() => setPhoneBlurred(true)}
                       onChange={(e) => {
@@ -1276,33 +1387,33 @@ export default function Checkout({
                           setPhoneBlurred(false);
                         }
                       }}
-                      placeholder=""
-                      className={`w-full bg-black border rounded-sm h-9 sm:h-auto min-h-[36px] sm:min-h-[40px] px-2.5 pr-9 sm:px-3 py-1.5 sm:py-2.5 text-xs sm:text-sm text-white focus:outline-none transition-colors max-w-full min-w-0 ${
+                      placeholder="5XXXXXXXX"
+                      className={`w-full bg-black border rounded-sm h-10 sm:h-auto min-h-[44px] sm:min-h-[40px] pl-[3.6rem] pr-9 sm:pl-[3.8rem] sm:pr-9 py-1.5 sm:py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors max-w-full min-w-0 ${
                         phoneStatus === 'valid'
-                          ? 'border-green-500/50 sm:border-white/5 focus:border-green-500 focus:ring-1 focus:ring-green-500/20 sm:focus:border-gold-pure/45 sm:focus:ring-0'
+                          ? 'border-green-500/50 focus:border-green-500 focus:ring-1 focus:ring-green-500/20 sm:focus:ring-0'
                           : phoneStatus === 'invalid'
-                          ? 'border-red-500/50 sm:border-white/5 focus:border-red-500 focus:ring-1 focus:ring-red-500/20 sm:focus:border-gold-pure/45 sm:focus:ring-0'
+                          ? 'border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500/20 sm:focus:ring-0'
                           : 'border-zinc-800 sm:border-white/5 focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0'
                       }`}
                     />
                     {phoneStatus === 'valid' && (
-                      <div className="absolute right-2.5 flex items-center pointer-events-none sm:hidden">
-                        <Check className="w-3.5 h-3.5 text-green-500" />
+                      <div className="absolute right-2.5 flex items-center pointer-events-none">
+                        <Check className="w-4 h-4 text-green-500" />
                       </div>
                     )}
                     {phoneStatus === 'invalid' && (
                       <button
                         type="button"
                         onClick={handleClearPhone}
-                        aria-label="Clear phone number"
-                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 sm:hidden z-10"
+                        aria-label={i18n.language === 'ar' ? 'مسح رقم الجوال' : 'Clear phone number'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 z-10"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
                   {phoneStatus === 'invalid' && (
-                    <p className="text-[9.5px] sm:hidden text-red-500 leading-tight mt-0.5 font-medium">
+                    <p className="text-[10.5px] sm:text-[11px] text-red-500 leading-snug mt-1 font-medium">
                       {i18n.language === 'ar' 
                         ? 'رقم جوال غير صالح. يرجى إدخال رقم سعودي صحيح (مثال: 05XXXXXXXX أو 9665XXXXXXXX).' 
                         : 'Invalid phone number. Must be a valid Saudi mobile number (e.g. 05XXXXXXXX or 9665XXXXXXXX).'}
@@ -1312,13 +1423,17 @@ export default function Checkout({
 
                 {/* 3. Email Address */}
                 <div className="space-y-0.5 sm:space-y-1">
-                  <label htmlFor="checkout-email" className="text-[9px] sm:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block flex items-center justify-between mb-0.5 sm:mb-1">
+                  <label htmlFor="checkout-email" className="text-[11px] sm:text-[11px] text-zinc-400 uppercase tracking-wider font-semibold block flex items-center justify-between mb-0.5 sm:mb-1">
                     <span>{i18n.language === 'ar' ? 'البريد الإلكتروني (اختياري)' : 'Email Address (optional)'}</span>
                   </label>
                   <div className="relative flex items-center">
+                    <Mail className="w-4 h-4 text-zinc-500 pointer-events-none absolute left-3 z-[1]" aria-hidden="true" />
                     <input
                       id="checkout-email"
                       type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      dir="ltr"
                       value={email}
                       onBlur={() => setEmailBlurred(true)}
                       onChange={(e) => {
@@ -1328,33 +1443,33 @@ export default function Checkout({
                           setEmailBlurred(false);
                         }
                       }}
-                      placeholder=""
-                      className={`w-full bg-black border rounded-sm h-9 sm:h-auto min-h-[36px] sm:min-h-[40px] px-2.5 pr-9 sm:px-3 py-1.5 sm:py-2.5 text-xs sm:text-sm text-white focus:outline-none transition-colors max-w-full min-w-0 ${
+                      placeholder="name@example.com"
+                      className={`w-full bg-black border rounded-sm h-10 sm:h-auto min-h-[44px] sm:min-h-[40px] pl-9 pr-9 py-1.5 sm:py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors max-w-full min-w-0 ${
                         emailStatus === 'valid'
-                          ? 'border-green-500/50 sm:border-white/5 focus:border-green-500 focus:ring-1 focus:ring-green-500/20 sm:focus:border-gold-pure/45 sm:focus:ring-0'
+                          ? 'border-green-500/50 focus:border-green-500 focus:ring-1 focus:ring-green-500/20 sm:focus:ring-0'
                           : emailStatus === 'invalid'
-                          ? 'border-red-500/50 sm:border-white/5 focus:border-red-500 focus:ring-1 focus:ring-red-500/20 sm:focus:border-gold-pure/45 sm:focus:ring-0'
+                          ? 'border-red-500/50 focus:border-red-500 focus:ring-1 focus:ring-red-500/20 sm:focus:ring-0'
                           : 'border-zinc-800 sm:border-white/5 focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0'
                       }`}
                     />
                     {emailStatus === 'valid' && (
-                      <div className="absolute right-2.5 flex items-center pointer-events-none sm:hidden">
-                        <Check className="w-3.5 h-3.5 text-green-500" />
+                      <div className="absolute right-2.5 flex items-center pointer-events-none">
+                        <Check className="w-4 h-4 text-green-500" />
                       </div>
                     )}
                     {emailStatus === 'invalid' && (
                       <button
                         type="button"
                         onClick={handleClearEmail}
-                        aria-label="Clear email address"
-                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 sm:hidden z-10"
+                        aria-label={i18n.language === 'ar' ? 'مسح البريد الإلكتروني' : 'Clear email address'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 z-10"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
                   {emailStatus === 'invalid' && (
-                    <p className="text-[9.5px] sm:hidden text-red-500 leading-tight mt-0.5 font-medium">
+                    <p className="text-[10.5px] sm:text-[11px] text-red-500 leading-snug mt-1 font-medium">
                       {i18n.language === 'ar' 
                         ? 'البريد الإلكتروني غير صالح.' 
                         : 'Invalid email address format.'}
@@ -1364,42 +1479,67 @@ export default function Checkout({
 
                 {/* 4. City + Region / Province — populated from the selected map location */}
                 {!isDigitalOnlyOrder && (
+                  <div className="space-y-1.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div className="space-y-0.5 sm:space-y-1">
-                      <label htmlFor="checkout-city" className="text-[9px] sm:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block mb-0.5 sm:mb-1">
+                      <label htmlFor="checkout-city" className="text-[11px] sm:text-[11px] text-zinc-400 uppercase tracking-wider font-semibold flex items-center gap-1.5 mb-0.5 sm:mb-1">
                         {i18n.language === 'ar' ? 'المدينة' : 'City'} <span className="text-gold-pure">*</span>
+                        <Lock className="w-3 h-3 text-zinc-600" aria-hidden="true" />
                       </label>
-                      <input
-                        id="checkout-city"
-                        type="text"
-                        value={city}
-                        readOnly
-                        required
-                        placeholder={i18n.language === 'ar' ? 'حدد الموقع من الخريطة' : 'Select a location on the map'}
-                        className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 sm:py-2.5 text-xs sm:text-sm text-zinc-300 focus:outline-none focus:border-gold-pure/45 transition-colors cursor-default max-w-full min-w-0"
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          id="checkout-city"
+                          type="text"
+                          value={city}
+                          readOnly
+                          required
+                          aria-readonly="true"
+                          placeholder={i18n.language === 'ar' ? 'حدد الموقع من الخريطة' : 'Select a location on the map'}
+                          className="w-full bg-zinc-900/70 border border-white/5 rounded-sm min-h-[44px] sm:min-h-[40px] pl-2.5 pr-8 sm:pl-3 sm:pr-8 py-1.5 sm:py-2.5 text-base sm:text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-1 focus-visible:ring-gold-pure/40 transition-colors cursor-not-allowed select-none max-w-full min-w-0"
+                        />
+                        <MapPin className="w-3.5 h-3.5 text-zinc-600 pointer-events-none absolute right-2.5" aria-hidden="true" />
+                      </div>
                     </div>
 
                     <div className="space-y-0.5 sm:space-y-1">
-                      <label htmlFor="checkout-region" className="text-[9px] sm:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block mb-0.5 sm:mb-1">
+                      <label htmlFor="checkout-region" className="text-[11px] sm:text-[11px] text-zinc-400 uppercase tracking-wider font-semibold flex items-center gap-1.5 mb-0.5 sm:mb-1">
                         {i18n.language === 'ar' ? 'المنطقة / المحافظة' : 'Region / Province'} <span className="text-gold-pure">*</span>
+                        <Lock className="w-3 h-3 text-zinc-600" aria-hidden="true" />
                       </label>
-                      <input
-                        id="checkout-region"
-                        type="text"
-                        value={region}
-                        readOnly
-                        required
-                        placeholder={i18n.language === 'ar' ? 'تُحدد تلقائياً من الموقع' : 'Detected automatically from map'}
-                        className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 sm:py-2.5 text-xs sm:text-sm text-zinc-300 focus:outline-none focus:border-gold-pure/45 transition-colors cursor-default max-w-full min-w-0"
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          id="checkout-region"
+                          type="text"
+                          value={region}
+                          readOnly
+                          required
+                          aria-readonly="true"
+                          placeholder={i18n.language === 'ar' ? 'تُحدد تلقائياً من الموقع' : 'Detected automatically from map'}
+                          className="w-full bg-zinc-900/70 border border-white/5 rounded-sm min-h-[44px] sm:min-h-[40px] pl-2.5 pr-8 sm:pl-3 sm:pr-8 py-1.5 sm:py-2.5 text-base sm:text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-1 focus-visible:ring-gold-pure/40 transition-colors cursor-not-allowed select-none max-w-full min-w-0"
+                        />
+                        <MapPin className="w-3.5 h-3.5 text-zinc-600 pointer-events-none absolute right-2.5" aria-hidden="true" />
+                      </div>
                     </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <p className="text-[10.5px] text-zinc-500 leading-relaxed">
+                      {i18n.language === 'ar' ? 'تُملأ المدينة والمنطقة تلقائياً بعد اختيار موقع التوصيل.' : 'City and region fill in automatically after you choose a delivery location.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleOpenMapPickerPage}
+                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#D4AF37] hover:text-gold-light transition-colors min-h-[32px] shrink-0"
+                    >
+                      <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('checkout.edit_on_map', { defaultValue: i18n.language === 'ar' ? 'تعديل على الخريطة' : 'Edit on map' })}</span>
+                    </button>
+                  </div>
                   </div>
                 )}
 
                     {/* 5. Shipping Address */}
                     <div className="space-y-0.5 sm:space-y-1">
-                      <label htmlFor="checkout-address" className="text-[9px] sm:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block mb-0.5 sm:mb-1">
+                      <label htmlFor="checkout-address" className="text-[11px] sm:text-[11px] text-zinc-400 uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">
                         {i18n.language === 'ar' ? 'عنوان الشارع والحي للتوصيل' : 'Shipping Address'} <span className="text-gold-pure">*</span>
                       </label>
                       <textarea
@@ -1408,8 +1548,8 @@ export default function Checkout({
                         rows={2}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        placeholder={i18n.language === 'ar' ? 'مثال: حي الشاطئ، شارع الأمير محمد، فيلا 4ب' : settings.address.replace(', Saudi Arabia', '')}
-                        className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0 transition-colors placeholder:text-zinc-600/40 max-w-full min-w-0"
+                        placeholder={i18n.language === 'ar' ? 'مثال: شارع الملك فهد، حي الشاطئ، مبنى 12' : 'e.g. King Fahd Rd, Al Shati District, Building 12'}
+                        className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 sm:py-2 text-base sm:text-sm text-white focus:outline-none focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0 transition-colors placeholder:text-zinc-600 max-w-full min-w-0"
                       />
                     </div>
 
@@ -1529,6 +1669,8 @@ export default function Checkout({
                           onClick={() => {
                             setHasSelectedDeliveryLocation(true);
                             setSelectedAddressId(addr.id);
+                            setNominatimAddress(null);
+                            setGeocodeVersion((version) => version + 1);
                             setLat(addr.lat);
                             setLng(addr.lng);
                             setAccuracy(addr.accuracy);
@@ -1589,11 +1731,21 @@ export default function Checkout({
                           <div className="absolute inset-0 border border-gold-pure/10 rounded-sm pointer-events-none"></div>
                           <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-gold-pure to-transparent"></div>
 
+                          {/* Restrained map/pin visual */}
+                          <div aria-hidden="true" className="relative mx-auto mb-2 sm:mb-3 flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16">
+                            <div className="absolute inset-0 rounded-full border border-gold-pure/20 bg-gold-pure/5"></div>
+                            <div className="absolute inset-1.5 sm:inset-2 rounded-full border border-dashed border-gold-pure/25"></div>
+                            <MapPin className="w-5 h-5 sm:w-7 sm:h-7 text-gold-pure relative z-10" />
+                          </div>
                           <div className="text-zinc-300 text-[10.5px] sm:text-xs leading-tight max-w-full sm:max-w-md mx-auto font-sans">
                             <p className="font-medium leading-tight line-clamp-2">
                               {i18n.language === 'ar' 
                                 ? 'اختر موقع التوصيل باستخدام الخريطة التفاعلية أو موقع GPS الحالي الخاص بك.'
                                 : 'Choose a delivery location using the interactive map or your current GPS location.'}
+                            </p>
+                            <p className="mt-2 inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-[10.5px] text-zinc-500">
+                              <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{t('checkout.privacy_note', { defaultValue: i18n.language === 'ar' ? 'نستخدم موقعك للتوصيل فقط.' : 'We use your location only for delivery.' })}</span>
                             </p>
                           </div>
                         </motion.div>
@@ -1636,6 +1788,8 @@ export default function Checkout({
                                 setHasSelectedDeliveryLocation(true);
                                 const addr = savedAddresses[0];
                                 setSelectedAddressId(addr.id);
+                                setNominatimAddress(null);
+                                setGeocodeVersion((version) => version + 1);
                                 setLat(addr.lat);
                                 setLng(addr.lng);
                                 setAccuracy(addr.accuracy);
@@ -1669,7 +1823,7 @@ export default function Checkout({
                                 {selectedAddressId ? (
                                   <>
                                     <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                                    <span className="text-emerald-500">✓ Default Delivery Address</span>
+                                    <span className="text-emerald-500">{i18n.language === 'ar' ? '✓ عنوان التوصيل الافتراضي' : '✓ Default Delivery Address'}</span>
                                   </>
                                 ) : (
                                   <>
@@ -1814,7 +1968,7 @@ export default function Checkout({
                                 </p>
                                 {deliveryRouteInfo && (
                                   <p className="text-[8px] text-zinc-600 font-mono mt-0.5">
-                                    {deliveryRouteInfo.distanceKm.toFixed(1)} km • {deliveryRouteInfo.durationMin} min route
+                                    {deliveryRouteInfo.distanceKm.toFixed(1)} {i18n.language === 'ar' ? 'كم' : 'km'} • {deliveryRouteInfo.durationMin} {i18n.language === 'ar' ? 'دقيقة' : 'min route'}
                                   </p>
                                 )}
                               </div>
@@ -1923,7 +2077,7 @@ export default function Checkout({
                               )}
                               {deliveryRouteInfo && (
                                 <span className="text-[9px] text-zinc-600 font-mono block">
-                                  {deliveryRouteInfo.distanceKm.toFixed(1)} km • {deliveryRouteInfo.durationMin} min route
+                                  {deliveryRouteInfo.distanceKm.toFixed(1)} {i18n.language === 'ar' ? 'كم' : 'km'} • {deliveryRouteInfo.durationMin} {i18n.language === 'ar' ? 'دقيقة' : 'min route'}
                                 </span>
                               )}
                             </div>
@@ -1958,7 +2112,17 @@ export default function Checkout({
                           </div>
 
                           <div className="relative w-full h-[180px] sm:h-[220px] rounded-xs overflow-hidden border border-gold-pure/25 shadow-inner bg-black">
-                            <div ref={mapContainerRef} className="w-full h-full z-0" />
+                            {hasMapboxToken ? (
+                              <div ref={mapContainerRef} className="w-full h-full z-0" />
+                            ) : (
+                              <OsmFallbackMap
+                                lat={lat}
+                                lng={lng}
+                                zoom={zoom}
+                                onSelect={applySelectedMapPoint}
+                                className="relative w-full h-full"
+                              />
+                            )}
                             
                             {/* Map Zoom Controls */}
                             <div className="absolute top-2 right-2 rtl:right-auto rtl:left-2 z-[400] flex flex-col gap-1 shadow-lg">
@@ -1971,7 +2135,7 @@ export default function Checkout({
                                 }}
                                 className="w-7 h-7 bg-black/85 hover:bg-zinc-900 border border-gold-pure/30 text-gold-pure flex items-center justify-center rounded-xs transition-colors cursor-pointer active:scale-95"
                                 title={i18n.language === 'ar' ? 'تكبير' : 'Zoom In'}
-                                aria-label="Zoom In"
+                                aria-label={i18n.language === 'ar' ? 'تكبير' : 'Zoom In'}
                               >
                                 <ZoomIn className="w-3.5 h-3.5" />
                               </button>
@@ -1984,7 +2148,7 @@ export default function Checkout({
                                 }}
                                 className="w-7 h-7 bg-black/85 hover:bg-zinc-900 border border-gold-pure/30 text-gold-pure flex items-center justify-center rounded-xs transition-colors cursor-pointer active:scale-95"
                                 title={i18n.language === 'ar' ? 'تصغير' : 'Zoom Out'}
-                                aria-label="Zoom Out"
+                                aria-label={i18n.language === 'ar' ? 'تصغير' : 'Zoom Out'}
                               >
                                 <ZoomOut className="w-3.5 h-3.5" />
                               </button>
@@ -2039,7 +2203,7 @@ export default function Checkout({
 
                 </div>
           </div>
-        </div>
+        </motion.div>
 
             {/* Courier Delivery Method Box */}
             {hasSelectedDeliveryLocation && !isDigitalOnlyOrder && (
@@ -2049,8 +2213,9 @@ export default function Checkout({
                 transition={{ duration: 0.3, delay: 0.1 }}
                 className="bg-zinc-950 border border-white/5 rounded-sm p-3.5 sm:p-6 space-y-3 sm:space-y-4"
               >
-                <h2 className="text-[#f2f7da] text-[10px] sm:text-[11px] font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
-                  {i18n.language === 'ar' ? 'طريقة التوصيل' : 'Delivery Method'}
+                <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
+                  <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">02</span>
+                  <span>{i18n.language === 'ar' ? 'طريقة التوصيل' : 'Delivery Method'}</span>
                 </h2>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
@@ -2141,9 +2306,10 @@ export default function Checkout({
             )}
 
             {/* Payment options (formerly sealed payment) */}
-            <div className="bg-zinc-950 border border-white/5 rounded-sm p-4 sm:p-6 space-y-3 sm:space-y-4">
-              <h2 className="text-[#f2f7da] text-xs font-bold font-display uppercase tracking-widest border-b border-[#f2f7da] pb-2.5 sm:pb-3">
-                {i18n.language === 'ar' ? 'طريقة الدفع' : 'Payment Method'}
+            <motion.div {...reveal} className="bg-zinc-950 border border-white/5 rounded-sm p-4 sm:p-6 space-y-3 sm:space-y-4">
+              <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
+                <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">03</span>
+                <span>{i18n.language === 'ar' ? 'طريقة الدفع' : 'Payment Method'}</span>
               </h2>
               
               <div className="grid grid-cols-3 max-[340px]:grid-cols-2 gap-2 sm:gap-4">
@@ -2151,6 +2317,7 @@ export default function Checkout({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('mada')}
+                  aria-pressed={paymentMethod === 'mada'}
                   className={`relative p-2 sm:p-5 md:p-6 border rounded-sm cursor-pointer overflow-hidden transition-all duration-300 flex flex-col items-center justify-between h-[115px] sm:h-[185px] w-full group outline-none focus:ring-1 focus:ring-[#D4AF37]/50 min-h-[44px] ${
                     paymentMethod === 'mada'
                       ? 'border-[#D4AF37] bg-gradient-to-b from-[#181510] to-[#0A0906] ring-1 ring-[#D4AF37]/35 shadow-[0_0_22px_rgba(212,175,55,0.25)]'
@@ -2161,6 +2328,11 @@ export default function Checkout({
                   <div className={`absolute inset-1 pointer-events-none border rounded-xs transition-opacity duration-300 ${
                     paymentMethod === 'mada' ? 'border-[#D4AF37]/25 opacity-100' : 'border-white/5 opacity-60 group-hover:opacity-100'
                   }`}></div>
+                  {paymentMethod === 'mada' && (
+                    <span aria-hidden="true" className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-30 w-5 h-5 rounded-full bg-[#D4AF37] text-black flex items-center justify-center shadow-[0_0_10px_rgba(212,175,55,0.6)]">
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                    </span>
+                  )}
                   
                   {/* Cards Stack Container (Vertically centered) */}
                   <div className={`flex-1 w-full flex items-center justify-center select-none relative transition-all duration-300 scale-[0.75] sm:scale-100 ${
@@ -2255,6 +2427,7 @@ export default function Checkout({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('applepay')}
+                  aria-pressed={paymentMethod === 'applepay'}
                   className={`relative p-2 sm:p-5 md:p-6 border rounded-sm cursor-pointer overflow-hidden transition-all duration-300 flex flex-col items-center justify-between h-[115px] sm:h-[185px] w-full group outline-none focus:ring-1 focus:ring-[#D4AF37]/50 min-h-[44px] ${
                     paymentMethod === 'applepay'
                       ? 'border-[#D4AF37] bg-gradient-to-b from-[#181510] to-[#0A0906] ring-1 ring-[#D4AF37]/35 shadow-[0_0_22px_rgba(212,175,55,0.25)]'
@@ -2264,6 +2437,11 @@ export default function Checkout({
                   <div className={`absolute inset-1 pointer-events-none border rounded-xs transition-opacity duration-300 ${
                     paymentMethod === 'applepay' ? 'border-[#D4AF37]/25 opacity-100' : 'border-white/5 opacity-60 group-hover:opacity-100'
                   }`}></div>
+                  {paymentMethod === 'applepay' && (
+                    <span aria-hidden="true" className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-30 w-5 h-5 rounded-full bg-[#D4AF37] text-black flex items-center justify-center shadow-[0_0_10px_rgba(212,175,55,0.6)]">
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                    </span>
+                  )}
                   
                   {/* Virtual Apple Pay Card (Vertically centered) */}
                   <div className={`flex-1 w-full flex items-center justify-center select-none relative transition-all duration-300 scale-[0.75] sm:scale-100 ${
@@ -2296,6 +2474,7 @@ export default function Checkout({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('cod')}
+                  aria-pressed={paymentMethod === 'cod'}
                   className={`relative p-2 sm:p-5 md:p-6 border rounded-sm cursor-pointer overflow-hidden transition-all duration-300 flex flex-col items-center justify-between h-[115px] sm:h-[185px] w-full group outline-none focus:ring-1 focus:ring-[#D4AF37]/50 min-h-[44px] ${
                     paymentMethod === 'cod'
                       ? 'border-[#D4AF37] bg-gradient-to-b from-[#181510] to-[#0A0906] ring-1 ring-[#D4AF37]/35 shadow-[0_0_22px_rgba(212,175,55,0.25)]'
@@ -2305,6 +2484,11 @@ export default function Checkout({
                   <div className={`absolute inset-1 pointer-events-none border rounded-xs transition-opacity duration-300 ${
                     paymentMethod === 'cod' ? 'border-[#D4AF37]/25 opacity-100' : 'border-white/5 opacity-60 group-hover:opacity-100'
                   }`}></div>
+                  {paymentMethod === 'cod' && (
+                    <span aria-hidden="true" className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-30 w-5 h-5 rounded-full bg-[#D4AF37] text-black flex items-center justify-center shadow-[0_0_10px_rgba(212,175,55,0.6)]">
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                    </span>
+                  )}
                   
                   {/* High Quality 3D-styled Delivery Van & Cash Stack Graphics */}
                   <div className={`flex-1 w-full flex items-center justify-center select-none relative transition-all duration-300 scale-[0.75] sm:scale-100 ${
@@ -2453,7 +2637,7 @@ export default function Checkout({
                           type="button"
                           onClick={() => setShowCardCvv(!showCardCvv)}
                           className="absolute right-0 top-0 h-full w-10 flex items-center justify-center text-[#D4AF37]/80 hover:text-[#D4AF37] focus:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/40 rounded-xs"
-                          aria-label={showCardCvv ? 'Hide CVV' : 'Show CVV'}
+                          aria-label={showCardCvv ? (i18n.language === 'ar' ? 'إخفاء رمز الأمان' : 'Hide CVV') : (i18n.language === 'ar' ? 'إظهار رمز الأمان' : 'Show CVV')}
                         >
                           {showCardCvv ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
@@ -2478,7 +2662,7 @@ export default function Checkout({
               )}
 
               {paymentMethod === 'cod' && (
-                <div className="p-4 bg-amber-955/10 border border-[#D4AF37]/20 rounded-xs flex items-start gap-3 text-xs text-zinc-300 animate-fade-in">
+                <div className="p-4 bg-[#D4AF37]/5 border border-[#D4AF37]/20 rounded-xs flex items-start gap-3 text-xs text-zinc-300 animate-fade-in">
                   <ShieldAlert className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" />
                   <div className="space-y-1 text-left">
                     <p className="font-semibold text-white">
@@ -2495,13 +2679,13 @@ export default function Checkout({
                 </div>
               )}
 
-            </div>
+            </motion.div>
 
           </div>
 
           {/* Cart items review sidebar (columns 8 to 12) - Sticky top-72px on large screens */}
-          <div className="lg:col-span-5 bg-zinc-950 border border-white/5 p-4 sm:p-6 rounded-sm space-y-4 sm:space-y-6 lg:sticky lg:top-[72px] shadow-2xl mb-16 sm:mb-0">
-            <h2 className="text-[#f2f7da] text-xs sm:text-sm font-bold font-display uppercase tracking-widest border-b border-[#f2f7da] pb-2.5 sm:pb-3">
+          <motion.div {...reveal} className="lg:col-span-5 bg-zinc-950 border border-white/5 p-4 sm:p-6 rounded-sm space-y-4 sm:space-y-6 lg:sticky lg:top-[72px] shadow-2xl">
+            <h2 className="text-[#f2f7da] text-xs sm:text-sm font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
               {i18n.language === 'ar' ? 'ملخص الطلب' : 'ORDER SUMMARY'}
             </h2>
             
@@ -2574,14 +2758,14 @@ export default function Checkout({
                   ) : null}
                 </div>
                 <span className="font-sans text-zinc-200 tabular-nums-fix">
-                  {authoritativeTaxAmount === null ? (i18n.language === 'ar' ? 'يُحسب عند الدفع' : 'Calculated at checkout') : formatCurrency(authoritativeTaxAmount) + ' ' + t('app.sar')}
+                  {authoritativeTaxAmount === null ? (i18n.language === 'ar' ? 'يُحدد عند التأكيد' : 'Finalized on confirmation') : formatCurrency(authoritativeTaxAmount) + ' ' + t('app.sar')}
                 </span>
               </div>
               {/* Shipping calculating message */}
               <div className="flex justify-between text-zinc-400">
                 <span>{t('cart.shipping', { defaultValue: 'Shipping' })}</span>
                 <span className="font-sans text-[#D4AF37] font-semibold text-right tabular-nums-fix">
-                  {shippingFee === null ? (i18n.language === 'ar' ? 'جاري الحساب...' : 'Calculating...') : (shippingFee === 0 ? 'Free' : formatCurrency(shippingFee) + ' ' + t('app.sar'))}
+                  {shippingFee === null ? (!hasSelectedDeliveryLocation && !isDigitalOnlyOrder ? (i18n.language === 'ar' ? 'حدد موقع التوصيل' : 'Select delivery location') : (i18n.language === 'ar' ? 'جاري الحساب...' : 'Calculating...')) : (shippingFee === 0 ? (i18n.language === 'ar' ? 'مجاني' : 'Free') : formatCurrency(shippingFee) + ' ' + t('app.sar'))}
                 </span>
               </div>
 
@@ -2592,7 +2776,7 @@ export default function Checkout({
               <div className="flex justify-between text-sm sm:text-base uppercase font-display font-medium text-white tracking-wider">
                 <span>{t('cart.total', { defaultValue: 'Total' })}</span>
                 <span className="text-gold-pure font-sans font-bold text-base sm:text-lg rtl:text-left tabular-nums-fix">
-                  {finalTotal === null ? (i18n.language === 'ar' ? 'يُحسب عند الدفع' : 'Calculated at checkout') : formatCurrency(finalTotal) + ' ' + t('app.sar')}
+                  {finalTotal === null ? (i18n.language === 'ar' ? 'يُحدد عند التأكيد' : 'Finalized on confirmation') : formatCurrency(finalTotal) + ' ' + t('app.sar')}
                 </span>
               </div>
 
@@ -2607,7 +2791,7 @@ export default function Checkout({
                   checked={termsAccepted}
                   onChange={(e) => setTermsAccepted(e.target.checked)}
                   required
-                  className="mt-0.5 w-4 h-4 rounded-xs border-white/20 bg-black/40 text-[#D4AF37] focus:ring-[#D4AF37] focus:ring-offset-0 cursor-pointer accent-[#D4AF37]"
+                  className="mt-0.5 w-5 h-5 shrink-0 rounded-xs border-white/20 bg-black/40 text-[#D4AF37] focus:ring-[#D4AF37] focus:ring-offset-0 cursor-pointer accent-[#D4AF37]"
                 />
                 <span className="text-[12px] sm:text-xs text-zinc-400 group-hover:text-zinc-300 transition-colors leading-relaxed">
                   {i18n.language === 'ar' ? (
@@ -2623,7 +2807,17 @@ export default function Checkout({
                         الشروط والأحكام
                         <ExternalLink className="w-3 h-3 inline opacity-80" />
                       </a>{' '}
-                      وسياسة الخصوصية المعمول بها في المتجر.
+                      و{' '}
+                      <a
+                        href="/privacy-policy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[#D4AF37] hover:underline font-medium inline-flex items-center gap-1"
+                      >
+                        سياسة الخصوصية
+                        <ExternalLink className="w-3 h-3 inline opacity-80" />
+                      </a>
                     </>
                   ) : (
                     <>
@@ -2638,18 +2832,37 @@ export default function Checkout({
                         Terms &amp; Conditions
                         <ExternalLink className="w-3 h-3 inline opacity-80" />
                       </a>{' '}
-                      and privacy policy.
+                      and{' '}
+                      <a
+                        href="/privacy-policy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[#D4AF37] hover:underline font-medium inline-flex items-center gap-1"
+                      >
+                        Privacy Policy
+                        <ExternalLink className="w-3 h-3 inline opacity-80" />
+                      </a>
+                      .
                     </>
                   )}
                 </span>
               </label>
             </div>
 
+            {/* Helper note shown while terms are not accepted */}
+            {!termsAccepted && (
+              <p id="checkout-terms-hint" className="text-[11px] text-zinc-500 text-center -mt-1 mb-2.5 font-sans">
+                {t('checkout.terms_required', { defaultValue: i18n.language === 'ar' ? 'اقبل الشروط والأحكام للمتابعة.' : 'Accept the terms to continue.' })}
+              </p>
+            )}
+
             {/* Authorize checkout button (full width touch target) */}
             <button
               type="submit"
               disabled={isSubmitting || !termsAccepted}
-              className={`w-full py-3.5 sm:py-5 font-display font-bold uppercase tracking-widest text-[11px] sm:text-[11.5px] rounded-sm transition-all duration-300 flex items-center justify-center gap-3 min-h-[44px] sm:min-h-[48px] ${
+              aria-describedby={!termsAccepted ? 'checkout-terms-hint' : undefined}
+              className={`group relative overflow-hidden w-full py-3.5 sm:py-5 font-display font-bold uppercase tracking-widest text-[11px] sm:text-[11.5px] rounded-sm transition-all duration-300 flex items-center justify-center gap-2.5 min-h-[44px] sm:min-h-[48px] ${
                 isSubmitting
                   ? 'bg-zinc-800 text-zinc-500 cursor-wait border border-white/5 opacity-70'
                   : termsAccepted
@@ -2657,13 +2870,63 @@ export default function Checkout({
                     : 'bg-zinc-800/90 text-zinc-500 cursor-not-allowed border border-white/10 opacity-70'
               }`}
             >
+              {termsAccepted && !isSubmitting && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -translate-x-full skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[420%] motion-reduce:hidden"></span>
+              )}
               {isSubmitting ? (
-                <span>{i18n.language === 'ar' ? 'جاري المعالجة...' : 'PROCESSING...'}</span>
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>{t('checkout.processing', { defaultValue: i18n.language === 'ar' ? 'جاري المعالجة...' : 'PROCESSING...' })}</span>
+                </span>
               ) : (
-                <span>{t('checkout.authorize', { defaultValue: 'PROCEED TO CHECKOUT' })}</span>
+                <span className="inline-flex items-center justify-center gap-2">
+                  <span>{t('checkout.authorize', { defaultValue: 'CONFIRM ORDER' })}</span>
+                  {termsAccepted && (
+                    <ChevronRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+                  )}
+                </span>
               )}
             </button>
 
+          </motion.div>
+
+          {/* Mobile sticky total bar (below lg) */}
+          <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-black/95 backdrop-blur-md px-3.5 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="block text-[9px] uppercase tracking-widest text-zinc-500 font-semibold">
+                  {t('cart.total', { defaultValue: i18n.language === 'ar' ? 'الإجمالي' : 'Total' })}
+                </span>
+                <span className="block text-gold-pure font-bold font-sans text-sm sm:text-base truncate tabular-nums-fix">
+                  {finalTotal === null
+                    ? (i18n.language === 'ar' ? 'يُحدد عند التأكيد' : 'Finalized on confirmation')
+                    : formatCurrency(finalTotal) + ' ' + t('app.sar')}
+                </span>
+                {!termsAccepted && (
+                  <span className="block text-[9.5px] text-zinc-500 truncate max-w-[46vw]">
+                    {t('checkout.terms_required', { defaultValue: i18n.language === 'ar' ? 'اقبل الشروط والأحكام للمتابعة.' : 'Accept the terms to continue.' })}
+                  </span>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting || !termsAccepted}
+                className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-sm font-display font-bold uppercase tracking-wider text-[10.5px] transition-all duration-300 ${
+                  isSubmitting
+                    ? 'bg-zinc-800 text-zinc-500 cursor-wait border border-white/5 opacity-70'
+                    : termsAccepted
+                      ? 'bg-[#D4AF37] hover:bg-[#e2bd44] text-black border border-[#D4AF37] shadow-[0_0_18px_rgba(212,175,55,0.3)] active:scale-[0.98]'
+                      : 'bg-zinc-800/90 text-zinc-500 cursor-not-allowed border border-white/10 opacity-70'
+                }`}
+              >
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>
+                  {isSubmitting
+                    ? (i18n.language === 'ar' ? 'جاري المعالجة...' : 'PROCESSING...')
+                    : t('checkout.authorize', { defaultValue: i18n.language === 'ar' ? 'تأكيد الطلب' : 'CONFIRM ORDER' })}
+                </span>
+              </button>
+            </div>
           </div>
 
         </form>

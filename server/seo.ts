@@ -1,27 +1,11 @@
 import { Client } from 'pg';
-import { GoogleGenAI, Type } from '@google/genai';
 import { ARTICLES } from '../src/data';
 import { friendlyToUUID } from '../src/lib/uuidMapper';
 import { getSupabaseClient } from './supabase';
+import { pgSslOptions } from '../backend/pg_tls';
 
 // Cache to prevent calling Gemini API or Database repeatedly for same static requests
 const seoCache = new Map<string, any>();
-
-// Shared Gemini client utility (Server-side ONLY, User-Agent set for telemetry)
-let _aiClient: GoogleGenAI | null = null;
-function getAiClient(): GoogleGenAI {
-  if (!_aiClient) {
-    _aiClient = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY || '',
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
-    });
-  }
-  return _aiClient;
-}
 
 // Helper to query branding settings
 async function getBrandingSettings(): Promise<any> {
@@ -44,7 +28,7 @@ async function getBrandingSettings(): Promise<any> {
 
   const client = new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 
   try {
@@ -84,7 +68,7 @@ async function getProducts(): Promise<any[]> {
 
   const client = new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 
   try {
@@ -215,47 +199,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       }
 
       // Try automatic SEO generation using Gemini AI
-      if (process.env.GEMINI_API_KEY) {
-        try {
-          const aiPrompt = `Generate optimized Enterprise SEO meta tags (Title, Description, Keywords) in English for this luxury Saudi product:
-Name: ${product.name}
-Category: ${product.category}
-Description: ${product.description}
-Story: ${product.story || ''}
-Specifications: ${JSON.stringify(product.specifications || {})}
-
-Ensure:
-1. Title is highly attractive, premium, under 60 characters, and contains "${brandSettings.businessName}".
-2. Description is compelling, search-optimized, under 155 characters.
-3. Keywords are comma-separated and highly relevant.`;
-
-          const response = await getAiClient().models.generateContent({
-            model: "gemini-3.5-flash",
-            contents: aiPrompt,
-            config: {
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  keywords: { type: Type.STRING }
-                },
-                required: ["title", "description", "keywords"]
-              }
-            }
-          });
-
-          const geminiData = JSON.parse(response.text || '{}');
-          if (geminiData.title) seoTitle = geminiData.title;
-          if (geminiData.description) seoDesc = geminiData.description;
-          if (geminiData.keywords) seoKeywords = geminiData.keywords;
-          console.log(`✨ Server SEO: Generated metadata automatically via Gemini for Product "${product.name}"`);
-        } catch (err: any) {
-          console.warn(`⚠️ Server SEO: Gemini generation failed for product ${product.name}, falling back to dynamic rules:`, err.message || err);
-        }
-      }
-
+      
       // Build Schema.org Product (JSON-LD)
       productSchema = {
         '@context': 'https://schema.org',
@@ -315,41 +259,7 @@ Ensure:
     seoKeywords = `${info.keywords}, ${seoKeywords}`;
 
     // Try automatic SEO generation using Gemini AI for category page
-    if (process.env.GEMINI_API_KEY) {
-      try {
-        const aiPrompt = `Generate optimized Enterprise SEO meta tags (Title, Description, Keywords) in English for the "${catId}" category of ${brandSettings.businessName}. We offer curated coffee, Sudanese bakery, organic groceries, women drapes and royal bisht thobes.
-Ensure:
-1. Title is highly professional, premium, under 60 characters.
-2. Description is elegant, under 155 characters.
-3. Keywords are comma-separated and highly relevant.`;
-
-        const response = await getAiClient().models.generateContent({
-          model: "gemini-3.5-flash",
-          contents: aiPrompt,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                title: { type: Type.STRING },
-                description: { type: Type.STRING },
-                keywords: { type: Type.STRING }
-              },
-              required: ["title", "description", "keywords"]
-            }
-          }
-        });
-
-        const geminiData = JSON.parse(response.text || '{}');
-        if (geminiData.title) seoTitle = geminiData.title;
-        if (geminiData.description) seoDesc = geminiData.description;
-        if (geminiData.keywords) seoKeywords = geminiData.keywords;
-        console.log(`✨ Server SEO: Generated metadata automatically via Gemini for Category "${catId}"`);
-      } catch (err: any) {
-        console.warn(`⚠️ Server SEO: Gemini generation failed for category ${catId}:`, err.message || err);
-      }
-    }
-
+    
     breadcrumbs.push({
       '@type': 'ListItem',
       'position': 2,
@@ -371,41 +281,7 @@ Ensure:
     seoKeywords = `${info.keywords}, ${seoKeywords}`;
 
     // Gemini generation for dynamic collection
-    if (process.env.GEMINI_API_KEY) {
-      try {
-        const aiPrompt = `Generate optimized Enterprise SEO meta tags (Title, Description, Keywords) in English for the special curated "${collectionName}" collection at ${brandSettings.businessName}.
-Ensure:
-1. Title is majestic and premium, under 60 characters.
-2. Description is appealing, under 155 characters.
-3. Keywords are comma-separated and highly relevant.`;
-
-        const response = await getAiClient().models.generateContent({
-          model: "gemini-3.5-flash",
-          contents: aiPrompt,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                title: { type: Type.STRING },
-                description: { type: Type.STRING },
-                keywords: { type: Type.STRING }
-              },
-              required: ["title", "description", "keywords"]
-            }
-          }
-        });
-
-        const geminiData = JSON.parse(response.text || '{}');
-        if (geminiData.title) seoTitle = geminiData.title;
-        if (geminiData.description) seoDesc = geminiData.description;
-        if (geminiData.keywords) seoKeywords = geminiData.keywords;
-        console.log(`✨ Server SEO: Generated metadata automatically via Gemini for Collection "${collectionName}"`);
-      } catch (err: any) {
-        console.warn(`⚠️ Server SEO: Gemini generation failed for collection ${collectionName}:`, err.message || err);
-      }
-    }
-
+    
     breadcrumbs.push({
       '@type': 'ListItem',
       'position': 2,
@@ -457,43 +333,7 @@ Ensure:
       }
 
       // Gemini generation for dynamic blog article if needed
-      if (process.env.GEMINI_API_KEY && activeTitle) {
-        try {
-          const aiPrompt = `Generate optimized Enterprise SEO meta tags (Title, Description, Keywords) in ${isAr ? 'Arabic' : 'English'} for this cultural and luxury Saudi blog article:
-Title: ${activeTitle}
-Excerpt: ${activeExcerpt}
-
-Ensure:
-1. Title is highly optimized, engaging, under 60 characters.
-2. Description is compelling, summarizing the piece under 155 characters.
-3. Keywords are comma-separated and highly relevant.`;
-
-          const response = await getAiClient().models.generateContent({
-            model: "gemini-3.5-flash",
-            contents: aiPrompt,
-            config: {
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  keywords: { type: Type.STRING }
-                },
-                required: ["title", "description", "keywords"]
-              }
-            }
-          });
-
-          const geminiData = JSON.parse(response.text || '{}');
-          if (geminiData.title) seoTitle = geminiData.title;
-          if (geminiData.description) seoDesc = geminiData.description;
-          if (geminiData.keywords) seoKeywords = geminiData.keywords;
-        } catch (err: any) {
-          console.warn(`⚠️ Server SEO: Gemini generation failed for blog ${activeTitle}:`, err.message || err);
-        }
-      }
-
+      
       breadcrumbs.push({
         '@type': 'ListItem',
         'position': 2,

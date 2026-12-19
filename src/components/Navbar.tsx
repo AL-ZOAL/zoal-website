@@ -51,6 +51,33 @@ export default React.memo(function Navbar({
   const { t, i18n } = useTranslation();
   const { settings } = useBranding();
 
+  const preferredLogoSrc = settings.businessLogo || BRANDING.LOGO;
+  const [logoSrc, setLogoSrc] = React.useState(preferredLogoSrc);
+  const [logoLoaded, setLogoLoaded] = React.useState(false);
+  const logoImgRef = React.useRef<HTMLImageElement>(null);
+
+  React.useEffect(() => {
+    setLogoSrc(preferredLogoSrc);
+    setLogoLoaded(false);
+  }, [preferredLogoSrc]);
+
+  React.useEffect(() => {
+    const img = logoImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLogoLoaded(true);
+    }
+  }, [logoSrc]);
+
+  const handleLogoError = () => {
+    if (logoSrc !== BRANDING.LOGO) {
+      setLogoSrc(BRANDING.LOGO);
+      setLogoLoaded(false);
+      return;
+    }
+    // The bundled fallback failed too: keep the gold placeholder, never a broken icon.
+    setLogoLoaded(false);
+  };
+
   React.useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 80);
@@ -113,22 +140,29 @@ export default React.memo(function Navbar({
             aria-label={t('nav.home_aria', { defaultValue: 'Return to Home' })}
           >
             <div className="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 shrink-0 flex items-center justify-center">
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-black"
-              >
+              <div className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center border border-[#D4AF37]/35 bg-[#0A0A0A] shadow-[0_0_18px_rgba(212,175,55,0.12)]">
                 <span aria-hidden="true" className="zoal-logo-sheen z-20" />
+                {/* Gold monogram placeholder: visible until the brand logo has decoded, so no black flash. */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22),rgba(10,10,10,0)_62%),linear-gradient(145deg,#15120c_0%,#0A0A0A_55%,#050505_100%)] transition-opacity duration-300 ${logoLoaded ? 'opacity-0' : 'opacity-100'}`}
+                >
+                  <span className="absolute inset-[3px] rounded-full border border-[#D4AF37]/25" />
+                  <span className="font-serif text-[15px] sm:text-[19px] md:text-[22px] lg:text-[25px] font-semibold leading-none text-[#D4AF37]/90 select-none">Z</span>
+                </span>
                 <img
-                  src={settings.businessLogo || BRANDING.LOGO}
+                  ref={logoImgRef}
+                  key={logoSrc}
+                  src={logoSrc}
                   alt={settings.businessName}
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO;
-                  }}
-                  className="zoal-logo-mark w-[145%] h-[145%] max-w-[145%] object-cover select-none pointer-events-none shrink-0 transition-transform duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  onLoad={() => setLogoLoaded(true)}
+                  onError={handleLogoError}
+                  className={`zoal-logo-mark relative z-10 w-[145%] h-[145%] max-w-[145%] object-cover select-none pointer-events-none shrink-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03] ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
                 />
-              </motion.div>
+              </div>
             </div>
           </button>
 

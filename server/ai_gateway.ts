@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import pg from 'pg';
 import type { Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
+import { pgSslOptions } from '../backend/pg_tls.ts';
 
 const { Client } = pg;
 
@@ -26,7 +27,7 @@ const AI_RATE_LIMIT_WINDOW_SECONDS = Number(process.env.AI_RATE_LIMIT_WINDOW_SEC
 function getPgClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is not configured');
-  return new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+  return new Client({ connectionString, ssl: pgSslOptions() });
 }
 
 function getUserId(req: Request): string {

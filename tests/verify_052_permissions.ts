@@ -2,8 +2,10 @@ import 'dotenv/config';
 import crypto from 'crypto';
 import pg from 'pg';
 const { Client: PgClient } = pg;
-import fs from 'fs';
-import path from 'path';
+import { pgSslOptions } from '../backend/pg_tls.ts';
+import { runMigrationApply, verifyEnvironmentIdentity } from '../backend/migrate.ts';
+
+const MIGRATION_052 = '052_harden_create_customer_atomic_permissions.sql';
 
 async function verify052() {
   console.log('🧪 ========================================================');
@@ -14,29 +16,59 @@ async function verify052() {
     console.error('❌ DATABASE_URL is not set.');
     process.exit(1);
   }
+  if (
+    !process.env.MIGRATION_ENVIRONMENT ||
+    !process.env.MIGRATION_EXPECTED_DATABASE ||
+    !process.env.MIGRATION_EXPECTED_ROLE
+  ) {
+    console.error(
+      '❌ Set MIGRATION_ENVIRONMENT, MIGRATION_EXPECTED_DATABASE and MIGRATION_EXPECTED_ROLE.'
+    );
+    process.exit(1);
+  }
+  if (process.env.MIGRATION_ENVIRONMENT !== 'test') {
+    console.error(
+      '❌ Migration 052 verification is fail-closed and only runs with MIGRATION_ENVIRONMENT=test.'
+    );
+    process.exit(1);
+  }
+
+  // 1. Migration execution goes only through the safe runner. The runner
+  // enforces the approved environment, manifest checksum, advisory lock and
+  // tracker schema. This script does not execute migration SQL directly.
+  const applyResult = await runMigrationApply({
+    allow: [MIGRATION_052],
+    environment: process.env.MIGRATION_ENVIRONMENT,
+    expectedDatabase: process.env.MIGRATION_EXPECTED_DATABASE,
+    expectedRole: process.env.MIGRATION_EXPECTED_ROLE
+  });
+  for (const entry of applyResult.applied) {
+    console.log(`✅ Applied through migration runner: ${entry.name} sha256=${entry.sha256}`);
+  }
 
   const client = new PgClient({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 
   await client.connect();
 
   try {
-    // 1. Manually apply 052 if not applied yet
-    const migrationSql = fs.readFileSync(path.join(process.cwd(), 'migrations', '052_harden_create_customer_atomic_permissions.sql'), 'utf8');
-    await client.query(migrationSql);
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS _migrations_tracker (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(255) UNIQUE NOT NULL,
-        executed_at TIMESTAMPTZ DEFAULT NOW()
+    // 1b. Fail-closed identity guard. Must pass before any verification read or DML.
+    const identity = await verifyEnvironmentIdentity(client, {
+      environment: process.env.MIGRATION_ENVIRONMENT,
+      expectedDatabase: process.env.MIGRATION_EXPECTED_DATABASE,
+      expectedRole: process.env.MIGRATION_EXPECTED_ROLE,
+      connectionString: process.env.DATABASE_URL
+    });
+    if (identity.environment !== 'test') {
+      throw new Error(
+        'Migration 052 verification requires the approved test environment identity.'
       );
-    `);
-    await client.query(
-      "INSERT INTO _migrations_tracker (name) VALUES ('052_harden_create_customer_atomic_permissions.sql') ON CONFLICT (name) DO NOTHING"
+    }
+    console.log(
+      `✅ Approved test environment identity confirmed: database=${identity.database} role=${identity.role}`
     );
-    console.log('✅ Migration 052 executed and recorded in _migrations_tracker.');
 
     // 2. Verify search_path is set on function
     const procRes = await client.query(`

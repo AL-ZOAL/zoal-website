@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import pg from 'pg';
 import { logAuditEvent } from './audit';
+import { pgSslOptions } from '../backend/pg_tls';
 const { Client: PgClient } = pg;
 
 function getClient() {
@@ -463,7 +464,7 @@ export async function createCustomer(req: Request, res: Response) {
 
     // Execute atomic creation via PostgreSQL function (P0-1)
     if (process.env.DATABASE_URL) {
-      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: pgSslOptions() });
       try {
         await pgClient.connect();
         const queryRes = await pgClient.query(
@@ -884,7 +885,7 @@ export async function setupInvitePassword(req: Request, res: Response) {
 
     let user: any = null;
     if (process.env.DATABASE_URL) {
-      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: pgSslOptions() });
       try {
         await pgClient.connect();
         const q = await pgClient.query(
@@ -941,7 +942,7 @@ export async function setupInvitePassword(req: Request, res: Response) {
 
     // Atomic update
     if (process.env.DATABASE_URL) {
-      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: pgSslOptions() });
       try {
         await pgClient.connect();
         await pgClient.query('BEGIN');
@@ -1024,7 +1025,7 @@ export async function verifyInviteToken(req: Request, res: Response) {
     let user: any = null;
 
     if (process.env.DATABASE_URL) {
-      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+      const pgClient = new PgClient({ connectionString: process.env.DATABASE_URL, ssl: pgSslOptions() });
       try {
         await pgClient.connect();
         const q = await pgClient.query(

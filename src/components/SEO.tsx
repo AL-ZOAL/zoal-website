@@ -302,6 +302,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let imageAlt = isAr ? `شعار ${settings.businessName}` : `${settings.businessName} logo`;
     let productName = '';
     let productBrand = settings.businessName;
+    let canonicalOverride = '';
 
     if (selectedPost) {
       const postTitle = isAr && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
@@ -309,6 +310,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       title = `${postTitle} | ${isAr ? 'مدونة زول' : 'ZOAL Journal'}`;
       description = trimDescription(postExcerpt || postTitle, 165);
       path = `/blog/${selectedPost.slug || selectedPost.id}`;
+      if (selectedPost.canonical_url) canonicalOverride = selectedPost.canonical_url;
       label = postTitle;
       indexable = !selectedPost.status || selectedPost.status === 'published';
       ogType = 'article';
@@ -340,7 +342,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       indexable = false;
     }
 
-    const canonical = `${origin}${path}${isAr ? (path.includes('?') ? '&' : '?') + 'lang=ar' : ''}`;
+    const canonical = canonicalOverride
+      ? canonicalOverride
+      : `${origin}${path}${isAr ? (path.includes('?') ? '&' : '?') + 'lang=ar' : ''}`;
 
     document.title = title;
 

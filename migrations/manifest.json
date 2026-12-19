@@ -1,0 +1,334 @@
+[
+  {
+    "name": "001_core_schema.sql",
+    "sha256": "08de6844564d7ab1d9fee2c9f50060148b8a21ef46ecfa6cee9cfaa358ec29d5"
+  },
+  {
+    "name": "002_branding_and_sync.sql",
+    "sha256": "96a4a29b0bd83e3a85b251e22b94b47c5d7bf5ca53837deaa367833d1bba176a"
+  },
+  {
+    "name": "003_storage_setup.sql",
+    "sha256": "abf0b4e4f783f3a6a192d923e868822c5dcdb65be6f269c1830a7f252c04d650"
+  },
+  {
+    "name": "004_seed_data.sql",
+    "sha256": "a46579ca2807261afd2443eb35d1ed4aed45c5653801630754d260b1bb2630e1"
+  },
+  {
+    "name": "005_payment_gateway_setup.sql",
+    "sha256": "0a4b12cdd5dc1aed045b1229dfcc3a11da9b1d6df70ceaec08dbfa1d2e859bc8"
+  },
+  {
+    "name": "006_auth_repair.sql",
+    "sha256": "7d5ba233192c111256182800651e6925c479b7698f776e424f922f155573ecc1"
+  },
+  {
+    "name": "007_enterprise_product_schema_expansion.sql",
+    "sha256": "155289ff90443adcf39cbf77b77750de3ee4e27fa8f056a5d51b48d5bd938509"
+  },
+  {
+    "name": "008_enterprise_warehouses_schema.sql",
+    "sha256": "d9809f4ebbd3f6eaa7576fee8686a7c992d4e55d36eb7179cf48e49c2300b126"
+  },
+  {
+    "name": "009_support_ticketing_schema.sql",
+    "sha256": "2c92d3c30f050b5601f012c2c7584016c5f32f585d0b0492b95e8c47e3a192bc"
+  },
+  {
+    "name": "010_cms_schema.sql",
+    "sha256": "dc226648643ffc002a20a2e31cc55e93e7e08f5dd8e925865ae8794fae965a4c"
+  },
+  {
+    "name": "011_marketing_automation.sql",
+    "sha256": "625908218e780aad3cf1eed97a89a7ca65bb0d4acd0d514481d52b416bd1f88a"
+  },
+  {
+    "name": "012_legal_policy_schema.sql",
+    "sha256": "613032d89c2893807aff17bff23485b2b4b0511da7573df6e0393f8de08679f7"
+  },
+  {
+    "name": "013_zatca_tax_schema.sql",
+    "sha256": "49d31c06e54ff04c5b5df734710f7ccaceac91eebf91e2ec03232a0080f8a291"
+  },
+  {
+    "name": "014_ai_workspace_schema.sql",
+    "sha256": "f1f08bd321f960a5331ce3d5c3c54cfe5dc81736feb8bbb08bc3dd54a8054b7b"
+  },
+  {
+    "name": "015_regional_analytics_schema.sql",
+    "sha256": "81aa814ea1aafbe55139de88cfde573cae7bf86efb10357872fe48f35f7a2daa"
+  },
+  {
+    "name": "016_kpi_engine_schema.sql",
+    "sha256": "14389ce44fd6b99947a0117d57f20e246b9170598d033aba2bea3af4e392a738"
+  },
+  {
+    "name": "017_growth_analytics_schema.sql",
+    "sha256": "e2100c2508989533764ffde37bb097f89d47617778e84790eb072e12387f20c9"
+  },
+  {
+    "name": "018_forecasting_schema.sql",
+    "sha256": "043673d714e2b927a4c505b7c66c263eba93e226ae72fc064c6fe674a9d73757"
+  },
+  {
+    "name": "019_ai_briefing_schema.sql",
+    "sha256": "ad142f5068fb7231cf9782e4510b2b3f08324f514df81bf332d7c3d79c4f4c1c"
+  },
+  {
+    "name": "020_decision_simulation_schema.sql",
+    "sha256": "936b39ba9e0cca43c7cc6ba2150d6eec5e81b84c5892377ddadd7f4498f71b6c"
+  },
+  {
+    "name": "021_enterprise_blog_cms.sql",
+    "sha256": "70d4b463810b6ccfd5281d04c6d1ece1f4c83bffc4435827240a926d731a1e14"
+  },
+  {
+    "name": "022_add_media_alt_caption.sql",
+    "sha256": "97be9a6900f9910c2e0903a1d34a65a4b045db610d2f895d83a84c826faa6df4"
+  },
+  {
+    "name": "023_add_bilingual_blog_fields.sql",
+    "sha256": "052aea01d5d55bd6d3355e22a509ec583dcd119c6ef0fc418fba874bea0dbac3"
+  },
+  {
+    "name": "024_upgrade_author_profile_system.sql",
+    "sha256": "e5610c1af0d8cc0944927f8f55261b55aa1065507e574494f18c897ed7950bf7"
+  },
+  {
+    "name": "025_enterprise_ai_translations_review.sql",
+    "sha256": "3c0103ea7e8e626374831de914a63939d5376975446a14876d919dafaf02ea3d"
+  },
+  {
+    "name": "026_enterprise_hero_management.sql",
+    "sha256": "9291fafcc1d3cd18065e77c2b32902760e15a76f57ff302d89f2f992464e727b"
+  },
+  {
+    "name": "027_hero_seo_expansion.sql",
+    "sha256": "7d210a87e05d6397b4e0a44da27c187bcdea627a0f97eb1807bf8b98f1787a0e"
+  },
+  {
+    "name": "028_homepage_editorial_blocks.sql",
+    "sha256": "b0b62e93bf059df326a3f94ef187658919df5a2d8dbeee8e27076642aa8379d2"
+  },
+  {
+    "name": "029_editorial_seo_expansion.sql",
+    "sha256": "e1e96e08cfd0afb67eec22ae5f2ed1909f0046de6394ec3923cf01734026a226"
+  },
+  {
+    "name": "030_add_product_flags.sql",
+    "sha256": "c079c74eca40a7057dea066dafe7beddb2c428af3758ef0a93d73a42767cdb6b"
+  },
+  {
+    "name": "031_notification_rls.sql",
+    "sha256": "660b93c78c6ef271c1f2734360cb7e3a96b1214302f414b05bacff3fdb15e6b1"
+  },
+  {
+    "name": "032_repair_homepage_editorial_legacy_entities.sql",
+    "sha256": "fc13eb83568ae05101a895e6d2b4c7482dc0384685620694677777a66d06e81b"
+  },
+  {
+    "name": "033_harden_blog_comments_rls.sql",
+    "sha256": "1a25d52e6e648c390927436807cbc98e1d122132bf0d53b4cade4eb429c313c9"
+  },
+  {
+    "name": "034_blog_views_and_scheduling.sql",
+    "sha256": "3bd061ebc9cf40db902435093dbb6cddc7116e34d96224e618554669a7dba9e1"
+  },
+  {
+    "name": "035_blog_production_hardening.sql",
+    "sha256": "69784d55f861d2858b089400b604268b3db7a26311805d9e9ba8e8ebdd90fce9"
+  },
+  {
+    "name": "036_normalize_blog_categories.sql",
+    "sha256": "ad01e9cb6649645f623b66bc2d0114cebfaa3a50298a132556a1974b6ef31015"
+  },
+  {
+    "name": "037_add_product_logistics_matrix.sql",
+    "sha256": "81b53a1912aab7ab6eacf2a9f4f168d2936705c4d034490f1e7d18db1c5f72dc"
+  },
+  {
+    "name": "038_harden_product_logistics_trigger.sql",
+    "sha256": "3a1d5bb59ca6fdfeb87def328eef50fb258a83f8ceb815d419f7ceebbd38b97e"
+  },
+  {
+    "name": "039_inventory_relational_sot.sql",
+    "sha256": "3b6c68cd8c03e97e7d77535d0b6159a5c081da359a866fef0436ad3ed0f2876c"
+  },
+  {
+    "name": "040_harden_support_center_rls.sql",
+    "sha256": "3ec27a98ace9b4507cee0832ea7ddd23390bf3c1ac7e45747bd0915ebd4989ac"
+  },
+  {
+    "name": "041_support_kb_schema.sql",
+    "sha256": "c013652d4e8c82f99263b83a8fe2f46aa1254e90b5d0a40ecf182c1557d6f854"
+  },
+  {
+    "name": "042_harden_support_staff_role.sql",
+    "sha256": "a6f587a29207ddea5f491ffe3c7883d9f015a789d4984217cefd60f3da28fbb3"
+  },
+  {
+    "name": "042_historical_order_item_cost.sql",
+    "sha256": "15a1aa3caad6bf63f8372bb618d2bc7bdddb235b2f3d01e9f8dc66dc3ef1a2f1"
+  },
+  {
+    "name": "043_enhance_marketing_campaigns_coupons.sql",
+    "sha256": "ad44748397c93c8f2b48096ebe2c190feb59a278128bba723bf64cc703eb0f9a"
+  },
+  {
+    "name": "043_financial_expenses_and_reporting.sql",
+    "sha256": "69bdf619e96b0e8762ae49759a057f17334310f119b9b9412fb37a602d45811c"
+  },
+  {
+    "name": "044_ai_provider_gateway.sql",
+    "sha256": "0c641de3a87b4bc787b3b0bd49911794b2881a31fe0258f51450a9ce61dd13e1"
+  },
+  {
+    "name": "044_marketing_cms_production_hardening.sql",
+    "sha256": "d9c5e060fcbc0310bd3a572d529a2a3734325a8f6bb3ad0510fd82d3dbc05010"
+  },
+  {
+    "name": "045_ai_rate_limit_hardening.sql",
+    "sha256": "2e88e224dc2461d3421114e29a0724a6ca7010548b35c587fbb2e6907342e991"
+  },
+  {
+    "name": "045_harden_marketing_rls_authorization.sql",
+    "sha256": "637d7b34634bbeae96453192760bfbf06774fdf1c2c3dddc6e0328757456b5b5"
+  },
+  {
+    "name": "046_coupon_redemption_integrity.sql",
+    "sha256": "4ab520a3cebb6c46eca3e572aaebbf2791408a10628797a2a37e1a04ae178844"
+  },
+  {
+    "name": "046_legal_policies_rls.sql",
+    "sha256": "1a9788b964c0c0bf3c0a4b3002c1590398b09f897d3ce28fbb0b404a4a024d33"
+  },
+  {
+    "name": "047_coupon_redemption_rollback_integrity.sql",
+    "sha256": "6f14f42878d2c5a3b73ab699cc46634109e81eed317ecf4f72b031edd1985a87"
+  },
+  {
+    "name": "047_legal_published_immutability.sql",
+    "sha256": "75f3827940907c8fe09557f2199e002229274e67a46d36af5e3f6c017c3d6bc6"
+  },
+  {
+    "name": "048_add_terms_accepted_version_to_orders.sql",
+    "sha256": "9e11a142a2c52ea250502a805d0cae458f413bb9432df67acdada76fb3030f31"
+  },
+  {
+    "name": "049_customer_crm_schema.sql",
+    "sha256": "ac2fab3bce15f181bf324d5f50b78b6f52efad883ede8a2b27e61044f93b96eb"
+  },
+  {
+    "name": "050_customer_crm_sanitization.sql",
+    "sha256": "7aea6b9e27698a3488ee009fa4f5d5d0e1acd825e6133a43dddd0f78dfe95229"
+  },
+  {
+    "name": "051_atomic_customer_creation_and_invite_security.sql",
+    "sha256": "f8edc5f389b1d4ea948e5800ca2a76c96f1d680c9b386088627ea1f3535d9523"
+  },
+  {
+    "name": "052_executive_forecast_production_hardening.sql",
+    "sha256": "8d094189a426e2d49261b6e1d31ff8476ae187a171a8cb3319a199688f19e17c"
+  },
+  {
+    "name": "052_harden_create_customer_atomic_permissions.sql",
+    "sha256": "afcb96ea81d3cef37fb96c0479ed398ad86be3631b6429a95bb489a214e2909b"
+  },
+  {
+    "name": "053_add_session_opaque_id.sql",
+    "sha256": "4bf2000d6ac9b5dca6be7a9a28646d833230206a41d8b2a931a21e2e2dc5dd5e"
+  },
+  {
+    "name": "053_executive_forecast_rls_compatibility.sql",
+    "sha256": "8e9fbefa375dd3bddc904f9f1287798e145e1576b52101d7f360649f72f94780"
+  },
+  {
+    "name": "054_business_insights_core_aggregation.sql",
+    "sha256": "8cdfc90853a7c4d371f679ad0a6aa069bbddce966af75aac678badcbee03df9a"
+  },
+  {
+    "name": "054_security_center_audit_hardening.sql",
+    "sha256": "c8242a964d425cbeccb956cb1ed563ccaeabe0e17931b8f2fe278d82f33d3888"
+  },
+  {
+    "name": "055_audit_ledger_production_hardening.sql",
+    "sha256": "cb7b0423fbd9c33d14bb4a4acf78609608927681acc886b73beea3f87b07762d"
+  },
+  {
+    "name": "056_ai_briefings_provenance.sql",
+    "sha256": "57b70b23a4146e41e71bb1ccde62405ed401b04bf29df40f057acf4ea6fbd8f9"
+  },
+  {
+    "name": "057_ai_briefings_executive_summary.sql",
+    "sha256": "2dd64b35fbb1d912d533cd7e47b0d3f019e663ecef97256a2a697c56682c6468"
+  },
+  {
+    "name": "058_create_zoal_strings_schema.sql",
+    "sha256": "08b92bb1c239e25393b4d698d5d0843f3bf703f78b8c43604212eadbe0b9e3e5"
+  },
+  {
+    "name": "059_harden_branding_settings_security.sql",
+    "sha256": "3e1532c676299ca62296cbccf5d942efabfb23da39746a68c699d3fea31b2a57"
+  },
+  {
+    "name": "060_create_returns_legal_document.sql",
+    "sha256": "89a8e63e74c68829dfd9c6ff8a4ed106600502c36cfb40626f6d8c93553ea15b"
+  },
+  {
+    "name": "060_restrict_branding_settings_sensitive_access.sql",
+    "sha256": "bfc153116e76e70cc2f896055bc5ac56822cabd22e7bd3d8702831707bfc33ea"
+  },
+  {
+    "name": "061_executive_financial_cogs_core.sql",
+    "sha256": "6bd064f156e333598d03ded4930bb812c7bdb706b53d8d77ed99ca5441d10140"
+  },
+  {
+    "name": "062_blog_cms_final_security_and_hardening.sql",
+    "sha256": "00ff1a60cc24635be4a519de29385e694ecefab426bddc01ade207f4b76ce8d3"
+  },
+  {
+    "name": "063_blog_like_atomic_security.sql",
+    "sha256": "fa9648bcd08a0007e6f0e8d735ede7f25d71174fd9fbd82591f180548008bd75"
+  },
+  {
+    "name": "064_inventory_rls_hardening.sql",
+    "sha256": "b6dec7cbcdb55314f229b4007bcc6dce42faa002a21d6d59c7bac98351169de1"
+  },
+  {
+    "name": "065_payment_inventory_and_function_execute_hardening.sql",
+    "sha256": "17f6e744c9fa999ddb3e3677d0e1667cfd0ca15b427272bc57c573112da22295"
+  },
+  {
+    "name": "066_atomic_order_creation.sql",
+    "sha256": "54afa3643a5900f99f1a1845ac31ea28048dfee52a8f1dda8f443e57e2735e8c"
+  },
+  {
+    "name": "067_blog_authors_compatibility.sql",
+    "sha256": "caf41b10373fdd30162fd838bd5459b37b91601a43d4fdcb782b7fe1ccdd9e21"
+  },
+  {
+    "name": "068_support_live_schema_alignment.sql",
+    "sha256": "8825de2a095a18b481d01bb3087aa3d82602216b046edf35b446a2dce2f5aa64"
+  },
+  {
+    "name": "069_update_zoal_branding_logo.sql",
+    "sha256": "fe58e7e66244850a1076200a2856594e8ae4ec45466fb65e79f48c937c5cdbc0"
+  },
+  {
+    "name": "070_security_alignment.sql",
+    "sha256": "3376136e3b179ab5d12fed7540beb2e35a490cee557aaae6f2dea9ad7cc3b529"
+  },
+  {
+    "name": "071_rls_helper_execute_grants.sql",
+    "sha256": "a2873d74be21c5d4ba16fc47ece13b0012a78ab882dec5a307583d3fe1296468"
+  },
+  {
+    "name": "072_single_coupon_redemption_rollback_trigger.sql",
+    "sha256": "07237f02b0ef243eaa2c220428e007888cb89ffaa51b715c13d9a7401c16dd30"
+  },
+  {
+    "name": "073_restore_business_insights_core_stats.sql",
+    "sha256": "f7d9ffc0ffe58ff38f617885fb53f229f7058ca9901669bdc0c2c19fd7d09675"
+  }
+]

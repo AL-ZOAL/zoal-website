@@ -2,6 +2,7 @@ import { getSupabaseClient } from './supabase';
 import { logActivityAsync } from './auth_db';
 import { Request, Response } from 'express';
 import pg from 'pg';
+import { pgSslOptions } from '../backend/pg_tls';
 
 const { Client } = pg;
 
@@ -10,7 +11,7 @@ function getPgClient() {
   if (!connectionString) return null;
   return new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 }
 

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import crypto from 'crypto';
 import pg from 'pg';
+import { pgSslOptions } from '../backend/pg_tls';
 const { Client } = pg;
 
 // Shared Gemini client utility
@@ -26,7 +27,7 @@ function getPgClient() {
   if (!connectionString) return null;
   return new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 }
 

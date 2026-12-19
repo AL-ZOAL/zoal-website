@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Sparkles, MapPin, Coffee, Shirt, Home, Cookie, Cake, ShoppingBag } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { SafeImage } from '../imageRegistry';
 import { BusinessCategory } from '../types';
 import { supabaseClient } from '../lib/supabaseClient';
 
@@ -14,13 +13,12 @@ const OUR_SPACE_STATIC = {
   thobes: '/assets/our-space/thobes.webp',
 };
 
-// Remote backup photos for the "Our Spaces" tiles. The bundled files can fail to
-// decode, which leaves an empty dark tile; these keep the hero visuals intact.
-const OUR_SPACE_REMOTE_FALLBACK: Record<string, string> = {
-  coffee: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=900',
-  bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80&w=900',
-  market: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=900',
-  // Premium Collections and Thobes reuse the brand's own curated editorial photos.
+// Backup photos from the site's own homepage editorial set. They keep the "Our
+// Spaces" tiles intact without requesting stock/Unsplash images on first load.
+const OUR_SPACE_FALLBACK: Record<string, string> = {
+  coffee: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785803661088_make_image_similer_202608040211.jpeg',
+  bakery: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785794479972_backery_snackes.jpeg',
+  market: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785799226821_market.groucery.jpeg',
   fashion: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785794789944_priuem_collection.jpeg',
   thobes: 'https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/homepage-editorial/desktop/1785800025664_thoves.jpeg',
 };
@@ -37,47 +35,81 @@ interface HeroProps {
   setSelectedCategoryFilter?: (cat: string) => void;
 }
 
-const STATIC_HERO_SLIDES = [
-  {
-    id: 'static-1',
-    title: 'Heritage in every thread',
-    subtitle: 'PREMIUM SUDANESE ATTIRE',
-    desc: 'Experience the fusion of tradition and luxury with our handcrafted thobes and formal menswear collections.',
-    hero_image_desktop: 'https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?auto=format&fit=crop&q=80&w=2000',
-    hero_image_mobile: 'https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?auto=format&fit=crop&q=80&w=800',
-    category: 'thobes',
-    button_text: 'Explore Collection'
-  },
-  {
-    id: 'static-2',
-    title: 'Artisanal Coffee & Roasts',
-    subtitle: 'SPECIALTY GRADES',
-    desc: 'Savor single-origin specialty coffees and golden saffron infusions roasted to absolute perfection.',
-    hero_image_desktop: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=2000',
-    hero_image_mobile: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=800',
-    category: 'coffee',
-    button_text: 'Explore Coffee'
-  }
-];
+const HERO_CACHE_KEY = 'zoal_offline_heroes_cache';
+const HERO_IMAGE_LOAD_TIMEOUT_MS = 12000;
 
-let GLOBAL_HERO_SLIDES_CACHE: any[] | null = null;
-try {
-  const cached = localStorage.getItem('zoal_offline_heroes_cache');
-  if (cached) {
-    const parsed = JSON.parse(cached);
-    if (parsed && parsed.length > 0) {
-      GLOBAL_HERO_SLIDES_CACHE = parsed;
-    }
-  }
-} catch {}
-if (!GLOBAL_HERO_SLIDES_CACHE) {
-  GLOBAL_HERO_SLIDES_CACHE = STATIC_HERO_SLIDES;
+// Cached data is only trusted when it looks like a real CMS hero. Older builds
+// wrote static/Unsplash slides here, so those entries are discarded.
+const isUsableHeroRecord = (hero: any): boolean => {
+  if (!hero || typeof hero !== 'object') return false;
+  const id = typeof hero.id === 'string' ? hero.id : '';
+  if (id.startsWith('static-')) return false;
+  const title = typeof hero.hero_title === 'string' ? hero.hero_title.trim() : '';
+  const titleAr = typeof hero.hero_title_ar === 'string' ? hero.hero_title_ar.trim() : '';
+  const desktop = typeof hero.hero_image_desktop === 'string' ? hero.hero_image_desktop.trim() : '';
+  const mobile = typeof hero.hero_image_mobile === 'string' ? hero.hero_image_mobile.trim() : '';
+  if ((!title && !titleAr) || (!desktop && !mobile)) return false;
+  const images = `${desktop} ${mobile}`.toLowerCase();
+  if (images.includes('photo-1528459801416') || images.includes('/local/images/hero-placeholder.webp')) return false;
+  return true;
+};
+
+const readCachedHeroes = (): any[] => {
+  if (typeof window === 'undefined') return [];
   try {
-    localStorage.setItem('zoal_offline_heroes_cache', JSON.stringify(STATIC_HERO_SLIDES));
-  } catch {}
-}
+    const raw = localStorage.getItem(HERO_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    const valid = Array.isArray(parsed) ? parsed.filter(isUsableHeroRecord) : [];
+    if (!Array.isArray(parsed) || valid.length !== parsed.length) {
+      if (valid.length > 0) localStorage.setItem(HERO_CACHE_KEY, JSON.stringify(valid));
+      else localStorage.removeItem(HERO_CACHE_KEY);
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+};
 
-const getInitialHeroSlides = () => GLOBAL_HERO_SLIDES_CACHE || STATIC_HERO_SLIDES;
+const getHeroImageUrl = (hero: any, mobile: boolean): string => {
+  const desktop = typeof hero?.hero_image_desktop === 'string' ? hero.hero_image_desktop.trim() : '';
+  const mobileImage = typeof hero?.hero_image_mobile === 'string' ? hero.hero_image_mobile.trim() : '';
+  return mobile ? (mobileImage || desktop) : (desktop || mobileImage);
+};
+
+// Resolve true only after the image has loaded and decoded. A failed or slow image
+// must never let its headline/CTA appear over a different image.
+const preloadHeroImage = (url: string): Promise<boolean> => {
+  if (!url || typeof window === 'undefined') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const img = new Image();
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(ok);
+    };
+    const decodeThenFinish = (cachedImageOk: boolean) => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(() => finish(true)).catch(() => finish(cachedImageOk));
+      } else {
+        finish(true);
+      }
+    };
+    timer = setTimeout(() => finish(false), HERO_IMAGE_LOAD_TIMEOUT_MS);
+    img.onload = () => decodeThenFinish(false);
+    img.onerror = () => finish(false);
+    img.src = url;
+    if (img.complete) {
+      if (img.naturalWidth > 0) decodeThenFinish(true);
+      else finish(false);
+    }
+  });
+};
 
 export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFilter }: HeroProps) {
   const renderTime = performance.now();
@@ -87,11 +119,15 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const { t, i18n } = useTranslation();
-  const [dbSlides, setDbSlides] = useState<any[]>(() => {
-    const initial = getInitialHeroSlides();
-    console.log(`[Audit] Hero initializing with ${initial.length} slides at ${performance.now().toFixed(2)}ms`);
-    return initial;
-  });
+  const [dbSlides, setDbSlides] = useState<any[]>(() => readCachedHeroes());
+  const [isHeroReady, setIsHeroReady] = useState(false);
+  const activeSlideRef = useRef(0);
+  const displayedSlidesRef = useRef<any[]>(dbSlides);
+  const heroReadyRef = useRef(false);
+  const applySeqRef = useRef(0);
+  const navSeqRef = useRef(0);
+  const cacheApplyStartedRef = useRef(false);
+  const preloadedSlideUrlsRef = useRef<Set<string>>(new Set());
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 640 : false);
 
   // Carousel configuration settings
@@ -151,22 +187,89 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
   const [realtimeStatus, setRealtimeStatus] = useState<string>('connected');
 
   useEffect(() => {
-    const preloadImage = (url: string): Promise<void> => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.src = url;
-        if (img.complete) {
-          resolve();
-        } else {
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
+    let cancelled = false;
+    const controller = new AbortController();
+    const isCurrentViewMobile = () => typeof window !== 'undefined' && window.innerWidth < 640;
+
+    const persistHeroes = (heroes: any[]) => {
+      try {
+        localStorage.setItem(HERO_CACHE_KEY, JSON.stringify(heroes));
+      } catch {
+        // Storage can be blocked in private mode; in-memory slides still work.
+      }
+    };
+
+    const applyHeroes = async (heroes: any[], options: { persist: boolean }) => {
+      if (cancelled || !Array.isArray(heroes) || heroes.length === 0) return;
+      const seq = ++applySeqRef.current;
+      const mobileNow = isCurrentViewMobile();
+
+      if (heroReadyRef.current) {
+        const currentIndex = activeSlideRef.current;
+        const currentSlide = displayedSlidesRef.current[currentIndex];
+        const currentImg = currentSlide ? getHeroImageUrl(currentSlide, mobileNow) : '';
+        const sameImageIndex = Math.min(currentIndex, heroes.length - 1);
+
+        // The active image is already painted, so refreshed copy can swap safely.
+        if (currentImg && getHeroImageUrl(heroes[sameImageIndex], mobileNow) === currentImg) {
+          navSeqRef.current += 1;
+          displayedSlidesRef.current = heroes;
+          activeSlideRef.current = sameImageIndex;
+          setDbSlides(heroes);
+          setActiveSlide(sameImageIndex);
+          if (options.persist) persistHeroes(heroes);
+          return;
         }
-      });
+
+        // A new CMS image must decode before its slide is swapped in.
+        const order = [sameImageIndex, ...heroes.map((_, index) => index).filter((index) => index !== sameImageIndex)];
+        for (const index of order) {
+          const imageUrl = getHeroImageUrl(heroes[index], mobileNow);
+          if (!imageUrl) continue;
+          const ready = await preloadHeroImage(imageUrl);
+          if (cancelled || seq !== applySeqRef.current) return;
+          if (!ready) continue;
+
+          navSeqRef.current += 1;
+          preloadedSlideUrlsRef.current = new Set([imageUrl]);
+          displayedSlidesRef.current = heroes;
+          activeSlideRef.current = index;
+          setDbSlides(heroes);
+          setActiveSlide(index);
+          if (options.persist) persistHeroes(heroes);
+          return;
+        }
+
+        console.warn('[Hero] New CMS hero images did not decode; keeping the current slide.');
+        return;
+      }
+
+      // First reveal: keep the skeleton until one complete slide (image + copy) is ready.
+      for (let index = 0; index < heroes.length; index += 1) {
+        const imageUrl = getHeroImageUrl(heroes[index], mobileNow);
+        if (!imageUrl) continue;
+        const ready = await preloadHeroImage(imageUrl);
+        if (cancelled || seq !== applySeqRef.current) return;
+        if (!ready) continue;
+
+        navSeqRef.current += 1;
+        preloadedSlideUrlsRef.current = new Set([imageUrl]);
+        displayedSlidesRef.current = heroes;
+        activeSlideRef.current = index;
+        heroReadyRef.current = true;
+        setDbSlides(heroes);
+        setActiveSlide(index);
+        setIsHeroReady(true);
+        if (options.persist) persistHeroes(heroes);
+        return;
+      }
+
+      console.warn('[Hero] No CMS hero image could be loaded; the skeleton stays visible.');
     };
 
     const loadHeroes = (isRealtime = false) => {
       const startTime = performance.now();
-      fetch('/api/homepage-heroes')
+      fetch('/api/homepage-heroes', { signal: controller.signal })
         .then(async (res) => {
           console.log(`[Audit] Hero CMS fetch started at ${performance.now().toFixed(2)}ms`);
           if (!res.ok) throw new Error('Failed to fetch');
@@ -177,6 +280,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
           throw new Error('Response is not JSON');
         })
         .then((data) => {
+          if (cancelled) return;
           if (!Array.isArray(data)) data = [];
           const endTime = performance.now();
           console.log(`[Audit] Hero CMS data received. count: ${data.length}, time: ${endTime.toFixed(2)}ms`);
@@ -226,56 +330,27 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
           });
 
           if (activeHeroes.length > 0) {
-            GLOBAL_HERO_SLIDES_CACHE = activeHeroes;
-            const currentIsMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : isMobile;
-            
-            setDbSlides((currentSlides) => {
-              const oldImages = currentSlides.map(h => {
-                return currentIsMobile
-                  ? (h.hero_image_mobile && h.hero_image_mobile.trim() ? h.hero_image_mobile : h.hero_image_desktop)
-                  : (h.hero_image_desktop && h.hero_image_desktop.trim() ? h.hero_image_desktop : h.hero_image_mobile);
-              }).filter(Boolean);
-              
-              const newImages = activeHeroes.map(h => {
-                return currentIsMobile
-                  ? (h.hero_image_mobile && h.hero_image_mobile.trim() ? h.hero_image_mobile : h.hero_image_desktop)
-                  : (h.hero_image_desktop && h.hero_image_desktop.trim() ? h.hero_image_desktop : h.hero_image_mobile);
-              }).filter(Boolean);
-              
-              const hasChanged = currentSlides.length === 0 || JSON.stringify(oldImages) !== JSON.stringify(newImages);
-              
-              if (hasChanged && currentSlides.length > 0) {
-                // Silently preload new images in the background, then update state
-                Promise.all(newImages.map(url => preloadImage(url))).then(() => {
-                  setDbSlides(activeHeroes);
-                  try {
-                    localStorage.setItem('zoal_offline_heroes_cache', JSON.stringify(activeHeroes));
-                  } catch {}
-                });
-                return currentSlides; // Keep current slides visible without flashing
-              } else {
-                try {
-                  localStorage.setItem('zoal_offline_heroes_cache', JSON.stringify(activeHeroes));
-                } catch {}
-                return hasChanged ? activeHeroes : currentSlides;
-              }
-            });
+            void applyHeroes(activeHeroes, { persist: true });
           }
         })
         .catch((err) => {
-          console.warn('Error fetching homepage heroes, recovering from offline cache:', err);
+          if (cancelled || (err as any)?.name === 'AbortError') return;
+          console.warn('Error fetching homepage heroes, recovering from valid offline cache:', err);
           setRealtimeStatus('offline-recovery');
-          try {
-            const cached = localStorage.getItem('zoal_offline_heroes_cache');
-            if (cached) {
-              const parsed = JSON.parse(cached);
-              if (parsed && parsed.length > 0) {
-                setDbSlides(parsed);
-              }
-            }
-          } catch {}
+          const cached = readCachedHeroes();
+          if (cached.length > 0 && !heroReadyRef.current && !cacheApplyStartedRef.current) {
+            cacheApplyStartedRef.current = true;
+            void applyHeroes(cached, { persist: false });
+          }
         });
     };
+
+    // A valid cached CMS hero can be shown only after its first image decodes.
+    const initialCache = displayedSlidesRef.current;
+    if (initialCache.length > 0) {
+      cacheApplyStartedRef.current = true;
+      void applyHeroes(initialCache, { persist: false });
+    }
 
     // Initial load
     loadHeroes(false);
@@ -302,96 +377,74 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
 
     // Cross-tab and manual synchronization listeners
     const handleCustomUpdate = () => loadHeroes(true);
-    window.addEventListener('zoal_hero_settings_updated', handleCustomUpdate);
-    window.addEventListener('storage', (e) => {
+    const handleStorageUpdate = (e: StorageEvent) => {
       if (e.key === 'zoal_hero_last_update') {
         loadHeroes(true);
       }
-    });
+    };
+    window.addEventListener('zoal_hero_settings_updated', handleCustomUpdate);
+    window.addEventListener('storage', handleStorageUpdate);
 
     return () => {
+      cancelled = true;
+      controller.abort();
       supabaseClient.removeChannel(channel);
       window.removeEventListener('zoal_hero_settings_updated', handleCustomUpdate);
+      window.removeEventListener('storage', handleStorageUpdate);
     };
   }, []);
 
   const isAr = i18n.language === 'ar';
 
-  const slides = dbSlides.length > 0
-    ? dbSlides.map((h) => {
-        // Localization Switch with Fallback-Only-If-Translation-Missing (Prevents cross-language leakage)
-        const rawTitle = isAr
-          ? (h.hero_title_ar && h.hero_title_ar.trim() ? h.hero_title_ar : h.hero_title)
-          : (h.hero_title && h.hero_title.trim() ? h.hero_title : h.hero_title_ar);
+  // The blackletter display font reads best in Title Case. CMS values may be stored in ALL CAPS.
+  const SMALL_WORDS = /^(a|an|and|at|by|for|in|of|on|or|the|to)$/i;
+  // Title Case across the whole headline: small words stay lowercase, except the first word of line 1.
+  const heroLine = (text: string, isFirstLine = false) => {
+    if (isAr || !text) return text;
+    return text
+      .toLowerCase()
+      .split(/\s+/)
+      .map((word, index) =>
+        SMALL_WORDS.test(word) && !(isFirstLine && index === 0)
+          ? word
+          : word.replace(/(^|[-\u2019'])(\p{L})/gu, (_m, prefix, ch) => prefix + ch.toUpperCase())
+      )
+      .join(' ');
+  };
 
-        const titleParts = (rawTitle || '').split('|');
+  const slides = useMemo(() => dbSlides.map((h) => {
+    // Localization switch with fallback only if the translation is missing (prevents cross-language leakage).
+    const rawTitle = isAr
+      ? (h.hero_title_ar && h.hero_title_ar.trim() ? h.hero_title_ar : h.hero_title)
+      : (h.hero_title && h.hero_title.trim() ? h.hero_title : h.hero_title_ar);
 
-        const tag = isAr
-          ? (h.hero_subtitle_ar && h.hero_subtitle_ar.trim() ? h.hero_subtitle_ar : h.hero_subtitle)
-          : (h.hero_subtitle && h.hero_subtitle.trim() ? h.hero_subtitle : h.hero_subtitle_ar);
+    const titleParts = (rawTitle || '').split('|');
 
-        const subtitle = isAr
-          ? (h.hero_description_ar && h.hero_description_ar.trim() ? h.hero_description_ar : h.hero_description)
-          : (h.hero_description && h.hero_description.trim() ? h.hero_description : h.hero_description_ar);
+    const tag = isAr
+      ? (h.hero_subtitle_ar && h.hero_subtitle_ar.trim() ? h.hero_subtitle_ar : h.hero_subtitle)
+      : (h.hero_subtitle && h.hero_subtitle.trim() ? h.hero_subtitle : h.hero_subtitle_ar);
 
-        const cta_text = isAr
-          ? (h.cta_text_ar && h.cta_text_ar.trim() ? h.cta_text_ar : h.cta_text)
-          : (h.cta_text && h.cta_text.trim() ? h.cta_text : h.cta_text_ar);
+    const subtitle = isAr
+      ? (h.hero_description_ar && h.hero_description_ar.trim() ? h.hero_description_ar : h.hero_description)
+      : (h.hero_description && h.hero_description.trim() ? h.hero_description : h.hero_description_ar);
 
-        // Device specific image switching:
-        // Desktop Device: Prefer hero_image_desktop, fallback to hero_image_mobile.
-        // Mobile Device: Prefer hero_image_mobile, fallback to hero_image_desktop.
-        const img = isMobile
-          ? (h.hero_image_mobile && h.hero_image_mobile.trim() ? h.hero_image_mobile : h.hero_image_desktop)
-          : (h.hero_image_desktop && h.hero_image_desktop.trim() ? h.hero_image_desktop : h.hero_image_mobile);
+    const ctaText = isAr
+      ? (h.cta_text_ar && h.cta_text_ar.trim() ? h.cta_text_ar : h.cta_text)
+      : (h.cta_text && h.cta_text.trim() ? h.cta_text : h.cta_text_ar);
 
-        return {
-          line1: titleParts[0] || '',
-          line2: titleParts[1] || '',
-          line3: titleParts[2] || '',
-          line4: titleParts[3] || '',
-          tag: tag,
-          subtitle: subtitle,
-          img: img,
-          cta_text: cta_text,
-          cta_link: h.cta_link || 'store',
-        };
-      })
-    : [
-        {
-          line1: t('home.hero.line1_1'),
-          line2: t('home.hero.line1_2'),
-          line3: t('home.hero.line1_3'),
-          line4: '',
-          tag: t('home.hero.tag1'),
-          subtitle: t('home.hero.sub1'),
-          img: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&q=80&w=1600',
-          cta_text: t('home.hero.shop_button'),
-          cta_link: 'store',
-        },
-        {
-          line1: t('home.hero.line2_1'),
-          line2: t('home.hero.line2_2'),
-          line3: t('home.hero.line2_3'),
-          line4: '',
-          tag: t('home.hero.tag2'),
-          subtitle: t('home.hero.sub2'),
-          img: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=1600',
-          cta_text: t('home.hero.shop_button'),
-          cta_link: 'store',
-        },
-        {
-          line1: t('home.hero.line3_1'),
-          line2: t('home.hero.line3_2'),
-          line3: t('home.hero.line3_3'),
-          line4: t('home.hero.line3_4'),
-          tag: t('home.hero.tag3'),
-          subtitle: t('home.hero.sub3'),
-          img: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&q=80&w=1600',
-          cta_text: t('home.hero.shop_button'),
-          cta_link: 'store',
-        },
-      ];
+    return {
+      line1: titleParts[0] || '',
+      line2: titleParts[1] || '',
+      line3: titleParts[2] || '',
+      line4: titleParts[3] || '',
+      tag: tag || '',
+      subtitle: subtitle || '',
+      img: getHeroImageUrl(h, isMobile),
+      cta_text: ctaText || '',
+      cta_link: h.cta_link || 'store',
+      category: h.category,
+    };
+  }), [dbSlides, isAr, isMobile]);
 
   // SEO metadata is owned by components/SEO.tsx. The hero used to rewrite the
   // document head on every slide change, which produced duplicate and
@@ -508,7 +561,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     setMetaTag('description', finalDesc, false);
 
     // 3. OpenGraph Tags
-    const resolvedOgImg = makeAbsolute(ogImg || 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&q=80&w=1600');
+    const resolvedOgImg = makeAbsolute(ogImg || '/images/collections/thobes.jpeg');
     setMetaTag('og:title', document.title);
     setMetaTag('og:description', finalDesc);
     setMetaTag('og:image', resolvedOgImg);
@@ -580,20 +633,41 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     };
   }, [activeSlide, slides, isAr, dbSlides]);
 
-  // Next / Previous navigation handlers with Infinite Loop support
-  const handleNext = () => {
-    setActiveSlide((prev) => {
-      if (prev < slides.length - 1) return prev + 1;
-      return carouselSettings.loop ? 0 : prev;
-    });
-  };
+  // Next / Previous navigation: preload the target image so copy never lands on the wrong photo.
+  const requestSlideChange = useCallback(async (direction: 1 | -1) => {
+    if (!isHeroReady || slides.length === 0) return;
+    const from = activeSlideRef.current;
+    let target = from + direction;
+    if (target >= slides.length) target = carouselSettings.loop ? 0 : from;
+    if (target < 0) target = carouselSettings.loop ? slides.length - 1 : from;
+    if (target === from) return;
 
-  const handlePrev = () => {
-    setActiveSlide((prev) => {
-      if (prev > 0) return prev - 1;
-      return carouselSettings.loop ? slides.length - 1 : prev;
-    });
-  };
+    const imageUrl = slides[target]?.img;
+    if (!imageUrl) return;
+    const token = ++navSeqRef.current;
+
+    if (!preloadedSlideUrlsRef.current.has(imageUrl)) {
+      const ready = await preloadHeroImage(imageUrl);
+      if (token !== navSeqRef.current) return;
+      if (!ready) {
+        console.warn('[Hero] Target slide image is not ready; keeping the current slide.');
+        return;
+      }
+      preloadedSlideUrlsRef.current.add(imageUrl);
+    }
+
+    if (token !== navSeqRef.current) return;
+    activeSlideRef.current = target;
+    setActiveSlide(target);
+  }, [carouselSettings.loop, isHeroReady, slides]);
+
+  const handleNext = useCallback(() => {
+    void requestSlideChange(1);
+  }, [requestSlideChange]);
+
+  const handlePrev = useCallback(() => {
+    void requestSlideChange(-1);
+  }, [requestSlideChange]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -603,7 +677,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slides.length, carouselSettings.loop]);
+  }, [handleNext, handlePrev]);
 
   // Touch Swipe handlers
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -633,17 +707,45 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     setIsPaused(false);
   };
 
+  // Warm the remaining slide images after the first slide is visible, so carousel
+  // transitions can swap image and copy together without a loading gap.
+  useEffect(() => {
+    if (!isHeroReady || slides.length <= 1) return;
+    let cancelled = false;
+    const warmSlides = () => {
+      slides.forEach((slide) => {
+        if (!slide.img || preloadedSlideUrlsRef.current.has(slide.img)) return;
+        void preloadHeroImage(slide.img).then((ready) => {
+          if (!cancelled && ready) preloadedSlideUrlsRef.current.add(slide.img);
+        });
+      });
+    };
+
+    let initialTimer: ReturnType<typeof setTimeout> | undefined;
+    let idleId: number | undefined;
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(warmSlides, { timeout: 2500 });
+    } else {
+      initialTimer = setTimeout(warmSlides, 600);
+    }
+
+    return () => {
+      cancelled = true;
+      if (initialTimer !== undefined) clearTimeout(initialTimer);
+      if (idleId !== undefined && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+    };
+  }, [isHeroReady, slides]);
+
   // Autoplay timer
   useEffect(() => {
-    if (!carouselSettings.autoplay || isPaused || slides.length === 0 || !carouselSettings.duration || carouselSettings.duration === 0) return;
+    if (!carouselSettings.autoplay || isPaused || slides.length <= 1 || !isHeroReady || !carouselSettings.duration || carouselSettings.duration === 0) return;
     const timer = setInterval(() => {
-      setActiveSlide((prev) => {
-        if (prev < slides.length - 1) return prev + 1;
-        return carouselSettings.loop ? 0 : prev;
-      });
+      handleNext();
     }, carouselSettings.duration * 1000);
     return () => clearInterval(timer);
-  }, [slides.length, isPaused, carouselSettings]);
+  }, [carouselSettings.autoplay, carouselSettings.duration, slides.length, isHeroReady, isPaused, handleNext]);
 
   const pillars = [
     { id: 'coffee', name: t('home.categories.coffee'), desc: t('home.categories.coffee_desc'), icon: Coffee, img: OUR_SPACE_STATIC.coffee },
@@ -652,6 +754,61 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     { id: 'fashion', name: t('home.categories.fashion'), desc: t('home.categories.fashion_desc'), icon: Shirt, img: OUR_SPACE_STATIC.fashion },
     { id: 'thobes', name: t('home.categories.thobes'), desc: t('home.categories.thobes_desc'), icon: ThobeIcon, img: OUR_SPACE_STATIC.thobes },
   ];
+
+  const currentSlide = isHeroReady ? slides[activeSlide] : null;
+
+  if (!currentSlide) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={isAr ? 'جارٍ تحميل العروض المميزة' : 'Loading featured collections'}
+        dir={isAr ? 'rtl' : 'ltr'}
+        className="relative min-h-[100svh] bg-[#01020B] overflow-hidden flex flex-col justify-between"
+      >
+        <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_35%,rgba(212,175,55,0.10),rgba(1,2,11,0)_65%)]" />
+          <div className="absolute inset-x-[5%] top-[18%] bottom-[12%] rounded-sm border border-[#D4AF37]/15" />
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="relative z-20 flex-grow flex items-center px-4 sm:px-6 lg:px-10 pt-[88px] sm:pt-[96px] lg:pt-[108px] pb-10 sm:pb-14"
+        >
+          <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center">
+            <div className="lg:col-span-7 flex flex-col space-y-6">
+              <div className="h-3 w-36 sm:w-48 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/10 animate-pulse" />
+              <div className="min-h-[190px] sm:min-h-[250px] md:min-h-[290px] rounded-sm border border-[#D4AF37]/20 bg-[linear-gradient(135deg,rgba(212,175,55,0.06),rgba(1,2,11,0.2)_45%,rgba(212,175,55,0.03))] px-5 sm:px-7 py-6 flex flex-col justify-center gap-4 animate-pulse">
+                <div className="h-7 sm:h-12 w-[78%] rounded-sm bg-[#D4AF37]/10" />
+                <div className="h-7 sm:h-12 w-[58%] rounded-sm bg-[#D4AF37]/10" />
+                <div className="h-7 sm:h-12 w-[68%] rounded-sm bg-[#D4AF37]/20" />
+              </div>
+              <div className="space-y-2.5 animate-pulse">
+                <div className="h-3 sm:h-3.5 w-[86%] sm:w-[70%] max-w-lg rounded-full bg-white/[0.06]" />
+                <div className="h-3 sm:h-3.5 w-[62%] sm:w-[48%] max-w-lg rounded-full bg-white/[0.05]" />
+              </div>
+              <div className="h-11 sm:h-12 w-44 sm:w-56 rounded-sm border border-[#D4AF37]/25 bg-[#D4AF37]/20 animate-pulse" />
+            </div>
+
+            <div className="lg:col-span-5 w-full">
+              <div className="h-2.5 w-36 mx-auto lg:mx-0 mb-6 rounded-full bg-white/[0.06] animate-pulse" />
+              <div className="grid grid-cols-2 gap-2 sm:gap-4">
+                {[0, 1, 2, 3, 4].map((tile) => (
+                  <div
+                    key={tile}
+                    className={`relative overflow-hidden h-[96px] min-[375px]:h-[106px] sm:h-[168px] md:h-48 border border-[#D4AF37]/15 bg-[linear-gradient(145deg,rgba(212,175,55,0.08),rgba(10,10,10,0.35)_55%,rgba(0,0,0,0.25))] animate-pulse ${tile === 4 ? 'col-span-2' : ''}`}
+                  >
+                    <div className="absolute top-3 right-3 rtl:right-auto rtl:left-3 h-7 w-7 rounded-full border border-[#D4AF37]/20 bg-black/30" />
+                    <div className="absolute inset-x-3 bottom-3 h-2 w-2/5 rounded-full bg-[#D4AF37]/15" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div 
@@ -684,13 +841,15 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
               {/* Cinematic top-and-bottom gradient plus a soft-light blend mask for rich presence */}
               <div className="absolute inset-0 bg-gradient-to-b from-black/90 via-[#000000]/40 to-black z-10" />
               <div className="absolute inset-0 bg-[#0c0c0c]/15 mix-blend-soft-light z-10 pointer-events-none" />
-              <SafeImage
+              <img
                 src={slide.img}
-                isHero={true}
-                alt={`${slide.tag} - ${slide.line1} ${slide.line2} ${slide.line3}`}
-                containerClassName="absolute inset-0 w-full h-full z-0"
-                className="w-full h-full object-cover select-none pointer-events-none"
-                priority={isCurrent}
+                alt={isCurrent ? `${slide.tag} - ${slide.line1} ${slide.line2} ${slide.line3}` : ''}
+                aria-hidden={!isCurrent}
+                loading={isCurrent ? 'eager' : 'lazy'}
+                fetchPriority={isCurrent ? 'high' : 'low'}
+                decoding={isCurrent ? 'sync' : 'async'}
+                draggable={false}
+                className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
               />
             </div>
           );
@@ -718,63 +877,71 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
             {/* Tagline Indicator - Fade in and slide slightly */}
             <motion.div 
               key={`tag-${activeSlide}`}
-              initial={{ opacity: 0 }}
+              initial={{ opacity: 0.85 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="text-[#D4AF37] text-xs tracking-[0.45em] uppercase font-display select-none flex items-center gap-2"
             >
               <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse"></span>
-              {slides[activeSlide].tag}
+              {currentSlide.tag}
             </motion.div>
 
-            {/* Majestic Main Heading with hollow stroke effect - Title rises from bottom! */}
+            {/* Majestic Main Heading - Heritage calligraphic display, Title rises from bottom! */}
             <h1
-              aria-label={[slides[activeSlide]?.line1, slides[activeSlide]?.line2, slides[activeSlide]?.line3, slides[activeSlide]?.line4].filter(Boolean).join(' ')}
-              className="w-full sm:w-auto text-3xl sm:text-5xl md:text-6xl lg:text-[3.25rem] xl:text-7xl font-extrabold tracking-tighter uppercase leading-[0.85] font-display min-h-[150px] sm:min-h-[250px] md:min-h-[290px] flex flex-col justify-center overflow-visible"
+              aria-label={[currentSlide.line1, currentSlide.line2, currentSlide.line3, currentSlide.line4].filter(Boolean).join(' ')}
+              className="w-full max-w-full min-h-[150px] sm:min-h-[250px] md:min-h-[290px] flex flex-col justify-center overflow-visible font-normal normal-case tracking-normal break-words"
+              style={{
+                fontFamily: isAr
+                  ? "'Aref Ruqaa', 'Amiri', serif"
+                  : "'UnifrakturMaguntia', 'UnifrakturCook', 'Pirata One', serif",
+                fontSize: isAr ? 'clamp(2rem, 7.5vw, 5rem)' : 'clamp(2.25rem, 8vw, 5.5rem)',
+                lineHeight: isAr ? 1.3 : 1.05,
+                fontWeight: 400,
+              }}
             >
               <span className="block pb-1">
                 <motion.span 
                   key={`l1-${activeSlide}`}
-                  initial={{ opacity: 0 }}
+                  initial={{ opacity: 0.9 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                  className="block"
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                  className="block text-[#F8F8F8]"
                 >
-                  {slides[activeSlide].line1}
+                  {heroLine(currentSlide.line1, true)}
                 </motion.span>
               </span>
               <span className="block py-1">
                 <motion.span 
                   key={`l2-${activeSlide}`}
-                  initial={{ opacity: 0 }}
+                  initial={{ opacity: 0.9 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                  className="text-stroke-white select-none block hover:text-[#D4AF37]/10 transition-colors duration-500"
+                  transition={{ duration: 0.6, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+                  className="block text-[#F8F8F8] select-none"
                 >
-                  {slides[activeSlide].line2}
+                  {heroLine(currentSlide.line2)}
                 </motion.span>
               </span>
               <span className="block pt-1">
                 <motion.span 
                   key={`l3-${activeSlide}`}
-                  initial={{ opacity: 0 }}
+                  initial={{ opacity: 0.9 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="text-[#D4AF37] block"
+                  transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                  className="block text-[#D4AF37]"
                 >
-                  {slides[activeSlide].line3}
+                  {heroLine(currentSlide.line3)}
                 </motion.span>
               </span>
-              {slides[activeSlide].line4 && (
+              {currentSlide.line4 && (
                 <span className="block pt-1">
                   <motion.span 
                     key={`l4-${activeSlide}`}
-                    initial={{ opacity: 0 }}
+                    initial={{ opacity: 0.9 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                    className="text-[#D4AF37] block"
+                    transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                    className="block text-[#D4AF37]"
                   >
-                    {slides[activeSlide].line4}
+                    {heroLine(currentSlide.line4)}
                   </motion.span>
                 </span>
               )}
@@ -784,32 +951,31 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
             <div className="min-h-[48px] sm:min-h-[60px]">
               <motion.p 
                 key={`sub-${activeSlide}`}
-                initial={{ opacity: 0 }}
+                initial={{ opacity: 0.9 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.6, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
                 className="text-zinc-300 w-[90%] sm:w-auto text-[11px] sm:text-sm tracking-wide max-w-lg leading-relaxed font-sans bg-black/10 backdrop-blur-xs p-1 rounded-sm"
               >
-                {slides[activeSlide].subtitle}
+                {currentSlide.subtitle}
               </motion.p>
             </div>
 
             {/* CTA action buttons - Fixed across all slides */}
             <motion.div 
-              initial={{ opacity: 0 }}
+              initial={{ opacity: 0.92 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.5, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col sm:flex-row items-center gap-4 pt-1 sm:pt-4 sm:mt-auto"
             >
               <button
                 onClick={() => {
                   if (setSelectedCategoryFilter) setSelectedCategoryFilter('all');
-                  setCurrentPage(slides[activeSlide]?.cta_link || 'store');
+                  setCurrentPage(currentSlide.cta_link || 'store');
                 }}
                 className="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 sm:w-auto sm:px-10 sm:py-4 bg-[#D4AF37] text-black text-[11px] sm:text-[10px] font-bold tracking-widest sm:tracking-[0.2em] uppercase whitespace-nowrap hover:bg-white hover:text-black transition-all duration-300 cursor-pointer shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)]"
               >
                 {(() => {
-                  const currentSlide = slides[activeSlide];
-                  const defaultText = currentSlide?.cta_text || t('home.hero.shop_button');
+                  const defaultText = currentSlide.cta_text || t('home.hero.shop_button');
                   if ((currentSlide as any)?.category === 'thobes' || (defaultText && defaultText.toUpperCase().includes('THOBES'))) {
                     return 'EXPLORE COLLECTION';
                   }
@@ -821,9 +987,9 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
             {/* Geographic Location Indicator */}
             <div className="flex flex-wrap items-center gap-4 mt-8 sm:mt-0 pt-2 sm:pt-6">
               <motion.div 
-                initial={{ opacity: 0 }}
+                initial={{ opacity: 0.85 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6 }}
+                transition={{ duration: 0.7, delay: 0.2 }}
                 className="flex items-center gap-1.5 sm:gap-2 text-zinc-500 text-[8px] sm:text-[9px] uppercase tracking-[0.25em] font-mono select-none"
               >
                 <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#D4AF37]/60" />
@@ -836,10 +1002,10 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
           {/* Right Column: Visual Experience Grid as the interactive Pillars (40% equivalent: col-span-5) */}
           <div className="lg:col-span-5 w-full">
             <motion.div 
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0.85, y: 8 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.6 }}
               className="text-[10px] tracking-[0.4em] uppercase text-zinc-300 mb-6 font-display text-center lg:text-left [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]"
             >
               {t('home.hero.our_spaces')}
@@ -881,11 +1047,11 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                         loading="eager"
                         onError={(e) => {
                           const el = e.currentTarget;
-                          const remote = OUR_SPACE_REMOTE_FALLBACK[p.id];
-                          // Swap a broken bundled file for the photo backup once, then hide it.
-                          if (el.dataset.fallbackApplied !== '1' && remote) {
+                          const fallback = OUR_SPACE_FALLBACK[p.id];
+                          // Swap a broken bundled file for the local backup once, then hide it.
+                          if (el.dataset.fallbackApplied !== '1' && fallback) {
                             el.dataset.fallbackApplied = '1';
-                            el.src = remote;
+                            el.src = fallback;
                             return;
                           }
                           el.style.display = 'none';
@@ -929,9 +1095,9 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
 
       {/* Decorative vertical spacer / scroll prompt */}
       <motion.div 
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0.8, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8, duration: 0.8 }}
+        transition={{ delay: 0.3, duration: 0.6 }}
         className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8 flex flex-col items-center"
       >
         {/* Scroll indicator with bounce animation */}

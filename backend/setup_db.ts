@@ -4,6 +4,7 @@
  * migration files in the /migrations directory.
  */
 import { Client } from 'pg';
+import { pgSslOptions } from './pg_tls.ts';
 
 async function setupDatabase() {
   console.warn('⚠️ WARNING: This setup script is deprecated and may be destructive.');
@@ -21,7 +22,7 @@ async function setupDatabase() {
   console.log('🔄 Connecting to Supabase PostgreSQL database...');
   const client = new Client({
     connectionString,
-    ssl: { rejectUnauthorized: false }
+    ssl: pgSslOptions()
   });
 
   try {

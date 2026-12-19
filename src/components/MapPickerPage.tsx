@@ -4,6 +4,7 @@ import { MapPin, Check, X, ZoomIn, ZoomOut, Compass, CheckCircle2, Navigation, L
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { ZOAL_BRANCH } from '../constants';
+import OsmFallbackMap from './OsmFallbackMap';
 
 interface RouteGeoJsonFeature {
   type: 'Feature';
@@ -63,6 +64,8 @@ export default function MapPickerPage() {
   const initialLng = parseFloat(searchParams.get('lng') || String(ZOAL_BRANCH.lng));
   const lang = searchParams.get('lang') || 'ar';
   const isAr = lang === 'ar';
+  const mapboxToken = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
+  const hasMapboxToken = mapboxToken.startsWith('pk.');
 
   const [lat, setLat] = useState<number>(() => (Number.isFinite(initialLat) ? initialLat : ZOAL_BRANCH.lat));
   const [lng, setLng] = useState<number>(() => (Number.isFinite(initialLng) ? initialLng : ZOAL_BRANCH.lng));
@@ -172,11 +175,8 @@ export default function MapPickerPage() {
     let mapLoaded = false;
 
     if (!token.startsWith('pk.')) {
-      const message = isAr
-        ? 'الخريطة غير مهيأة. أضف مفتاح VITE_MAPBOX_PUBLIC_TOKEN إلى إعدادات النشر.'
-        : 'Map is not configured. Add VITE_MAPBOX_PUBLIC_TOKEN to the deployment environment.';
-      console.error(message);
-      setMapboxError(message);
+      // No Mapbox token: use the OpenStreetMap fallback map instead of blocking the page.
+      setMapboxError('');
       setIsMapboxReady(false);
       mapboxReadyRef.current = false;
       return () => {
@@ -254,7 +254,7 @@ export default function MapPickerPage() {
         console.error('Mapbox map error.', event?.error || event);
         if (!mapLoaded && !cancelled) {
           setIsMapboxReady(false);
-          setMapboxError(isAr ? `মানচিত্র লোড হয়নি: ${message}` : `Mapbox map failed to load: ${message}`);
+          setMapboxError(isAr ? `تعذر تحميل الخريطة: ${message}` : `Mapbox map failed to load: ${message}`);
         }
       });
       map.on('style.load', () => {
@@ -291,7 +291,7 @@ export default function MapPickerPage() {
       console.error('Mapbox initialization failed.', error);
       setIsMapboxReady(false);
       mapboxReadyRef.current = false;
-      setMapboxError(isAr ? 'Mapbox মানচিত্র শুরু করা যায়নি।' : 'Mapbox could not initialize the map.');
+      setMapboxError(isAr ? 'تعذر تهيئة الخريطة.' : 'Mapbox could not initialize the map.');
     }
 
     return () => {
@@ -667,8 +667,14 @@ export default function MapPickerPage() {
   }, []);
 
   const handleRecenter = () => {
-    if (currentLocation && mapboxMapRef.current) mapboxMapRef.current.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 16, duration: 700 });
-    else handleUseCurrentGPS();
+    if (currentLocation) {
+      setLat(currentLocation.lat);
+      setLng(currentLocation.lng);
+      setZoom(16);
+      if (mapboxMapRef.current) mapboxMapRef.current.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 16, duration: 700 });
+    } else {
+      handleUseCurrentGPS();
+    }
   };
 
   const handleZoomIn = () => {
@@ -686,6 +692,8 @@ export default function MapPickerPage() {
       mapboxMapRef.current.setZoom(newZoom);
     }
   };
+
+  const usingFallbackMap = !hasMapboxToken || !!mapboxError;
 
   return (
     <div className="relative w-screen h-[100dvh] min-h-[100svh] bg-[#0a0a0a] text-white flex flex-col overflow-hidden font-sans select-none" dir={isAr ? 'rtl' : 'ltr'}>
@@ -771,24 +779,29 @@ export default function MapPickerPage() {
             style={{ minHeight: '100%' }}
           />
 
-          {!isMapboxReady && !mapboxError && (
+          {usingFallbackMap && (
+            <OsmFallbackMap
+              lat={lat}
+              lng={lng}
+              zoom={zoom}
+              showBranch
+              currentLocation={currentLocation}
+              onSelect={(newLat, newLng) => {
+                clearPoiMarkers();
+                setActiveCategory(null);
+                setLat(newLat);
+                setLng(newLng);
+              }}
+              className="absolute inset-0 z-[1]"
+            />
+          )}
+
+          {!isMapboxReady && !usingFallbackMap && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0a0a0a]/90 pointer-events-none">
               <Loader2 className="w-6 h-6 text-[#D4AF37] animate-spin" />
               <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
                 {isAr ? 'جاري تحميل الخريطة...' : 'Loading map...'}
               </p>
-            </div>
-          )}
-
-          {mapboxError && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0a0a0a]/95 p-6">
-              <div className="max-w-sm text-center space-y-2">
-                <MapPin className="w-7 h-7 text-[#D4AF37] mx-auto" />
-                <p className="text-sm font-bold uppercase tracking-wider text-white">
-                  {isAr ? 'الخريطة غير متاحة' : 'Map unavailable'}
-                </p>
-                <p className="text-[11px] leading-relaxed text-zinc-400 font-mono break-words">{mapboxError}</p>
-              </div>
             </div>
           )}
         </div>

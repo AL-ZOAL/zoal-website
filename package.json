@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "tsx app.ts",
     "migrate": "tsx backend/migrate.ts",
+    "migrate:plan": "tsx backend/migrate.ts --plan",
+    "migrate:apply": "tsx backend/migrate.ts --apply",
     "build": "vite build && esbuild app.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
