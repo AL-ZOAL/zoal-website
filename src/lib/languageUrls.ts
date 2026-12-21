@@ -6,7 +6,7 @@
 
 export type SiteLanguage = 'en' | 'ar';
 
-export function isArabicPath(pathname: string): boolean {
+function isArabicPath(pathname: string): boolean {
   return pathname === '/ar' || pathname.startsWith('/ar/');
 }
 

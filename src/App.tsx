@@ -17,7 +17,7 @@ import Footer from './components/Footer';
 import { formatCurrency } from './utils';
 import { LUX_EASE } from './lib/motion';
 import { supabaseClient } from './lib/supabaseClient';
-import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from './lib/languageUrls';
+import { getLanguageFromPath, legacyLanguageRedirect, localizedPath, stripLanguagePrefix } from './lib/languageUrls';
 import GlobalNotificationRenderer from './components/GlobalNotificationRenderer';
 import { dispatchNotification } from './lib/notificationDispatcher';
 import SEO from './components/SEO';
@@ -168,6 +168,7 @@ function AppContent() {
   const routeInitializedRef = useRef(false);
   const [currentPage, setCurrentPage] = useState<string>('home');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [pendingProductId, setPendingProductId] = useState<string | null>(null);
   const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
 
@@ -640,15 +641,16 @@ function AppContent() {
     }
   }, []);
 
-  const navigateTo = useCallback((page: string, options: { replace?: boolean; lang?: 'ar' | 'en' } = {}) => {
+  const navigateTo = useCallback((page: string, options: { replace?: boolean; lang?: 'ar' | 'en'; keepSearch?: boolean; keepPath?: boolean } = {}) => {
     setSelectedProduct(null);
     setSelectedPost(null);
+    if (!options.keepSearch) setPendingProductId(null);
     const nextPath = getPathFromPage(page);
 
     if (typeof window !== 'undefined') {
       const pageLang = options.lang || (getLanguageFromPath(window.location.pathname) === 'ar' || i18n.language === 'ar' ? 'ar' : 'en');
-      const querySuffix = page === 'payment-simulate' ? window.location.search : '';
-      const nextUrl = localizedPath(nextPath + querySuffix, pageLang);
+      const querySuffix = options.keepSearch || page === 'payment-simulate' ? window.location.search : '';
+      const nextUrl = localizedPath(options.keepPath ? window.location.pathname + window.location.search : nextPath + querySuffix, pageLang);
       const currentUrl = window.location.pathname + window.location.search;
       if (currentUrl !== nextUrl) {
         if (options.replace) window.history.replaceState(null, '', nextUrl);
@@ -664,6 +666,36 @@ function AppContent() {
   }, [i18n]);
 
   const handleSetCurrentPage = navigateTo;
+
+  // Product detail pages keep their canonical URL: /store?product=<id> or /ar/store?product=<id>.
+  const openProduct = useCallback((product: Product) => {
+    setSelectedProduct(product);
+    setPendingProductId(null);
+    setCurrentPage('store');
+    if (typeof window !== 'undefined') {
+      const nextUrl = localizedPath(`/store?product=${encodeURIComponent(product.id)}`, getLanguageFromPath(window.location.pathname));
+      window.history.pushState(null, '', nextUrl);
+    }
+  }, []);
+
+  const closeProduct = useCallback(() => {
+    setSelectedProduct(null);
+    if (typeof window !== 'undefined') {
+      const nextUrl = localizedPath('/store', getLanguageFromPath(window.location.pathname));
+      window.history.pushState(null, '', nextUrl);
+    }
+  }, []);
+
+  // Open a product from the URL after the catalog finishes loading.
+  useEffect(() => {
+    if (!pendingProductId || selectedProduct) return;
+    const match = allProducts.find((product) => product.id === pendingProductId);
+    if (match) {
+      setSelectedProduct(match);
+      setCurrentPage('store');
+      setPendingProductId(null);
+    }
+  }, [allProducts, pendingProductId, selectedProduct]);
 
   const handleLogout = useCallback(() => {
     setLogoutModalStatus('confirm');
@@ -838,6 +870,7 @@ function AppContent() {
 
   const getPageFromPath = (rawPath: string) => {
     const path = stripLanguagePrefix(rawPath);
+    if (path.startsWith('/blog/')) return 'blog';
     switch (path) {
       case '/':
       case '':
@@ -922,6 +955,9 @@ function AppContent() {
 
   useEffect(() => {
     const applyPath = () => {
+      // Old ?lang= links also work when the page is served without the server redirect.
+      const legacyTarget = legacyLanguageRedirect(window.location.pathname, window.location.search.slice(1));
+      if (legacyTarget) window.history.replaceState(null, '', legacyTarget);
       const rawPath = window.location.pathname || '/';
       const pathLang = getLanguageFromPath(rawPath);
       // The English home page can still open in Arabic for a saved preference.
@@ -932,8 +968,11 @@ function AppContent() {
         try { localStorage.setItem('zoal_language', effectiveLang); } catch (_) {}
       }
       const page = getPageFromPath(rawPath);
+      const productId = page === 'store' ? new URLSearchParams(window.location.search).get('product') : null;
+      const isBlogArticle = stripLanguagePrefix(rawPath).startsWith('/blog/');
+      setPendingProductId(productId);
       routeInitializedRef.current = true;
-      navigateTo(page, { replace: true, lang: effectiveLang });
+      navigateTo(page, { replace: true, lang: effectiveLang, keepSearch: !!productId, keepPath: isBlogArticle });
     };
 
     window.addEventListener('popstate', applyPath);
@@ -1385,12 +1424,12 @@ function AppContent() {
         {selectedProduct ? (
         <ProductDetail
           product={selectedProduct}
-          onBack={() => setSelectedProduct(null)}
+          onBack={closeProduct}
           onAddToCart={handleAddToCart}
           onToggleWishlist={handleToggleWishlist}
           wishlist={wishlist}
           setCurrentPage={setCurrentPage}
-          onProductSelect={setSelectedProduct}
+          onProductSelect={openProduct}
           currentUser={currentUser}
           orders={orders}
         />
@@ -1474,7 +1513,7 @@ function AppContent() {
                           viewport={{ once: true, amount: 0.2 }}
                           transition={{ duration: 0.45, ease: 'easeOut', delay: Math.min(index * 0.06, 0.18) }}
                           onClick={() => {
-                            setSelectedProduct(item);
+                            openProduct(item);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
                           className={`w-[72vw] xs:w-[70vw] sm:w-[68vw] max-w-[340px] shrink-0 snap-center transition-[transform,opacity] duration-400 ease-out transform-gpu will-change-transform cursor-pointer ${
@@ -1541,7 +1580,7 @@ function AppContent() {
                         }}
                         key={`desktop-featured-${item.id}-${index}`}
                         onClick={() => {
-                          setSelectedProduct(item);
+                          openProduct(item);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className="group bg-[#050505] border border-white/5 hover:border-gold-pure/25 rounded-sm overflow-hidden flex flex-col justify-between h-full hover:shadow-[0_4px_25px_rgba(212,175,55,0.06)] cursor-pointer"
@@ -1592,7 +1631,7 @@ function AppContent() {
           {currentPage === 'store' && (
             <Store
               onProductSelect={(prod) => {
-                setSelectedProduct(prod);
+                openProduct(prod);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onAddToCart={handleAddToCart}
@@ -1609,7 +1648,7 @@ function AppContent() {
                 setCurrentPage={setCurrentPage}
                 setSelectedCategoryFilter={setSelectedCategoryFilter}
                 onProductSelect={(prod) => {
-                  setSelectedProduct(prod);
+                  openProduct(prod);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onAddToCart={handleAddToCart}
@@ -1707,7 +1746,7 @@ function AppContent() {
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   wishlist={wishlist}
                   onToggleWishlist={handleToggleWishlist}
-                  onSelectProduct={setSelectedProduct}
+                  onSelectProduct={openProduct}
                   onAddToCart={handleAddToCart}
                   setCurrentPage={setCurrentPage}
                   deliveryZones={deliveryZones}
@@ -1732,7 +1771,7 @@ function AppContent() {
             <div className="overflow-x-hidden max-w-full min-w-0">
               <NotFound 
                 setCurrentPage={setCurrentPage} 
-                onProductSelect={setSelectedProduct} 
+                onProductSelect={openProduct} 
                 setSelectedCategoryFilter={setSelectedCategoryFilter} 
               />
             </div>
@@ -1751,7 +1790,7 @@ function AppContent() {
                 setDiscountPercent={setDiscountPercent}
                 setCurrentPage={setCurrentPage}
                 onSelectProduct={(prod) => {
-                  setSelectedProduct(prod);
+                  openProduct(prod);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
               />
@@ -1772,8 +1811,7 @@ function AppContent() {
                   if (source === 'buy-now' && productStr) {
                     try {
                       const prod = JSON.parse(productStr);
-                      setSelectedProduct(prod);
-                      navigateTo('store');
+                      openProduct(prod);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                       return;
                     } catch (e) {
@@ -1786,7 +1824,7 @@ function AppContent() {
                 deliveryZones={deliveryZones}
                 currentUser={currentUser}
                 onSelectProduct={(prod) => {
-                  setSelectedProduct(prod);
+                  openProduct(prod);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
               />
@@ -1847,7 +1885,7 @@ function AppContent() {
                 onUpdateOrderStatus={handleUpdateOrderStatus}
                 wishlist={wishlist}
                 onToggleWishlist={handleToggleWishlist}
-                onSelectProduct={setSelectedProduct}
+                onSelectProduct={openProduct}
                 onAddToCart={handleAddToCart}
                 setCurrentPage={setCurrentPage}
                 deliveryZones={deliveryZones}
@@ -1878,7 +1916,7 @@ function AppContent() {
                 wishlist={wishlist}
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={handleAddToCart}
-                onSelectProduct={setSelectedProduct}
+                onSelectProduct={openProduct}
                 setCurrentPage={setCurrentPage}
               />
             </div>

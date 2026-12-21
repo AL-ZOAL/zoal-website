@@ -33,7 +33,6 @@ import * as staffModule from './server/staff';
 import * as thirdPartyIntegrationsModule from './server/third_party_integrations';
 import pg from 'pg';
 import { resolveShippingOptions, calculateAuthoritativeShippingFee, getProvider, isMockShippingEnabled } from './server/shipping';
-import { legacyLanguageRedirect } from './src/lib/languageUrls';
 const { Client } = pg;
 
 const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo-transparent.png';
@@ -109,21 +108,6 @@ app.use(xssSanitizerMiddleware);
 
 // Validate requests to prevent Cross-Site Request Forgery (CSRF)
 app.use(csrfProtectionMiddleware);
-
-// Send old language-query URLs to their clean language path with a permanent redirect.
-app.use((req, res, next) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (req.path.startsWith('/api') || /\.[a-zA-Z0-9]+$/.test(req.path)) return next();
-  const rawUrl = req.originalUrl || req.url || '';
-  const queryIndex = rawUrl.indexOf('?');
-  const search = queryIndex >= 0 ? rawUrl.slice(queryIndex + 1) : '';
-  const legacyTarget = legacyLanguageRedirect(req.path, search);
-  if (legacyTarget) return res.redirect(301, legacyTarget);
-  if (req.path === '/ar/') {
-    return res.redirect(301, `/ar${search ? `?${search}` : ''}`);
-  }
-  return next();
-});
 
 // Establish rate-limiting on API endpoints to prevent brute-forcing and DoS
 app.use('/api/ai', rateLimiterMiddleware(20, 15 * 60 * 1000)); // Stricter limit for AI (20 requests/15 mins)

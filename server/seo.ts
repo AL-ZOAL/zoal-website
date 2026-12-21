@@ -1,7 +1,6 @@
 import { Client } from 'pg';
 import { ARTICLES } from '../src/data';
 import { friendlyToUUID } from '../src/lib/uuidMapper';
-import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from '../src/lib/languageUrls';
 import { getSupabaseClient } from './supabase';
 import { pgSslOptions } from '../backend/pg_tls';
 
@@ -179,16 +178,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   const brandSettings = await getBrandingSettings();
   const brandName = brandSettings.businessName.split(' ')[0];
   const baseUrl = `https://${host}`;
-  const explicitLang = String(query.lang || query.hl || '').trim().toLowerCase();
-  const isAr = explicitLang === 'ar' ? true : explicitLang === 'en' ? false : getLanguageFromPath(pathUrl) === 'ar';
-  const lang: 'ar' | 'en' = isAr ? 'ar' : 'en';
-  const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
-  const localizeHref = (href: string): string => {
-    if (!isAr || typeof href !== 'string' || !href.startsWith(baseUrl)) return href;
-    const rest = href.slice(baseUrl.length) || '/';
-    return `${baseUrl}${localizedPath(rest, 'ar')}`;
-  };
-  let canonicalUrl = `${baseUrl}${localizedPath(normalizedPath, lang)}`;
+  let canonicalUrl = `${baseUrl}${pathUrl}`;
+  const isAr = query.lang === 'ar' || query.hl === 'ar' || pathUrl.startsWith('/ar');
 
   // Default values
   let seoTitle = `${brandSettings.businessName} | Premium Coffee, Pastry, Couture, & Sandstone Accessories`;
@@ -214,17 +205,17 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   }
 
   // Determine dynamic routing type
-  const isProductPage = normalizedPath.includes('/product/') || query.product;
-  const isCategoryPage = normalizedPath.includes('/category/') || query.category;
-  const isCollectionPage = normalizedPath.includes('/collection/') || query.collection;
-  const isBlogPage = normalizedPath.includes('/blog/') || query.post || (normalizedPath === '/blog' && query.id);
+  const isProductPage = pathUrl.includes('/product/') || query.product;
+  const isCategoryPage = pathUrl.includes('/category/') || query.category;
+  const isCollectionPage = pathUrl.includes('/collection/') || query.collection;
+  const isBlogPage = pathUrl.includes('/blog/') || query.post || (pathUrl === '/blog' && query.id);
 
   if (isProductPage) {
     const products = await getProducts();
     // Extract product ID
     let prodId = query.product || '';
-    if (!prodId && normalizedPath.includes('/product/')) {
-      prodId = normalizedPath.split('/product/')[1]?.split('?')[0];
+    if (!prodId && pathUrl.includes('/product/')) {
+      prodId = pathUrl.split('/product/')[1]?.split('?')[0];
     }
     
     const product = products.find(p => p.id === prodId || friendlyToUUID(p.id) === prodId);
@@ -291,8 +282,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   } else if (isCategoryPage) {
     let catId = query.category || '';
-    if (!catId && normalizedPath.includes('/category/')) {
-      catId = normalizedPath.split('/category/')[1]?.split('?')[0];
+    if (!catId && pathUrl.includes('/category/')) {
+      catId = pathUrl.split('/category/')[1]?.split('?')[0];
     }
     const info = CATEGORY_SEO_INFO[catId] || CATEGORY_SEO_INFO['coffee'];
     seoTitle = `${info.title} | ${brandSettings.businessName}`;
@@ -309,8 +300,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     });
   } else if (isCollectionPage) {
     let collectionName = query.collection || '';
-    if (!collectionName && normalizedPath.includes('/collection/')) {
-      collectionName = decodeURIComponent(normalizedPath.split('/collection/')[1]?.split('?')[0]);
+    if (!collectionName && pathUrl.includes('/collection/')) {
+      collectionName = decodeURIComponent(pathUrl.split('/collection/')[1]?.split('?')[0]);
     }
     const info = COLLECTION_SEO_INFO[collectionName] || {
       title: `${collectionName} Curated Collection | ${brandSettings.businessName}`,
@@ -337,8 +328,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     });
   } else if (isBlogPage) {
     let blogId = query.post || query.id || '';
-    if (!blogId && normalizedPath.includes('/blog/')) {
-      blogId = normalizedPath.split('/blog/')[1]?.split('?')[0];
+    if (!blogId && pathUrl.includes('/blog/')) {
+      blogId = pathUrl.split('/blog/')[1]?.split('?')[0];
     }
     
     let dbArticle: any = null;
@@ -370,7 +361,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       if (article.canonical_url) {
         canonicalUrl = article.canonical_url;
       } else {
-        canonicalUrl = `${baseUrl}${localizedPath(`/blog/${article.slug || article.id}`, lang)}`;
+        canonicalUrl = `${baseUrl}/blog/${article.slug || article.id}`;
       }
 
       // Gemini generation for dynamic blog article if needed
@@ -394,7 +385,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       seoDesc = isAr
         ? `مقالات حصرية في بروتوكولات القهوة السعودية، فن خياطة الزري الألماني، والتصاميم التراثية الفاخرة.`
         : `Read stories on saudi coffee protocols, the artistry of German gold wire zari sewing, Al-Ahsa architectural details, and seasonal designer launches.`;
-      canonicalUrl = `${baseUrl}${localizedPath('/blog', lang)}`;
+      canonicalUrl = `${baseUrl}/blog`;
       breadcrumbs.push({
         '@type': 'ListItem',
         'position': 2,
@@ -404,7 +395,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   } else {
     // Static Routes Mapping
-    switch (normalizedPath) {
+    switch (pathUrl) {
       case '/':
       case '/home':
         seoTitle = `${brandName} | Bespoke Saudi Couture, Speciality Coffee & Homeware`;
@@ -477,12 +468,6 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   }
 
-  if (productSchema) {
-    productSchema['@id'] = localizeHref(productSchema['@id']);
-    if (productSchema.offers?.url) productSchema.offers.url = localizeHref(productSchema.offers.url);
-  }
-  const localizedBreadcrumbs = breadcrumbs.map((crumb: any) => ({ ...crumb, item: localizeHref(crumb.item) }));
-
   // Pre-bake fully built response object
   const seoResult = {
     title: seoTitle,
@@ -493,10 +478,9 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     ogType: ogType,
     ogImage: ogImage.startsWith('http') ? ogImage : `${baseUrl}${ogImage}`,
     businessName: brandSettings.businessName,
-    breadcrumbs: localizedBreadcrumbs,
+    breadcrumbs: breadcrumbs,
     productSchema: productSchema,
-    brandSettings: brandSettings,
-    lang
+    brandSettings: brandSettings
   };
 
   // Save to cache
@@ -511,13 +495,16 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
   const pathUrl = req.path;
   const seo = await generateSEOMetadata(pathUrl, req.query, host);
 
-  // 1. Alternate language URL definitions: /page and /ar/page.
-  const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
-  const productParam = req.query?.product ? `product=${encodeURIComponent(String(req.query.product))}` : '';
-  const cleanQuery = productParam ? `?${productParam}` : '';
-  const altLangAr = `https://${host}${localizedPath(normalizedPath, 'ar')}${cleanQuery}`;
-  const altLangEn = `https://${host}${localizedPath(normalizedPath, 'en')}${cleanQuery}`;
-  const altLangDefault = altLangEn;
+  // 1. Alternate language URL definitions (dynamic hreflang)
+  const queryAr = { ...req.query, lang: 'ar' };
+  const queryEn = { ...req.query, lang: 'en' };
+  const getQueryStr = (q: any) => {
+    const s = new URLSearchParams(q).toString();
+    return s ? `?${s}` : '';
+  };
+  const altLangAr = `https://${host}${pathUrl}${getQueryStr(queryAr)}`;
+  const altLangEn = `https://${host}${pathUrl}${getQueryStr(queryEn)}`;
+  const altLangDefault = `https://${host}${pathUrl}${getQueryStr(req.query)}`;
 
   const alternateLanguagesTags = `
     <link rel="alternate" hreflang="ar" href="${altLangAr}" />

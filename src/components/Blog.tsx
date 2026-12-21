@@ -16,6 +16,7 @@ import { BlogHome } from './blog/BlogHome';
 import { BlogArticle } from './blog/BlogArticle';
 import { BlogSearch } from './blog/BlogSearch';
 import { BlogGridPage } from './blog/BlogGridPage';
+import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from '../lib/languageUrls';
 
 type BlogView = 'home' | 'article' | 'category' | 'tag' | 'author' | 'search' | 'archive' | 'trending';
 
@@ -65,10 +66,62 @@ export default function Blog({ onPostSelect, currentUser }: BlogProps) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentView, selectedPost, selectedId]);
 
+  const syncBlogUrl = (path: string) => {
+    if (typeof window === 'undefined') return;
+    const nextUrl = localizedPath(path, getLanguageFromPath(window.location.pathname));
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  };
+
   const handlePostClick = (post: BlogPost) => {
     setSelectedPost(post);
     setCurrentView('article');
+    syncBlogUrl(`/blog/${encodeURIComponent(post.slug || post.id)}`);
   };
+
+  const handleBackToBlog = () => {
+    setSelectedPost(null);
+    setCurrentView('home');
+    syncBlogUrl('/blog');
+  };
+
+  // Open an article when the visitor lands on /blog/<slug> or /ar/blog/<slug>.
+  useEffect(() => {
+    let cancelled = false;
+    const loadFromPath = async () => {
+      const path = stripLanguagePrefix(window.location.pathname);
+      if (!path.startsWith('/blog/')) return;
+      const slug = decodeURIComponent(path.slice('/blog/'.length).split('/')[0] || '');
+      if (!slug) return;
+      try {
+        const posts = await blogService.getPosts({ status: 'published' });
+        if (cancelled) return;
+        const match = posts.find((post) => post.slug === slug || post.id === slug);
+        if (match) {
+          setSelectedPost(match);
+          setCurrentView('article');
+        }
+      } catch (error) {
+        console.warn('Failed to open blog article from URL:', error);
+      }
+    };
+    const onPopState = () => {
+      const path = stripLanguagePrefix(window.location.pathname);
+      if (path.startsWith('/blog/')) {
+        loadFromPath();
+      } else {
+        setSelectedPost(null);
+        setCurrentView('home');
+      }
+    };
+    loadFromPath();
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
 
   const handleCategoryClick = (id: string) => {
     setSelectedId(id);
@@ -99,7 +152,7 @@ export default function Blog({ onPostSelect, currentUser }: BlogProps) {
         {currentView === 'article' && selectedPost && (
           <BlogArticle 
             post={selectedPost} 
-            onBack={() => setCurrentView('home')} 
+            onBack={handleBackToBlog} 
             onPostClick={handlePostClick}
             onAuthorClick={handleAuthorClick}
             currentUser={currentUser}
