@@ -67,7 +67,7 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO;
                     }}
-                    className="w-[145%] h-[145%] max-w-[145%] object-cover select-none pointer-events-none shrink-0"
+                    className="w-full h-full object-cover select-none pointer-events-none shrink-0"
                   />
                 </div>
               </div>

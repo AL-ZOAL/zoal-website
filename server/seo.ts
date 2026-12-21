@@ -7,13 +7,32 @@ import { pgSslOptions } from '../backend/pg_tls';
 // Cache to prevent calling Gemini API or Database repeatedly for same static requests
 const seoCache = new Map<string, any>();
 
+const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
+const LEGACY_BRANDING_LOGOS = new Set([
+  '/images/branding/zoal%20logo.4.jpeg',
+  '/images/branding/zoal logo.4.jpeg',
+  '/images/branding/zoal-logo.jpg',
+  '/images/branding/zoal-logo-4.jpg',
+  '/images/branding/zoal-logo-4.png',
+  '/images/zoal-logo-4.jpg',
+  '/images/zoal_logo_transparent.png',
+  '/images/branding/zoal%20logo,4-1.jpeg',
+  '/assets/branding/zoal-main-logo.jpg',
+  '/assets/branding/favicon.jpg'
+]);
+const resolveBrandingLogo = (value: unknown): string => {
+  if (typeof value !== 'string' || !value.trim()) return DEFAULT_BRANDING_LOGO;
+  const cleaned = value.trim();
+  return LEGACY_BRANDING_LOGOS.has(cleaned) ? DEFAULT_BRANDING_LOGO : cleaned;
+};
+
 // Helper to query branding settings
 async function getBrandingSettings(): Promise<any> {
   const connectionString = process.env.DATABASE_URL;
   const defaultSettings = {
     businessName: 'AL ZOAL Enterprise',
-    businessLogo: '/images/branding/zoal%20logo.4.jpeg',
-    favicon: '/images/branding/zoal%20logo.4.jpeg',
+    businessLogo: DEFAULT_BRANDING_LOGO,
+    favicon: DEFAULT_BRANDING_LOGO,
     address: 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia',
     email: 'alzoal3003@gmail.com',
     phone: '+966 56 769 9315',
@@ -38,8 +57,8 @@ async function getBrandingSettings(): Promise<any> {
       const row = result.rows[0];
       return {
         businessName: row.business_name || defaultSettings.businessName,
-        businessLogo: row.business_logo || defaultSettings.businessLogo,
-        favicon: row.favicon || defaultSettings.favicon,
+        businessLogo: resolveBrandingLogo(row.business_logo),
+        favicon: resolveBrandingLogo(row.favicon),
         address: row.address || defaultSettings.address,
         email: row.email || defaultSettings.email,
         phone: row.phone || defaultSettings.phone,

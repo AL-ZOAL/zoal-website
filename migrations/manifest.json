@@ -330,5 +330,9 @@
   {
     "name": "073_restore_business_insights_core_stats.sql",
     "sha256": "f7d9ffc0ffe58ff38f617885fb53f229f7058ca9901669bdc0c2c19fd7d09675"
+  },
+  {
+    "name": "074_use_zoallogo_branding_asset.sql",
+    "sha256": "f00ee1ca8075267bd2e748d909d57f1fb7f735105fb1e9cc0c64837d76e1155c"
   }
 ]

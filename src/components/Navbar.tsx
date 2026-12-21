@@ -160,7 +160,7 @@ export default React.memo(function Navbar({
                   decoding="async"
                   onLoad={() => setLogoLoaded(true)}
                   onError={handleLogoError}
-                  className={`zoal-logo-mark relative z-10 w-[145%] h-[145%] max-w-[145%] object-cover select-none pointer-events-none shrink-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03] ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
+                  className={`zoal-logo-mark relative z-10 w-full h-full object-cover select-none pointer-events-none shrink-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03] ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
                 />
               </div>
             </div>

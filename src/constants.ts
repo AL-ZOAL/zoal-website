@@ -4,10 +4,10 @@
  */
 
 export const BRANDING = {
-  LOGO: '/images/branding/zoal%20logo.4.jpeg',
-  LOGO_DARK: '/images/branding/zoal%20logo.4.jpeg',
-  LOGO_LIGHT: '/images/branding/zoal%20logo.4.jpeg',
-  FAVICON: '/images/branding/zoal%20logo.4.jpeg'
+  LOGO: '/images/branding/zoallogo.jpg',
+  LOGO_DARK: '/images/branding/zoallogo.jpg',
+  LOGO_LIGHT: '/images/branding/zoallogo.jpg',
+  FAVICON: '/images/branding/zoallogo.jpg'
 };
 
 /** Fixed physical location of the ZOAL flagship store in Al Hofuf. Map pins must never move it. */

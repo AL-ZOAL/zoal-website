@@ -298,7 +298,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let label = page.label[lang];
     let indexable = page.indexable;
     let ogType: string = page.ogType || 'website';
-    let image = absoluteUrl(settings.businessLogo) || `${origin}/images/branding/zoal%20logo.4.jpeg`;
+    let image = absoluteUrl(settings.businessLogo) || `${origin}/images/branding/zoallogo.jpg`;
     let imageAlt = isAr ? `شعار ${settings.businessName}` : `${settings.businessName} logo`;
     let productName = '';
     let productBrand = settings.businessName;
