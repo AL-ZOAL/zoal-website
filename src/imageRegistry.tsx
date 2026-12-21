@@ -37,7 +37,7 @@ export const IMAGE_FALLBACKS: Record<string, string> = {
   'thobes.jpg': '/images/collections/thobes.jpeg',
 
   // Branches
-  '/src/assets/images/branch-al-hofuf.jpg': '/images/branding/zoallogo.jpg',
+  '/src/assets/images/branch-al-hofuf.jpg': '/images/branding/zoallogo-transparent.png',
 
   // Blog / Articles
   '/src/assets/images/blog-saffron-ritual.jpg': '/images/collections/coffee.jpeg',

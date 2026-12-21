@@ -6,10 +6,11 @@ import { pgSslOptions } from './pg_tls.ts';
 // Cache to prevent calling Gemini API or Database repeatedly for same static requests
 const seoCache = new Map<string, any>();
 
-const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
+const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo-transparent.png';
 const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo-favicon.png';
 const DEFAULT_SOCIAL_IMAGE = '/images/branding/zoallogo-og.jpg';
 const LEGACY_BRANDING_LOGOS = new Set([
+  '/images/branding/zoallogo.jpg',
   '/images/branding/zoal%20logo.4.jpeg',
   '/images/branding/zoal logo.4.jpeg',
   '/images/branding/zoal-logo.jpg',

@@ -4,9 +4,9 @@
  */
 
 export const BRANDING = {
-  LOGO: '/images/branding/zoallogo.jpg',
-  LOGO_DARK: '/images/branding/zoallogo.jpg',
-  LOGO_LIGHT: '/images/branding/zoallogo.jpg',
+  LOGO: '/images/branding/zoallogo-transparent.png',
+  LOGO_DARK: '/images/branding/zoallogo-transparent.png',
+  LOGO_LIGHT: '/images/branding/zoallogo-transparent.png',
   FAVICON: '/images/branding/zoallogo-favicon.png',
   SOCIAL_IMAGE: '/images/branding/zoallogo-og.jpg'
 };

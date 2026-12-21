@@ -338,5 +338,9 @@
   {
     "name": "075_optimize_zoal_branding_favicon.sql",
     "sha256": "ae8f8facedd2f65909cd8ef6bac7c4a345591b7b8d089ee91a7930545e8f66bf"
+  },
+  {
+    "name": "076_use_transparent_branding_logo.sql",
+    "sha256": "b76aedc5fb0f63e262f235a1091b7e8591b1445d9ba605e2d0047757a7f380f1"
   }
 ]
