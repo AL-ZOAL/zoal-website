@@ -54,10 +54,18 @@ const getValidLogo = (logoPath: any, fallback: string = BRANDING.LOGO): string =
   return fallback;
 };
 
+const getValidFavicon = (faviconPath: any): string => {
+  if (typeof faviconPath !== 'string' || faviconPath.trim() === '') return BRANDING.FAVICON;
+  const cleaned = faviconPath.trim();
+  const isFullSizeLogo = cleaned === BRANDING.LOGO || cleaned.endsWith(BRANDING.LOGO);
+  if (isFullSizeLogo || LEGACY_LOGO_PATHS.some((legacy) => cleaned.includes(legacy))) return BRANDING.FAVICON;
+  return cleaned;
+};
+
 export const sanitizeSettingsForClient = (raw: any): GlobalSettings => {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
   const validLogo = getValidLogo(raw.businessLogo, BRANDING.LOGO);
-  const validFavicon = getValidLogo(raw.favicon, BRANDING.FAVICON);
+  const validFavicon = getValidFavicon(raw.favicon);
   return {
     businessName: typeof raw.businessName === 'string' && raw.businessName.trim() ? raw.businessName : DEFAULT_SETTINGS.businessName,
     businessLogo: validLogo, favicon: validFavicon,
@@ -169,8 +177,9 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     const faviconLink = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
-    if (faviconLink) faviconLink.href = settings.favicon || settings.businessLogo;
-    else { const newFavicon = document.createElement('link'); newFavicon.rel = 'icon'; newFavicon.href = settings.favicon || settings.businessLogo; document.head.appendChild(newFavicon); }
+    const faviconHref = settings.favicon || BRANDING.FAVICON;
+    if (faviconLink) faviconLink.href = faviconHref;
+    else { const newFavicon = document.createElement('link'); newFavicon.rel = 'icon'; newFavicon.href = faviconHref; document.head.appendChild(newFavicon); }
   }, [settings.favicon, settings.businessLogo]);
 
   const contextValue = React.useMemo(() => ({ settings, updateSettings, loading, error, refreshBranding }), [settings, loading, error]);

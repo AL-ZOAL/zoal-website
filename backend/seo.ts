@@ -7,6 +7,8 @@ import { pgSslOptions } from './pg_tls.ts';
 const seoCache = new Map<string, any>();
 
 const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
+const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo-favicon.png';
+const DEFAULT_SOCIAL_IMAGE = '/images/branding/zoallogo-og.jpg';
 const LEGACY_BRANDING_LOGOS = new Set([
   '/images/branding/zoal%20logo.4.jpeg',
   '/images/branding/zoal logo.4.jpeg',
@@ -23,6 +25,16 @@ const resolveBrandingLogo = (value: unknown): string => {
   if (typeof value !== 'string' || !value.trim()) return DEFAULT_BRANDING_LOGO;
   const cleaned = value.trim();
   return LEGACY_BRANDING_LOGOS.has(cleaned) ? DEFAULT_BRANDING_LOGO : cleaned;
+};
+const resolveBrandingFavicon = (value: unknown): string => {
+  const cleaned = typeof value === 'string' ? value.trim() : '';
+  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_BRANDING_FAVICON;
+  return cleaned;
+};
+const resolveSocialImage = (value: unknown): string => {
+  const cleaned = typeof value === 'string' ? value.trim() : '';
+  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_SOCIAL_IMAGE;
+  return cleaned;
 };
 
 // Branding and catalog data change rarely. A short TTL keeps crawl responses fast
@@ -103,7 +115,7 @@ async function readBrandingSettings(): Promise<any> {
   const defaultSettings = {
     businessName: 'AL ZOAL Enterprise',
     businessLogo: DEFAULT_BRANDING_LOGO,
-    favicon: DEFAULT_BRANDING_LOGO,
+    favicon: DEFAULT_BRANDING_FAVICON,
     address: 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia',
     email: 'alzoal3003@gmail.com',
     phone: '+966 56 769 9315',
@@ -123,7 +135,7 @@ async function readBrandingSettings(): Promise<any> {
       const resolved = {
         businessName: row.business_name || defaultSettings.businessName,
         businessLogo: resolveBrandingLogo(row.business_logo),
-        favicon: resolveBrandingLogo(row.favicon),
+        favicon: resolveBrandingFavicon(row.favicon),
         address: row.address || defaultSettings.address,
         email: row.email || defaultSettings.email,
         phone: row.phone || defaultSettings.phone,
@@ -405,7 +417,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   let seoDesc = `${brandSettings.businessName} is a premium Saudi brand based in Al Hofuf, offering curated specialty coffee, exquisite couture (Royal Sovereign Bisht Thobes), custom Al-Ula ghutras, and luxury sandstone homeware accessories.`;
   let seoKeywords = `${brandName.toLowerCase()}, luxury saudi fashion, specialty coffee hofuf, royal bisht, saudi couture, sandstone accessories, al-ahsa fashion`;
   let ogType = 'website';
-  let ogImage = brandSettings.businessLogo;
+  let ogImage = resolveSocialImage(brandSettings.businessLogo);
   let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   if (PRIVATE_PATHS.some((route) => pathUrl === route || pathUrl.startsWith(`${route}/`))) {
     robots = 'noindex, nofollow';

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Product } from '../types';
 import { useBranding } from './BrandingContext';
+import { BRANDING } from '../constants';
 import { useTranslation } from 'react-i18next';
 import { BlogPost } from '../types/blog';
 import { resolveProductImage } from '../imageRegistry';
@@ -298,7 +299,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let label = page.label[lang];
     let indexable = page.indexable;
     let ogType: string = page.ogType || 'website';
-    let image = absoluteUrl(settings.businessLogo) || `${origin}/images/branding/zoallogo.jpg`;
+    const defaultSocialImage = `${origin}${BRANDING.SOCIAL_IMAGE}`;
+    const isDefaultBrandLogo = !!settings.businessLogo && (settings.businessLogo === BRANDING.LOGO || settings.businessLogo.endsWith(BRANDING.LOGO));
+    let image = (settings.businessLogo && !isDefaultBrandLogo ? absoluteUrl(settings.businessLogo) : '') || defaultSocialImage;
     let imageAlt = isAr ? `شعار ${settings.businessName}` : `${settings.businessName} logo`;
     let productName = '';
     let productBrand = settings.businessName;

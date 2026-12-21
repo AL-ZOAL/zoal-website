@@ -33,7 +33,8 @@ export const HELD_MIGRATION_FILES = new Set([
   '071_rls_helper_execute_grants.sql',
   '072_single_coupon_redemption_rollback_trigger.sql',
   '073_restore_business_insights_core_stats.sql',
-  '074_use_zoallogo_branding_asset.sql'
+  '074_use_zoallogo_branding_asset.sql',
+  '075_optimize_zoal_branding_favicon.sql'
 ]);
 
 /**
