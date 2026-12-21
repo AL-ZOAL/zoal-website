@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 import { PRODUCTS, ARTICLES } from '../src/data.ts';
 import { friendlyToUUID } from '../src/lib/uuidMapper.ts';
+import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from '../src/lib/languageUrls.ts';
 import { pgSslOptions } from './pg_tls.ts';
 
 // Cache to prevent calling Gemini API or Database repeatedly for same static requests
@@ -410,8 +411,14 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   // The public brand is ZOAL. The stored legal name stays available for contact data.
   const brandName = 'ZOAL';
   const baseUrl = `https://${host}`;
-  const lang: 'ar' | 'en' = String(query.lang || '').toLowerCase() === 'ar' ? 'ar' : 'en';
-  const canonicalUrl = `${baseUrl}${pathUrl}`;
+  const explicitLang = String(query.lang || query.hl || '').trim().toLowerCase();
+  const lang: 'ar' | 'en' = explicitLang === 'ar' ? 'ar' : explicitLang === 'en' ? 'en' : getLanguageFromPath(pathUrl);
+  const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
+  const localizeHref = (href: string): string => {
+    if (lang !== 'ar' || typeof href !== 'string' || !href.startsWith(baseUrl)) return href;
+    const rest = href.slice(baseUrl.length) || '/';
+    return `${baseUrl}${localizedPath(rest, 'ar')}`;
+  };
 
   // Default values
   let seoTitle = `${brandSettings.businessName} | Premium Coffee, Pastry, Couture, & Sandstone Accessories`;
@@ -420,7 +427,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   let ogType = 'website';
   let ogImage = resolveSocialImage(brandSettings.businessLogo);
   let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-  if (PRIVATE_PATHS.some((route) => pathUrl === route || pathUrl.startsWith(`${route}/`))) {
+  if (PRIVATE_PATHS.some((route) => normalizedPath === route || normalizedPath.startsWith(`${route}/`))) {
     robots = 'noindex, nofollow';
   }
   let productSchema: any = null;
@@ -440,16 +447,16 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   }
 
   // Determine dynamic routing type
-  const isProductPage = pathUrl.includes('/product/') || query.product;
-  const isCategoryPage = pathUrl.includes('/category/') || query.category;
-  const isCollectionPage = pathUrl.includes('/collection/') || query.collection;
-  const isBlogPage = pathUrl.includes('/blog/') || query.post || (pathUrl === '/blog' && query.id);
+  const isProductPage = normalizedPath.includes('/product/') || query.product;
+  const isCategoryPage = normalizedPath.includes('/category/') || query.category;
+  const isCollectionPage = normalizedPath.includes('/collection/') || query.collection;
+  const isBlogPage = normalizedPath.includes('/blog/') || query.post || (normalizedPath === '/blog' && query.id);
 
   if (isProductPage) {
     // Extract product ID
     let prodId = String(query.product || '');
-    if (!prodId && pathUrl.includes('/product/')) {
-      prodId = pathUrl.split('/product/')[1]?.split('?')[0] || '';
+    if (!prodId && normalizedPath.includes('/product/')) {
+      prodId = normalizedPath.split('/product/')[1]?.split('?')[0] || '';
     }
 
     const product = await getProduct(prodId);
@@ -535,8 +542,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   } else if (isCategoryPage) {
     let catId = query.category || '';
-    if (!catId && pathUrl.includes('/category/')) {
-      catId = pathUrl.split('/category/')[1]?.split('?')[0];
+    if (!catId && normalizedPath.includes('/category/')) {
+      catId = normalizedPath.split('/category/')[1]?.split('?')[0];
     }
     const info = CATEGORY_SEO_INFO[catId] || CATEGORY_SEO_INFO['coffee'];
     seoTitle = `${info.title} | ${brandSettings.businessName}`;
@@ -553,8 +560,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     });
   } else if (isCollectionPage) {
     let collectionName = query.collection || '';
-    if (!collectionName && pathUrl.includes('/collection/')) {
-      collectionName = decodeURIComponent(pathUrl.split('/collection/')[1]?.split('?')[0]);
+    if (!collectionName && normalizedPath.includes('/collection/')) {
+      collectionName = decodeURIComponent(normalizedPath.split('/collection/')[1]?.split('?')[0]);
     }
     const info = COLLECTION_SEO_INFO[collectionName] || {
       title: `${collectionName} Curated Collection | ${brandSettings.businessName}`,
@@ -581,8 +588,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     });
   } else if (isBlogPage) {
     let blogId = query.post || query.id || '';
-    if (!blogId && pathUrl.includes('/blog/')) {
-      blogId = pathUrl.split('/blog/')[1]?.split('?')[0];
+    if (!blogId && normalizedPath.includes('/blog/')) {
+      blogId = normalizedPath.split('/blog/')[1]?.split('?')[0];
     }
     const article = ARTICLES.find(art => art.id === blogId);
     if (article) {
@@ -609,7 +616,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   } else {
     // Static Routes Mapping
-    switch (pathUrl) {
+    switch (normalizedPath) {
       case '/':
       case '/home':
         seoTitle = `${brandName} | Saudi Couture, Specialty Coffee & Homeware`;
@@ -729,7 +736,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
 
     // Static public routes use the reviewed Arabic copy when Arabic was requested.
-    const arabicStatic = ARABIC_STATIC_SEO[pathUrl === '/home' ? '/' : pathUrl];
+    const arabicStatic = ARABIC_STATIC_SEO[normalizedPath === '/home' ? '/' : normalizedPath];
     if (lang === 'ar' && arabicStatic) {
       seoTitle = arabicStatic.title;
       seoDesc = arabicStatic.description;
@@ -738,15 +745,19 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
 
   // Canonical follows the language that was actually rendered, and keeps the product id.
   const productParam = query.product ? `product=${encodeURIComponent(String(query.product))}` : '';
-  const canonicalBase = `${baseUrl}${pathUrl}${productParam ? `?${productParam}` : ''}`;
-  const canonical = lang === 'ar' ? `${canonicalBase}${productParam ? '&' : '?'}lang=ar` : canonicalBase;
+  const canonicalBase = `${baseUrl}${localizedPath(normalizedPath, lang)}${productParam ? `?${productParam}` : ''}`;
+  const canonical = canonicalBase;
 
-  const localizedBreadcrumbs = lang === 'ar'
-    ? breadcrumbs.map((crumb: any) => ({
-        ...crumb,
-        name: ARABIC_BREADCRUMB_LABELS[crumb.name] || crumb.name
-      }))
-    : breadcrumbs;
+  if (productSchema) {
+    productSchema['@id'] = localizeHref(productSchema['@id']);
+    if (productSchema.offers?.url) productSchema.offers.url = localizeHref(productSchema.offers.url);
+  }
+
+  const localizedBreadcrumbs = breadcrumbs.map((crumb: any) => ({
+    ...crumb,
+    item: localizeHref(crumb.item),
+    name: lang === 'ar' ? (ARABIC_BREADCRUMB_LABELS[crumb.name] || crumb.name) : crumb.name
+  }));
 
   // Pre-bake fully built response object
   const seoResult = {
@@ -793,11 +804,12 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
   const isAr = lang === 'ar';
   const base = `https://${host}`;
 
-  // 1. One clean URL per page. Arabic is the same URL with ?lang=ar, which the app honours.
+  // 1. One clean URL per language: /page and /ar/page.
+  const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
   const productParam = req.query?.product ? `product=${encodeURIComponent(String(req.query.product))}` : '';
-  const cleanUrl = `${base}${pathUrl}${productParam ? `?${productParam}` : ''}`;
-  const altLangAr = `${cleanUrl}${productParam ? '&' : '?'}lang=ar`;
-  const altLangEn = cleanUrl;
+  const cleanQuery = productParam ? `?${productParam}` : '';
+  const altLangEn = `${base}${localizedPath(normalizedPath, 'en')}${cleanQuery}`;
+  const altLangAr = `${base}${localizedPath(normalizedPath, 'ar')}${cleanQuery}`;
 
   // Private pages are noindex, so they get no alternate language links.
   const isIndexable = !String(seo.robots).includes('noindex');

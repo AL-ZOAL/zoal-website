@@ -1,127 +1,253 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://alzoal.sa/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/" />
+    <loc>https://www.alzoal.sa/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/store</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/store" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/store?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/store" />
+    <loc>https://www.alzoal.sa/ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/store</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/store" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/store" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/store" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/portfolio</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/portfolio" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/portfolio?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/portfolio" />
+    <loc>https://www.alzoal.sa/ar/store</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/store" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/store" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/store" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/portfolio</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/portfolio" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/portfolio" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/portfolio" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/about</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/about" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/about?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/about" />
+    <loc>https://www.alzoal.sa/ar/portfolio</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/portfolio" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/portfolio" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/portfolio" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/about" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/about" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/about" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/branches</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/branches" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/branches?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/branches" />
+    <loc>https://www.alzoal.sa/ar/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/about" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/about" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/about" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/blog</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/blog" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/blog?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/blog" />
+    <loc>https://www.alzoal.sa/branches</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/branches" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/branches" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/branches" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/ar/branches</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/branches" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/branches" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/branches" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/blog</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/blog" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/blog" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/blog" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/contact</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/contact" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/contact?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/contact" />
+    <loc>https://www.alzoal.sa/ar/blog</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/blog" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/blog" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/blog" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/contact" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/contact" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/contact" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/faq</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/faq" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/faq?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/faq" />
+    <loc>https://www.alzoal.sa/ar/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/contact" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/contact" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/contact" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/faq</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/faq" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/faq" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/faq" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/shipping-policy</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/shipping-policy" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/shipping-policy?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/shipping-policy" />
+    <loc>https://www.alzoal.sa/ar/faq</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/faq" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/faq" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/faq" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/shipping-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/shipping-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/shipping-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/shipping-policy" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/return-refund-policy</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/return-refund-policy" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/return-refund-policy?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/return-refund-policy" />
+    <loc>https://www.alzoal.sa/ar/shipping-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/shipping-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/shipping-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/shipping-policy" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/privacy-policy</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/privacy-policy" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/privacy-policy?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/privacy-policy" />
+    <loc>https://www.alzoal.sa/return-refund-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/return-refund-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/return-refund-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/return-refund-policy" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/terms-and-conditions</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/terms-and-conditions" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/terms-and-conditions?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/terms-and-conditions" />
+    <loc>https://www.alzoal.sa/ar/return-refund-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/return-refund-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/return-refund-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/return-refund-policy" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/cookie-policy</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/cookie-policy" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/cookie-policy?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/cookie-policy" />
+    <loc>https://www.alzoal.sa/privacy-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/privacy-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/privacy-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/privacy-policy" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://alzoal.sa/data-deletion</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alzoal.sa/data-deletion" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://alzoal.sa/data-deletion?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzoal.sa/data-deletion" />
+    <loc>https://www.alzoal.sa/ar/privacy-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/privacy-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/privacy-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/privacy-policy" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/terms-and-conditions</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/terms-and-conditions" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/terms-and-conditions" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/terms-and-conditions" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/ar/terms-and-conditions</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/terms-and-conditions" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/terms-and-conditions" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/terms-and-conditions" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/cookie-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/cookie-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/cookie-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/cookie-policy" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/ar/cookie-policy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/cookie-policy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/cookie-policy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/cookie-policy" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/data-deletion</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/data-deletion" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/data-deletion" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/data-deletion" />
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  <url>
+    <loc>https://www.alzoal.sa/ar/data-deletion</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.alzoal.sa/data-deletion" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.alzoal.sa/ar/data-deletion" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.alzoal.sa/data-deletion" />
     <lastmod>2026-07-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>

@@ -31,6 +31,7 @@ import { scrollToLegalSection } from '../utils/legalScroll';
 import { cookiesSections, CookieSection } from '../data/cookiesData';
 import { contactDetails } from '../data/privacyData';
 import { useBranding } from './BrandingContext';
+import { localizedPath } from '../lib/languageUrls';
 
 const getSectionIcon = (iconName: string, className = "w-5 h-5 text-gold-pure") => {
   switch (iconName) {
@@ -222,7 +223,8 @@ export default function CookiePolicy() {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', `${window.location.origin}/cookie-policy`);
+    const policyPath = `${window.location.origin}${localizedPath('/cookie-policy', document.documentElement.lang === 'ar' ? 'ar' : 'en')}`;
+    canonical.setAttribute('href', policyPath);
 
     // Open Graph Metadata
     const ogTags = [
@@ -230,7 +232,7 @@ export default function CookiePolicy() {
       { property: 'og:description', content: seoDescription },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'ZOAL' },
-      { property: 'og:url', content: `${window.location.origin}/cookie-policy` }
+      { property: 'og:url', content: policyPath }
     ];
 
     const createdOgElements: HTMLMetaElement[] = [];

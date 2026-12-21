@@ -49,6 +49,7 @@ import {
 
 import { PRODUCTS } from './src/data.ts';
 import { friendlyToUUID } from './src/lib/uuidMapper.ts';
+import { legacyLanguageRedirect } from './src/lib/languageUrls.ts';
 import { injectServerSEO, warmSeoData } from './backend/seo.ts';
 import { getCachedJson, invalidateCachePrefix, invalidateCachedJson, queryRead } from './backend/db.ts';
 import { pgSslOptions } from './backend/pg_tls.ts';
@@ -231,6 +232,21 @@ app.use(xssSanitizerMiddleware);
 
 // Validate requests to prevent Cross-Site Request Forgery (CSRF)
 app.use(csrfProtectionMiddleware);
+
+// Send old language-query URLs to their clean language path with a permanent redirect.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith('/api') || /\.[a-zA-Z0-9]+$/.test(req.path)) return next();
+  const rawUrl = req.originalUrl || req.url || '';
+  const queryIndex = rawUrl.indexOf('?');
+  const search = queryIndex >= 0 ? rawUrl.slice(queryIndex + 1) : '';
+  const legacyTarget = legacyLanguageRedirect(req.path, search);
+  if (legacyTarget) return res.redirect(301, legacyTarget);
+  if (req.path === '/ar/') {
+    return res.redirect(301, `/ar${search ? `?${search}` : ''}`);
+  }
+  return next();
+});
 
 // Meta webhook traffic uses a dedicated IP limiter and HMAC authentication.
 app.use('/api/webhooks/whatsapp', rateLimiterMiddleware(60, 15 * 60 * 1000));

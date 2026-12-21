@@ -14,4 +14,4 @@ Disallow: /payment-simulate
 Disallow: /map-selection
 Disallow: /api/
 
-Sitemap: https://alzoal.sa/sitemap.xml
+Sitemap: https://www.alzoal.sa/sitemap.xml

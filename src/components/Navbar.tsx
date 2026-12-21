@@ -8,6 +8,7 @@ import EnterpriseNotificationBell from './EnterpriseNotificationBell';
 import { useBranding } from './BrandingContext';
 import { BRANDING } from '../constants';
 import { RoleGuard } from '../rbac/guards';
+import { localizedPath } from '../lib/languageUrls';
 
 interface NavbarProps {
   currentPage: string;
@@ -90,13 +91,16 @@ export default React.memo(function Navbar({
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   // Keep the address bar in step with the chosen language so the canonical and
-  // hreflang URLs stay true after a reload.
+  // hreflang URLs stay true after a reload. Arabic uses /ar/... paths.
   const syncLanguageUrl = (next: 'ar' | 'en') => {
     try {
       const url = new URL(window.location.href);
-      if (next === 'ar') url.searchParams.set('lang', 'ar');
-      else url.searchParams.delete('lang');
-      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      url.searchParams.delete('lang');
+      const nextPath = localizedPath(url.pathname, next);
+      const nextUrl = `${nextPath}${url.search}${url.hash}`;
+      if (`${url.pathname}${url.search}${url.hash}` !== nextUrl) {
+        window.history.replaceState(null, '', nextUrl);
+      }
     } catch (_) {
       // A blocked history API must not stop the language change.
     }

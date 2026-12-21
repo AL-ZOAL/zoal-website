@@ -5,12 +5,18 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 // Translation files are large. I will inline some core strings here.
 import enTranslations from './locales/en.json';
 import arTranslations from './locales/ar.json';
+import { getLanguageFromPath } from './lib/languageUrls';
 
 function getInitialLanguage(): 'ar' | 'en' {
   if (typeof window !== 'undefined') {
     try {
-      // 0. An explicit ?lang= link wins. These are the URLs used by hreflang,
-      // so an Arabic alternate URL must open in Arabic.
+      // 0. The URL path decides the language: /ar/... is Arabic, all other
+      // paths are English. Old ?lang= links still work as a fallback.
+      const pathLanguage = getLanguageFromPath(window.location.pathname);
+      if (pathLanguage === 'ar') {
+        localStorage.setItem('zoal_language', 'ar');
+        return 'ar';
+      }
       const urlLanguage = new URLSearchParams(window.location.search).get('lang');
       if (urlLanguage) {
         const normalizedUrlLanguage = urlLanguage.trim().toLowerCase();
@@ -19,6 +25,10 @@ function getInitialLanguage(): 'ar' | 'en' {
           return normalizedUrlLanguage;
         }
       }
+      // The English home page can still open in Arabic for visitors who
+      // already chose Arabic. The app moves them to /ar.
+      const isHomePath = window.location.pathname === '/' || window.location.pathname === '';
+      if (!isHomePath) return 'en';
 
       // 1. Existing persisted user language preference
       const saved =

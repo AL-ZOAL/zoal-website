@@ -294,9 +294,10 @@ export function serveSitemapXml(req: Request, res: Response) {
  xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
  staticUrls.forEach(url => {
  const en = `${domain}${url.loc}`;
- const ar = `${domain}${url.loc}${url.loc.includes('?') ? '&' : '?'}lang=ar`;
+ const ar = `${domain}${url.loc === '/' ? '/ar' : `/ar${url.loc}`}`;
+ [en, ar].forEach((loc) => {
  xml += ' <url>\n';
- xml += ` <loc>${en}</loc>\n`;
+ xml += ` <loc>${loc}</loc>\n`;
  xml += ` <xhtml:link rel="alternate" hreflang="en" href="${en}" />\n`;
  xml += ` <xhtml:link rel="alternate" hreflang="ar" href="${ar}" />\n`;
  xml += ` <xhtml:link rel="alternate" hreflang="x-default" href="${en}" />\n`;
@@ -304,6 +305,7 @@ export function serveSitemapXml(req: Request, res: Response) {
  xml += ` <changefreq>${url.changefreq}</changefreq>\n`;
  xml += ` <priority>${url.priority}</priority>\n`;
  xml += ' </url>\n';
+ });
  });
  xml += '</urlset>\n';
  res.header('Content-Type', 'application/xml; charset=utf-8');

@@ -17,6 +17,7 @@ import Footer from './components/Footer';
 import { formatCurrency } from './utils';
 import { LUX_EASE } from './lib/motion';
 import { supabaseClient } from './lib/supabaseClient';
+import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from './lib/languageUrls';
 import GlobalNotificationRenderer from './components/GlobalNotificationRenderer';
 import { dispatchNotification } from './lib/notificationDispatcher';
 import SEO from './components/SEO';
@@ -122,7 +123,7 @@ const PremiumLoader = ({ message, fullScreen, inline }: { message?: string; full
 );
 
 export default function App() {
-  if (typeof window !== 'undefined' && (window.location.pathname === '/map-selection' || window.location.pathname.startsWith('/map-selection'))) {
+  if (typeof window !== 'undefined' && stripLanguagePrefix(window.location.pathname).startsWith('/map-selection')) {
     return (
       <BrandingProvider>
         <Suspense fallback={<PremiumLoader message="Loading Map Selector..." fullScreen />}>
@@ -639,13 +640,15 @@ function AppContent() {
     }
   }, []);
 
-  const navigateTo = useCallback((page: string, options: { replace?: boolean } = {}) => {
+  const navigateTo = useCallback((page: string, options: { replace?: boolean; lang?: 'ar' | 'en' } = {}) => {
     setSelectedProduct(null);
     setSelectedPost(null);
     const nextPath = getPathFromPage(page);
 
     if (typeof window !== 'undefined') {
-      const nextUrl = nextPath + (page === 'payment-simulate' ? window.location.search : '');
+      const pageLang = options.lang || (getLanguageFromPath(window.location.pathname) === 'ar' || i18n.language === 'ar' ? 'ar' : 'en');
+      const querySuffix = page === 'payment-simulate' ? window.location.search : '';
+      const nextUrl = localizedPath(nextPath + querySuffix, pageLang);
       const currentUrl = window.location.pathname + window.location.search;
       if (currentUrl !== nextUrl) {
         if (options.replace) window.history.replaceState(null, '', nextUrl);
@@ -658,7 +661,7 @@ function AppContent() {
     }
 
     setCurrentPage(page);
-  }, []);
+  }, [i18n]);
 
   const handleSetCurrentPage = navigateTo;
 
@@ -833,7 +836,8 @@ function AppContent() {
     localStorage.setItem('zoal_delivery_zones', JSON.stringify(deliveryZones));
   }, [deliveryZones]);
 
-  const getPageFromPath = (path: string) => {
+  const getPageFromPath = (rawPath: string) => {
+    const path = stripLanguagePrefix(rawPath);
     switch (path) {
       case '/':
       case '':
@@ -917,21 +921,30 @@ function AppContent() {
   };
 
   useEffect(() => {
-    const handlePathChange = () => {
-      const page = getPageFromPath(window.location.pathname);
+    const applyPath = () => {
+      const rawPath = window.location.pathname || '/';
+      const pathLang = getLanguageFromPath(rawPath);
+      // The English home page can still open in Arabic for a saved preference.
+      // Move that visitor to /ar so the URL and the rendered language match.
+      const effectiveLang: 'ar' | 'en' = pathLang === 'en' && rawPath === '/' && i18n.language === 'ar' ? 'ar' : pathLang;
+      if (i18n.language !== effectiveLang) {
+        i18n.changeLanguage(effectiveLang);
+        try { localStorage.setItem('zoal_language', effectiveLang); } catch (_) {}
+      }
+      const page = getPageFromPath(rawPath);
       routeInitializedRef.current = true;
-      navigateTo(page);
+      navigateTo(page, { replace: true, lang: effectiveLang });
     };
 
-    window.addEventListener('popstate', handlePathChange);
+    window.addEventListener('popstate', applyPath);
     
     // Initial check
-    handlePathChange();
+    applyPath();
 
     return () => {
-      window.removeEventListener('popstate', handlePathChange);
+      window.removeEventListener('popstate', applyPath);
     };
-  }, []);
+  }, [i18n, navigateTo]);
 
   useEffect(() => {
     const handleRouteChange = (e: Event) => {

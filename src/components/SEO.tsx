@@ -5,6 +5,7 @@ import { BRANDING } from '../constants';
 import { useTranslation } from 'react-i18next';
 import { BlogPost } from '../types/blog';
 import { resolveProductImage } from '../imageRegistry';
+import { localizedPath } from '../lib/languageUrls';
 
 interface SEOProps {
   currentPage: string;
@@ -345,9 +346,10 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       indexable = false;
     }
 
-    const canonical = canonicalOverride
-      ? canonicalOverride
-      : `${origin}${path}${isAr ? (path.includes('?') ? '&' : '?') + 'lang=ar' : ''}`;
+    // Every language has its own clean URL: /portfolio and /ar/portfolio.
+    const toUrl = (targetPath: string, targetLang: Lang) => `${origin}${localizedPath(targetPath, targetLang)}`;
+    const canonical = canonicalOverride || toUrl(path, lang);
+    const pageUrl = toUrl(path, lang);
 
     document.title = title;
 
@@ -392,9 +394,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     }
     canonicalLink.setAttribute('href', canonical);
 
-    // hreflang pairs point at real, language-specific URLs that the app honours via ?lang=.
-    const altAr = `${origin}${path}${path.includes('?') ? '&' : '?'}lang=ar`;
-    const altEn = `${origin}${path}`;
+    // hreflang pairs point at the real language URLs: /ar/... and the clean English path.
+    const altAr = toUrl(path, 'ar');
+    const altEn = toUrl(path, 'en');
     const hreflangs: Array<[string, string]> = [
       ['ar', altAr],
       ['en', altEn],
@@ -448,26 +450,26 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     injectJsonLd('schema-organization', orgSchema);
 
     const crumbs: any[] = [
-      { '@type': 'ListItem', position: 1, name: isAr ? 'الرئيسية' : 'Home', item: `${origin}/` }
+      { '@type': 'ListItem', position: 1, name: isAr ? 'الرئيسية' : 'Home', item: toUrl('/', lang) }
     ];
     if (selectedPost) {
       crumbs.push({
         '@type': 'ListItem',
         position: 2,
         name: isAr ? 'المدونة' : 'Blog',
-        item: `${origin}/blog`
+        item: toUrl('/blog', lang)
       });
-      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: `${origin}${path}` });
+      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: pageUrl });
     } else if (selectedProduct) {
       crumbs.push({
         '@type': 'ListItem',
         position: 2,
         name: isAr ? 'المتجر' : 'Store',
-        item: `${origin}/store`
+        item: toUrl('/store', lang)
       });
-      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: `${origin}${path}` });
+      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: pageUrl });
     } else if (page.path !== '/') {
-      crumbs.push({ '@type': 'ListItem', position: 2, name: label, item: `${origin}${path}` });
+      crumbs.push({ '@type': 'ListItem', position: 2, name: label, item: pageUrl });
     }
     injectJsonLd('schema-breadcrumb', {
       '@context': 'https://schema.org',
@@ -490,7 +492,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
           itemListElement: products.slice(0, 24).map((item, index) => ({
             '@type': 'ListItem',
             position: index + 1,
-            url: `${origin}/store?product=${encodeURIComponent(item.id)}`,
+            url: toUrl(`/store?product=${encodeURIComponent(item.id)}`, lang),
             name: isAr ? item.nameAr || item.name : item.name
           }))
         }
@@ -505,7 +507,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       const productSchema: Record<string, any> = {
         '@context': 'https://schema.org',
         '@type': 'Product',
-        '@id': `${origin}${path}#product`,
+        '@id': `${pageUrl}#product`,
         name: productName,
         image: (selectedProduct.images || [image]).map(absoluteUrl).filter(Boolean),
         description: trimDescription(
@@ -519,7 +521,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         brand: { '@type': 'Brand', name: productBrand },
         offers: {
           '@type': 'Offer',
-          url: `${origin}${path}`,
+          url: pageUrl,
           priceCurrency: selectedProduct.currency || 'SAR',
           price: price.toFixed(2),
           availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -554,7 +556,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       injectJsonLd('schema-article', {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
-        '@id': `${origin}${path}#article`,
+        '@id': `${pageUrl}#article`,
         headline: postTitle,
         description: trimDescription(postExcerpt || postTitle, 300),
         image: [absoluteUrl(selectedPost.featured_image) || image],
@@ -563,7 +565,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         inLanguage: isAr ? 'ar-SA' : 'en',
         author: { '@type': 'Person', name: authorName },
         publisher: { '@id': `${origin}/#organization` },
-        mainEntityOfPage: { '@type': 'WebPage', '@id': `${origin}${path}` }
+        mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl }
       });
     } else {
       document.getElementById('schema-article')?.remove();

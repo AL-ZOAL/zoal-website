@@ -6,7 +6,7 @@
   let adminLauncherAuthorized = false;
 
   const token = () => localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
-  const isAdminPage = () => /^\/admin(?:\/|$)/.test(window.location.pathname);
+  const isAdminPage = () => /^\/(?:ar\/)?admin(?:\/|$)/.test(window.location.pathname);
   const isPublicGeneralPage = () => !isAdminPage() && !DETAIL_QUERY && !/^\/blog\/[^/]+/.test(window.location.pathname);
 
   // A global CMS value must never replace real page metadata with a sample value.
@@ -54,7 +54,7 @@
     setMeta('meta[name="twitter:description"]', 'name', description);
     setMeta('meta[name="twitter:image"]', 'name', seo.twitterImage || seo.ogImage);
     setMeta('meta[name="twitter:card"]', 'name', seo.twitterCard || 'summary_large_image');
-    // A canonical URL is page-specific. The global setting only applies to the home page.
+    // A canonical URL is page-specific. The global setting only applies to the English home page.
     if (window.location.pathname === '/' || window.location.pathname === '') {
       setCanonical(seo.canonical);
     }
