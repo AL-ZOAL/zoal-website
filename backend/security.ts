@@ -1,6 +1,8 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { createHash } from 'crypto';
 import { isTrustedOrigin } from './csrf_origin.ts';
+import { localizedPath } from '../src/lib/languageUrls.ts';
+import { PRODUCTS, ARTICLES } from '../src/data.ts';
 
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
  const isProd = process.env.NODE_ENV === 'production';
@@ -9,8 +11,8 @@ export function securityHeadersMiddleware(req: Request, res: Response, next: Nex
  "worker-src 'self' blob:",
  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://*.supabase.in https://*.googleapis.com https://www.googletagmanager.com",
  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
- "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com https://i.imgur.com https://*.google.com https://*.run.app https://api.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org ",
- "connect-src 'self' ws: wss: https://*.supabase.co https://*.supabase.in https://api.studio https://*.google.com https://*.run.app https://www.googletagmanager.com https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com https://nominatim.openstreetmap.org ",
+ "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com https://i.imgur.com https://*.google.com https://*.google-analytics.com https://*.googletagmanager.com https://*.run.app https://api.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org ",
+ "connect-src 'self' ws: wss: https://*.supabase.co https://*.supabase.in https://api.studio https://*.google.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.run.app https://www.googletagmanager.com https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://*.mapbox.com https://nominatim.openstreetmap.org ",
  "font-src 'self' data: https://fonts.gstatic.com",
  "frame-src 'self' https://*.supabase.co https://www.google.com https://maps.google.com https://*.google.com",
  `frame-ancestors 'self' https://ai.studio https://*.google.com https://*.run.app${!isProd ? ' *' : ''}`
@@ -255,7 +257,7 @@ function requestProtocol(req: Request): string {
 }
 
 export function serveRobotsTxt(req: Request, res: Response) {
- const host = req.headers.host || 'alzoal.com';
+ const host = req.headers.host || 'www.alzoal.sa';
  const protocol = requestProtocol(req);
  const robots = [
  'User-agent: *',
@@ -269,46 +271,70 @@ export function serveRobotsTxt(req: Request, res: Response) {
  res.send(`${robots}\n`);
 }
 
+function escapeXml(value: string): string {
+ return value
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&apos;');
+}
+
 export function serveSitemapXml(req: Request, res: Response) {
- const host = req.headers.host || 'alzoal.com';
+ const host = req.headers.host || 'www.alzoal.sa';
  const protocol = requestProtocol(req);
  const domain = `${protocol}://${host}`;
- const now = new Date().toISOString().split('T')[0];
- const staticUrls = [
- { loc: '/', changefreq: 'daily', priority: '1.0' },
- { loc: '/store', changefreq: 'daily', priority: '0.9' },
- { loc: '/portfolio', changefreq: 'weekly', priority: '0.8' },
- { loc: '/about', changefreq: 'monthly', priority: '0.7' },
- { loc: '/branches', changefreq: 'monthly', priority: '0.7' },
- { loc: '/blog', changefreq: 'weekly', priority: '0.6' },
- { loc: '/contact', changefreq: 'monthly', priority: '0.5' },
- { loc: '/faq', changefreq: 'monthly', priority: '0.4' },
- { loc: '/shipping-policy', changefreq: 'yearly', priority: '0.3' },
- { loc: '/return-refund-policy', changefreq: 'yearly', priority: '0.3' },
- { loc: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
- { loc: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' },
- { loc: '/cookie-policy', changefreq: 'yearly', priority: '0.3' },
- { loc: '/data-deletion', changefreq: 'yearly', priority: '0.2' }
+ const entries: Array<{ path: string; changefreq: string; priority: string }> = [
+  { path: '/', changefreq: 'daily', priority: '1.0' },
+  { path: '/store', changefreq: 'daily', priority: '0.9' },
+  { path: '/portfolio', changefreq: 'weekly', priority: '0.8' },
+  { path: '/about', changefreq: 'monthly', priority: '0.7' },
+  { path: '/branches', changefreq: 'monthly', priority: '0.7' },
+  { path: '/blog', changefreq: 'weekly', priority: '0.6' },
+  { path: '/contact', changefreq: 'monthly', priority: '0.5' },
+  { path: '/faq', changefreq: 'monthly', priority: '0.4' },
+  { path: '/shipping-policy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/return-refund-policy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' },
+  { path: '/cookie-policy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/data-deletion', changefreq: 'yearly', priority: '0.2' },
+  ...PRODUCTS.map((product) => ({
+   path: `/store?product=${encodeURIComponent(product.id)}`,
+   changefreq: 'weekly',
+   priority: '0.7'
+  })),
+  ...ARTICLES.map((article) => ({
+   path: `/blog/${encodeURIComponent(article.id)}`,
+   changefreq: 'monthly',
+   priority: '0.6'
+  }))
  ];
- let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
- xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
- staticUrls.forEach(url => {
- const en = `${domain}${url.loc}`;
- const ar = `${domain}${url.loc === '/' ? '/ar' : `/ar${url.loc}`}`;
- [en, ar].forEach((loc) => {
- xml += ' <url>\n';
- xml += ` <loc>${loc}</loc>\n`;
- xml += ` <xhtml:link rel="alternate" hreflang="en" href="${en}" />\n`;
- xml += ` <xhtml:link rel="alternate" hreflang="ar" href="${ar}" />\n`;
- xml += ` <xhtml:link rel="alternate" hreflang="x-default" href="${en}" />\n`;
- xml += ` <lastmod>${now}</lastmod>\n`;
- xml += ` <changefreq>${url.changefreq}</changefreq>\n`;
- xml += ` <priority>${url.priority}</priority>\n`;
- xml += ' </url>\n';
- });
- });
- xml += '</urlset>\n';
+ const lines = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+ ];
+ const seen = new Set<string>();
+ for (const entry of entries) {
+  if (seen.has(entry.path)) continue;
+  seen.add(entry.path);
+  const en = `${domain}${localizedPath(entry.path, 'en')}`;
+  const ar = `${domain}${localizedPath(entry.path, 'ar')}`;
+  for (const loc of [en, ar]) {
+   lines.push(
+    ' <url>',
+    `  <loc>${escapeXml(loc)}</loc>`,
+    `  <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(en)}" />`,
+    `  <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(ar)}" />`,
+    `  <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(en)}" />`,
+    `  <changefreq>${entry.changefreq}</changefreq>`,
+    `  <priority>${entry.priority}</priority>`,
+    ' </url>'
+   );
+  }
+ }
+ lines.push('</urlset>');
  res.header('Content-Type', 'application/xml; charset=utf-8');
  res.header('Cache-Control', 'public, max-age=3600');
- res.send(xml);
+ res.send(`${lines.join('\n')}\n`);
 }
