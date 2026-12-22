@@ -13,8 +13,8 @@ import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 const { Client } = pg;
 
-const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
-const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo.jpg';
+const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo-transparent.png';
+const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo-favicon.png';
 const LEGACY_BRANDING_LOGOS = new Set([
   '/images/branding/zoal%20logo.4.jpeg',
   '/images/branding/zoal logo.4.jpeg',
@@ -26,17 +26,15 @@ const LEGACY_BRANDING_LOGOS = new Set([
   '/images/branding/zoal%20logo,4-1.jpeg',
   '/assets/branding/zoal-main-logo.jpg',
   '/assets/branding/favicon.jpg',
-  '/images/branding/zoallogo-favicon.png',
-  '/images/branding/zoallogo-transparent.png'
 ]);
 const resolveBrandingLogo = (value: unknown, fallback: string = DEFAULT_BRANDING_LOGO): string => {
   if (typeof value !== 'string' || !value.trim()) return fallback;
   const cleaned = value.trim();
-  return LEGACY_BRANDING_LOGOS.has(cleaned) ? fallback : cleaned;
+  return cleaned === '/images/branding/zoallogo.jpg' || LEGACY_BRANDING_LOGOS.has(cleaned) ? fallback : cleaned;
 };
 const resolveBrandingFavicon = (value: unknown): string => {
   const cleaned = typeof value === 'string' ? value.trim() : '';
-  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_BRANDING_FAVICON;
+  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || cleaned === '/images/branding/zoallogo.jpg' || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_BRANDING_FAVICON;
   return cleaned;
 };
 
@@ -2769,7 +2767,7 @@ async function ensureBrandingRowExists() {
         INSERT INTO branding_settings (
           id, business_name, business_logo, favicon, company_description, phone, email, website, address, social_links, accent_color, theme, language, currency, shipping_fee_default, shipping_free_threshold, tax_rate, tax_id, smtp_host, smtp_port, smtp_user, smtp_pass, ip_whitelist, session_expiration_minutes, auto_backup_frequency, updated_by
         ) VALUES (
-          1, 'AL ZOAL Enterprise', '/images/branding/zoallogo.jpg', '/images/branding/zoallogo.jpg', 'Al Zoal Luxury Boutique - Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', '+966 56 769 9315', 'alzoal3003@gmail.com', 'https://alzoal.sa', 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia', $1, '#D4AF37', 'dark', 'en', 'SAR', 35, 500, 15, 'VAT-789-ZOAL-99', 'smtp.zoal-cloud.sa', '587', 'relays@zoal.sa', '**********', '0.0.0.0/0', 120, 'daily', 'System'
+          1, 'AL ZOAL Enterprise', '/images/branding/zoallogo-transparent.png', '/images/branding/zoallogo-favicon.png', 'Al Zoal Luxury Boutique - Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', '+966 56 769 9315', 'alzoal3003@gmail.com', 'https://alzoal.sa', 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia', $1, '#D4AF37', 'dark', 'en', 'SAR', 35, 500, 15, 'VAT-789-ZOAL-99', 'smtp.zoal-cloud.sa', '587', 'relays@zoal.sa', '**********', '0.0.0.0/0', 120, 'daily', 'System'
         )
       `, [defaultSocial]);
     }
