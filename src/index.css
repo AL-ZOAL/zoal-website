@@ -806,3 +806,9 @@ html {
     transform: none !important;
   }
 }
+
+
+/* ZOAL brand seal is intentionally dark in the source artwork; lift its gold detail on black storefront surfaces. */
+.zoal-brand-logo {
+  filter: brightness(3.2) contrast(1.12) saturate(1.35);
+}

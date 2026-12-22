@@ -39,6 +39,8 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   companyDescription: 'Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', theme: 'dark'
 };
 
+const LEGACY_DEFAULT_LOGO_PATH = '/images/branding/zoallogo.jpg';
+
 const LEGACY_LOGO_PATHS = [
   'logo.svg', 'logo-dark.svg', 'logo-light.svg',
   'zoal-logo.jpg', 'zoal-logo-4.jpg', 'zoal-logo-4.png',
@@ -47,18 +49,22 @@ const LEGACY_LOGO_PATHS = [
   'zoal_logo_fixed_1780848794781.png', 'zoal-main-logo.jpg.jpeg',
   'zoal logo,4-1.jpeg', 'zoal%20logo,4-1.jpeg',
   'zoal%20logo.4.jpeg', 'zoal logo.4.jpeg',
-  'zoallogo-favicon.png', 'zoallogo-transparent.png'
 ];
 
 const getValidLogo = (logoPath: any, fallback: string = BRANDING.LOGO): string => {
-  if (typeof logoPath === 'string' && logoPath.trim() !== '' && !LEGACY_LOGO_PATHS.some((legacy) => logoPath.includes(legacy))) return logoPath;
-  return fallback;
+  if (typeof logoPath !== 'string' || logoPath.trim() === '') return fallback;
+  const cleaned = logoPath.trim();
+  // Normalize the previous default JPG to the optimized transparent brand mark.
+  if (cleaned === LEGACY_DEFAULT_LOGO_PATH || cleaned.endsWith(LEGACY_DEFAULT_LOGO_PATH)) return fallback;
+  if (LEGACY_LOGO_PATHS.some((legacy) => cleaned.includes(legacy))) return fallback;
+  return cleaned;
 };
 
 const getValidFavicon = (faviconPath: any): string => {
   if (typeof faviconPath !== 'string' || faviconPath.trim() === '') return BRANDING.FAVICON;
   const cleaned = faviconPath.trim();
-  const isFullSizeLogo = cleaned === BRANDING.LOGO || cleaned.endsWith(BRANDING.LOGO);
+  const isFullSizeLogo = cleaned === BRANDING.LOGO || cleaned.endsWith(BRANDING.LOGO)
+    || cleaned === LEGACY_DEFAULT_LOGO_PATH || cleaned.endsWith(LEGACY_DEFAULT_LOGO_PATH);
   if (isFullSizeLogo || LEGACY_LOGO_PATHS.some((legacy) => cleaned.includes(legacy))) return BRANDING.FAVICON;
   return cleaned;
 };
