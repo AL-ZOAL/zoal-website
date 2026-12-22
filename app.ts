@@ -25,7 +25,9 @@ const LEGACY_BRANDING_LOGOS = new Set([
   '/images/zoal_logo_transparent.png',
   '/images/branding/zoal%20logo,4-1.jpeg',
   '/assets/branding/zoal-main-logo.jpg',
-  '/assets/branding/favicon.jpg'
+  '/assets/branding/favicon.jpg',
+  '/images/branding/zoallogo-favicon.png',
+  '/images/branding/zoallogo-transparent.png'
 ]);
 const resolveBrandingLogo = (value: unknown, fallback: string = DEFAULT_BRANDING_LOGO): string => {
   if (typeof value !== 'string' || !value.trim()) return fallback;

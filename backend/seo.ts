@@ -58,7 +58,9 @@ const LEGACY_BRANDING_LOGOS = new Set([
   '/images/zoal_logo_transparent.png',
   '/images/branding/zoal%20logo,4-1.jpeg',
   '/assets/branding/zoal-main-logo.jpg',
-  '/assets/branding/favicon.jpg'
+  '/assets/branding/favicon.jpg',
+  '/images/branding/zoallogo-favicon.png',
+  '/images/branding/zoallogo-transparent.png'
 ]);
 const resolveBrandingLogo = (value: unknown): string => {
   if (typeof value !== 'string' || !value.trim()) return DEFAULT_BRANDING_LOGO;
@@ -67,12 +69,12 @@ const resolveBrandingLogo = (value: unknown): string => {
 };
 const resolveBrandingFavicon = (value: unknown): string => {
   const cleaned = typeof value === 'string' ? value.trim() : '';
-  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_BRANDING_FAVICON;
+  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || cleaned === DEFAULT_BRANDING_FAVICON || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_BRANDING_FAVICON;
   return cleaned;
 };
 const resolveSocialImage = (value: unknown): string => {
   const cleaned = typeof value === 'string' ? value.trim() : '';
-  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_SOCIAL_IMAGE;
+  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || cleaned === DEFAULT_SOCIAL_IMAGE || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_SOCIAL_IMAGE;
   return cleaned;
 };
 

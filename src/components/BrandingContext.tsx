@@ -47,7 +47,7 @@ const LEGACY_LOGO_PATHS = [
   'zoal_logo_fixed_1780848794781.png', 'zoal-main-logo.jpg.jpeg',
   'zoal logo,4-1.jpeg', 'zoal%20logo,4-1.jpeg',
   'zoal%20logo.4.jpeg', 'zoal logo.4.jpeg',
-  '/images/branding/zoallogo.jpg'
+  'zoallogo-favicon.png', 'zoallogo-transparent.png'
 ];
 
 const getValidLogo = (logoPath: any, fallback: string = BRANDING.LOGO): string => {
