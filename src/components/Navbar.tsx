@@ -144,7 +144,7 @@ export default React.memo(function Navbar({
             aria-label={t('nav.home_aria', { defaultValue: 'Return to Home' })}
           >
             <div className="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 shrink-0 flex items-center justify-center">
-              <div className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center border border-[#D4AF37]/35 bg-[#0A0A0A] shadow-[0_0_18px_rgba(212,175,55,0.12)]">
+              <div className="relative w-full h-full flex items-center justify-center">
                 <span aria-hidden="true" className="zoal-logo-sheen z-20" />
                 {/* Gold monogram placeholder: visible until the brand logo has decoded, so no black flash. */}
                 <span
@@ -164,7 +164,7 @@ export default React.memo(function Navbar({
                   decoding="async"
                   onLoad={() => setLogoLoaded(true)}
                   onError={handleLogoError}
-                  className={`zoal-logo-mark relative z-10 w-full h-full object-cover select-none pointer-events-none shrink-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03] ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
+                  className={`zoal-logo-mark relative z-10 w-full h-full object-contain select-none pointer-events-none shrink-0 transition-opacity duration-300 ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
                 />
               </div>
             </div>
