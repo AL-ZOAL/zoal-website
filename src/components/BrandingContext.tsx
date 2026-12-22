@@ -33,7 +33,7 @@ export interface GlobalSettings {
 const DEFAULT_SETTINGS: GlobalSettings = {
   businessName: 'AL ZOAL Enterprise', businessLogo: BRANDING.LOGO, favicon: BRANDING.FAVICON,
   address: 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia', email: 'alzoal3003@gmail.com', phone: '+966 56 769 9315',
-  instagram: 'https://instagram.com/alzoal', twitter: 'https://twitter.com/alzoal', website: 'https://alzoal.sa', language: 'en', currency: 'SAR',
+  instagram: '', twitter: '', website: 'https://www.alzoal.sa', language: 'en', currency: 'SAR',
   shippingFeeDefault: 35, shippingFreeThreshold: 500, taxRate: 15, taxId: 'VAT-789-ZOAL-99', smtpHost: 'smtp.zoal-cloud.sa', smtpPort: '587', smtpUser: 'relays@zoal.sa',
   ipWhitelist: '0.0.0.0/0', sessionExpirationMinutes: 120, autoBackupFrequency: 'daily', accentColor: '#D4AF37',
   companyDescription: 'Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', theme: 'dark'

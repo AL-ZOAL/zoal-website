@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { Product } from '../types';
 import { useBranding } from './BrandingContext';
-import { BRANDING } from '../constants';
+import { BRANDING, ZOAL_BRANCH, ZOAL_SOCIAL_PROFILES } from '../constants';
 import { useTranslation } from 'react-i18next';
 import { BlogPost } from '../types/blog';
 import { resolveProductImage } from '../imageRegistry';
 import { localizedPath } from '../lib/languageUrls';
+import type { ContentIssue } from '../lib/contentIssue';
 
 interface SEOProps {
   currentPage: string;
@@ -15,6 +16,10 @@ interface SEOProps {
   authModalView?: 'login' | 'register';
   /** Catalog records already loaded by the app, used for the store ItemList. */
   products?: Product[];
+  /** Show not-found or temporary-failure metadata instead of indexable page copy. */
+  contentIssue?: ContentIssue | null;
+  /** Keep a page out of the index when its main data failed to load. */
+  forceNoindex?: boolean;
 }
 
 type Lang = 'en' | 'ar';
@@ -34,8 +39,8 @@ const PAGE_SEO: Record<string, PageSeo> = {
   home: {
     path: '/',
     title: {
-      en: 'ZOAL | Saudi Couture, Specialty Coffee & Homeware',
-      ar: 'زول | أزياء سعودية وقهوة مختصة وأدوات منزلية'
+      en: 'ZOAL Al Hofuf | Saudi Couture, Specialty Coffee & Homeware',
+      ar: 'زول الهفوف | أزياء سعودية وقهوة مختصة وأدوات منزلية'
     },
     description: {
       en: 'Explore ZOAL in Al Hofuf: traditional thobes and abayas, specialty coffee, fresh bakery, market essentials and sandstone homeware, all with Saudi hospitality.',
@@ -46,7 +51,7 @@ const PAGE_SEO: Record<string, PageSeo> = {
   },
   store: {
     path: '/store',
-    title: { en: 'Shop All Collections | ZOAL Store', ar: 'تسوق جميع المجموعات | متجر زول' },
+    title: { en: 'Shop All Collections in Al Hofuf | ZOAL Store', ar: 'تسوق جميع المجموعات | متجر زول بالهفوف' },
     description: {
       en: 'Shop ZOAL thobes, abayas, specialty coffee, bakery and homeware. Filter by category, sort by price, and see live availability and prices in SAR.',
       ar: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات والأدوات المنزلية. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
@@ -96,7 +101,7 @@ const PAGE_SEO: Record<string, PageSeo> = {
   },
   contact: {
     path: '/contact',
-    title: { en: 'Contact & Private Inquiries | ZOAL', ar: 'تواصل معنا والاستفسارات | زول' },
+    title: { en: 'Contact ZOAL Al Hofuf | Private Inquiries & Support', ar: 'تواصل مع زول بالهفوف | الاستفسارات والدعم' },
     description: {
       en: 'Contact ZOAL for custom fittings, event bookings, bulk coffee orders or support. Reach our team by phone, email or WhatsApp.',
       ar: 'تواصل مع زول لطلب قياس خاص، حجز مناسبة، طلب قهوة بالجملة أو الدعم. اتصل بفريقنا أو راسلنا بالبريد أو واتساب.'
@@ -281,7 +286,7 @@ function absoluteUrl(value?: string | null): string {
   return `${window.location.origin}${value.startsWith('/') ? '' : '/'}${value}`;
 }
 
-export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView, products = [] }: SEOProps) {
+export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView, products = [], contentIssue = null, forceNoindex = false }: SEOProps) {
   const { settings } = useBranding();
   const { i18n } = useTranslation();
   const lang: Lang = i18n.language === 'ar' ? 'ar' : 'en';
@@ -308,11 +313,44 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let productBrand = settings.businessName;
     let canonicalOverride = '';
 
+    if (contentIssue) {
+      const unavailable = contentIssue.kind === 'unavailable';
+      indexable = false;
+      ogType = 'website';
+      if (contentIssue.reason === 'product') {
+        title = unavailable
+          ? (isAr ? 'المنتج غير متاح مؤقتاً | زول' : 'Product Temporarily Unavailable | ZOAL')
+          : (isAr ? 'المنتج غير موجود | زول' : 'Product Not Found | ZOAL');
+        description = unavailable
+          ? (isAr ? 'تعذّر تحميل هذا المنتج الآن. يرجى المحاولة مرة أخرى بعد قليل.' : 'We could not load this product right now. Please try again shortly.')
+          : (isAr ? 'المنتج الذي طلبته غير متاح. تصفّح متجر زول لمنتجات أخرى.' : 'The product you requested is not available. Browse the ZOAL store for other products.');
+        label = isAr ? (unavailable ? 'المنتج غير متاح مؤقتاً' : 'المنتج غير موجود') : (unavailable ? 'Product Temporarily Unavailable' : 'Product Not Found');
+      } else if (contentIssue.reason === 'article') {
+        title = unavailable
+          ? (isAr ? 'المقال غير متاح مؤقتاً | مدونة زول' : 'Article Temporarily Unavailable | ZOAL Journal')
+          : (isAr ? 'المقال غير موجود | مدونة زول' : 'Article Not Found | ZOAL Journal');
+        description = unavailable
+          ? (isAr ? 'تعذّر تحميل هذا المقال الآن. يرجى المحاولة مرة أخرى بعد قليل.' : 'We could not load this article right now. Please try again shortly.')
+          : (isAr ? 'المقال الذي طلبته غير متاح. زر مدونة زول لقراءة قصص أخرى.' : 'The article you requested is not available. Visit the ZOAL Journal for other stories.');
+        label = isAr ? (unavailable ? 'المقال غير متاح مؤقتاً' : 'المقال غير موجود') : (unavailable ? 'Article Temporarily Unavailable' : 'Article Not Found');
+      } else {
+        title = unavailable
+          ? (isAr ? 'الموقع غير متاح مؤقتاً | زول' : 'Temporarily Unavailable | ZOAL')
+          : (isAr ? 'الصفحة غير موجودة | زول' : 'Page Not Found | ZOAL');
+        description = unavailable
+          ? (isAr ? 'تعذّر تحميل هذه الصفحة الآن. يرجى المحاولة مرة أخرى بعد قليل.' : 'We could not load this page right now. Please try again shortly.')
+          : (isAr ? 'الصفحة المطلوبة غير متاحة. عُد إلى الصفحة الرئيسية لزول أو تصفّح المتجر.' : 'The page you requested is not available. Return to the ZOAL home page or browse the store.');
+        label = isAr ? (unavailable ? 'غير متاح مؤقتاً' : 'صفحة غير موجودة') : (unavailable ? 'Temporarily Unavailable' : 'Page Not Found');
+      }
+    }
+
     if (selectedPost) {
       const postTitle = isAr && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
-      const postExcerpt = isAr && selectedPost.excerpt_ar ? selectedPost.excerpt_ar : selectedPost.excerpt || '';
+      const postExcerpt = isAr
+        ? (selectedPost.excerpt_ar || (selectedPost.content_ar || '').slice(0, 150))
+        : (selectedPost.excerpt || '');
       title = `${postTitle} | ${isAr ? 'مدونة زول' : 'ZOAL Journal'}`;
-      description = trimDescription(postExcerpt || postTitle, 165);
+      description = trimDescription(postExcerpt || (isAr ? 'مقال من مدونة زول بالهفوف.' : postTitle), 165);
       path = `/blog/${selectedPost.slug || selectedPost.id}`;
       if (selectedPost.canonical_url) canonicalOverride = selectedPost.canonical_url;
       label = postTitle;
@@ -324,13 +362,13 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       }
     } else if (selectedProduct) {
       const arName = selectedProduct.nameAr || (selectedProduct as any).name_ar || '';
-      const arDesc = (selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr || '';
+      const arDesc = (selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr || (selectedProduct as any).short_description_ar || '';
       productName = isAr && arName ? arName : selectedProduct.name;
-      const rawDescription = isAr && arDesc ? arDesc : selectedProduct.description || selectedProduct.subDescription || '';
+      const rawDescription = isAr
+        ? (arDesc || `${productName} من متجر زول في الهفوف.`)
+        : (selectedProduct.description || selectedProduct.subDescription || `${productName} from the ZOAL store in Al Hofuf.`);
       title = `${productName} | ${isAr ? 'متجر زول' : 'ZOAL Store'}`;
-      description = trimDescription(
-        rawDescription || (isAr ? `${productName} من متجر زول في الهفوف.` : `${productName} from the ZOAL store in Al Hofuf.`)
-      );
+      description = trimDescription(rawDescription);
       path = `/store?product=${encodeURIComponent(selectedProduct.id)}`;
       label = productName;
       indexable = true;
@@ -345,10 +383,11 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       // A login dialog is not a separate document; keep the underlying route metadata.
       indexable = false;
     }
+    if (forceNoindex) indexable = false;
 
     // Every language has its own clean URL: /portfolio and /ar/portfolio.
     const toUrl = (targetPath: string, targetLang: Lang) => `${origin}${localizedPath(targetPath, targetLang)}`;
-    const canonical = canonicalOverride || toUrl(path, lang);
+    const canonical = contentIssue ? '' : (canonicalOverride || toUrl(path, lang));
     const pageUrl = toUrl(path, lang);
 
     document.title = title;
@@ -386,32 +425,37 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     setMeta('name', 'twitter:image', image);
     setMeta('name', 'twitter:image:alt', imageAlt);
 
-    let canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (!canonicalLink) {
-      canonicalLink = document.createElement('link');
-      canonicalLink.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalLink);
-    }
-    canonicalLink.setAttribute('href', canonical);
-
-    // hreflang pairs point at the real language URLs: /ar/... and the clean English path.
-    const altAr = toUrl(path, 'ar');
-    const altEn = toUrl(path, 'en');
-    const hreflangs: Array<[string, string]> = [
-      ['ar', altAr],
-      ['en', altEn],
-      ['x-default', altEn]
-    ];
-    hreflangs.forEach(([code, href]) => {
-      let link = document.querySelector(`link[rel="alternate"][hreflang="${code}"]`);
-      if (!link) {
-        link = document.createElement('link');
-        link.setAttribute('rel', 'alternate');
-        link.setAttribute('hreflang', code);
-        document.head.appendChild(link);
+    if (contentIssue) {
+      document.querySelector('link[rel="canonical"]')?.remove();
+      document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
+    } else {
+      let canonicalLink = document.querySelector('link[rel="canonical"]');
+      if (!canonicalLink) {
+        canonicalLink = document.createElement('link');
+        canonicalLink.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonicalLink);
       }
-      link.setAttribute('href', href);
-    });
+      canonicalLink.setAttribute('href', canonical);
+
+      // hreflang pairs point at the real language URLs: /ar/... and the clean English path.
+      const altAr = toUrl(path, 'ar');
+      const altEn = toUrl(path, 'en');
+      const hreflangs: Array<[string, string]> = [
+        ['ar', altAr],
+        ['en', altEn],
+        ['x-default', altEn]
+      ];
+      hreflangs.forEach(([code, href]) => {
+        let link = document.querySelector(`link[rel="alternate"][hreflang="${code}"]`);
+        if (!link) {
+          link = document.createElement('link');
+          link.setAttribute('rel', 'alternate');
+          link.setAttribute('hreflang', code);
+          document.head.appendChild(link);
+        }
+        link.setAttribute('href', href);
+      });
+    }
 
     const injectJsonLd = (id: string, data: unknown) => {
       document.getElementById(id)?.remove();
@@ -422,6 +466,15 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       document.head.appendChild(script);
     };
 
+    const businessLogoUrl = absoluteUrl(settings.businessLogo || settings.favicon) || defaultSocialImage;
+    const postalAddress = {
+      '@type': 'PostalAddress',
+      streetAddress: settings.address || ZOAL_BRANCH.address,
+      addressLocality: 'Al Hofuf',
+      addressRegion: 'Eastern Province',
+      addressCountry: 'SA'
+    };
+    const sameAs = [...new Set([...ZOAL_SOCIAL_PROFILES, settings.instagram, settings.twitter].filter(Boolean))];
     const orgSchema = {
       '@context': 'https://schema.org',
       '@type': ['Organization', 'Store'],
@@ -431,13 +484,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       logo: { '@type': 'ImageObject', url: absoluteUrl(settings.favicon || settings.businessLogo) },
       email: settings.email || undefined,
       telephone: settings.phone || undefined,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: settings.address || undefined,
-        addressLocality: 'Al Hofuf',
-        addressRegion: 'Eastern Province',
-        addressCountry: 'SA'
-      },
+      address: postalAddress,
       contactPoint: {
         '@type': 'ContactPoint',
         telephone: settings.phone || undefined,
@@ -445,14 +492,47 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         areaServed: 'SA',
         availableLanguage: ['Arabic', 'English']
       },
-      sameAs: [settings.instagram, settings.twitter].filter(Boolean)
+      sameAs
     };
     injectJsonLd('schema-organization', orgSchema);
+
+    const localBusinessSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      '@id': `${origin}/#localbusiness`,
+      name: settings.businessName,
+      url: settings.website || origin,
+      image: businessLogoUrl,
+      logo: { '@type': 'ImageObject', url: businessLogoUrl },
+      telephone: settings.phone || undefined,
+      email: settings.email || undefined,
+      address: postalAddress,
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: ZOAL_BRANCH.lat,
+        longitude: ZOAL_BRANCH.lng
+      },
+      openingHoursSpecification: [{
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '08:00',
+        closes: '00:00'
+      }],
+      priceRange: 'SAR',
+      currenciesAccepted: 'SAR',
+      areaServed: { '@type': 'Country', name: 'Saudi Arabia' },
+      hasMap: `https://www.google.com/maps/search/?api=1&query=${ZOAL_BRANCH.lat},${ZOAL_BRANCH.lng}`,
+      sameAs,
+      parentOrganization: { '@id': `${origin}/#organization` }
+    };
+    injectJsonLd('schema-localbusiness', localBusinessSchema);
 
     const crumbs: any[] = [
       { '@type': 'ListItem', position: 1, name: isAr ? 'الرئيسية' : 'Home', item: toUrl('/', lang) }
     ];
-    if (selectedPost) {
+    if (contentIssue) {
+      document.getElementById('schema-breadcrumb')?.remove();
+    } else if (selectedPost) {
       crumbs.push({
         '@type': 'ListItem',
         position: 2,
@@ -471,11 +551,13 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     } else if (page.path !== '/') {
       crumbs.push({ '@type': 'ListItem', position: 2, name: label, item: pageUrl });
     }
-    injectJsonLd('schema-breadcrumb', {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: crumbs
-    });
+    if (!contentIssue) {
+      injectJsonLd('schema-breadcrumb', {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs
+      });
+    }
 
     // Store collection page: list only the products that are visible in the catalog.
     if (currentPage === 'store' && !selectedProduct && products.length > 0) {
@@ -488,7 +570,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         isPartOf: { '@id': `${origin}/#organization` },
         mainEntity: {
           '@type': 'ItemList',
-          numberOfItems: products.length,
+          numberOfItems: Math.min(products.length, 24),
           itemListElement: products.slice(0, 24).map((item, index) => ({
             '@type': 'ListItem',
             position: index + 1,
@@ -508,8 +590,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         '@context': 'https://schema.org',
         '@type': 'Product',
         '@id': `${pageUrl}#product`,
+        url: pageUrl,
         name: productName,
-        image: (selectedProduct.images || [image]).map(absoluteUrl).filter(Boolean),
+        image: (selectedProduct.images?.length ? selectedProduct.images : [image]).map(absoluteUrl).filter(Boolean),
         description: trimDescription(
           (isAr && ((selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr)) ||
             selectedProduct.description ||
@@ -526,7 +609,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
           price: price.toFixed(2),
           availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition: 'https://schema.org/NewCondition',
-          seller: { '@id': `${origin}/#organization` }
+          seller: { '@id': `${origin}/#localbusiness`, name: settings.businessName }
         }
       };
       if (selectedProduct.inventory <= 0) {
@@ -549,7 +632,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
 
     if (selectedPost) {
       const postTitle = isAr && selectedPost.title_ar ? selectedPost.title_ar : selectedPost.title;
-      const postExcerpt = isAr && selectedPost.excerpt_ar ? selectedPost.excerpt_ar : selectedPost.excerpt || '';
+      const postExcerpt = isAr
+        ? (selectedPost.excerpt_ar || (selectedPost.content_ar || '').slice(0, 150) || selectedPost.excerpt || '')
+        : (selectedPost.excerpt || '');
       const authorName = selectedPost.zoal_blog_authors
         ? (isAr && selectedPost.zoal_blog_authors.name_ar ? selectedPost.zoal_blog_authors.name_ar : selectedPost.zoal_blog_authors.name)
         : settings.businessName;
@@ -557,12 +642,16 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
         '@id': `${pageUrl}#article`,
+        url: pageUrl,
         headline: postTitle,
         description: trimDescription(postExcerpt || postTitle, 300),
         image: [absoluteUrl(selectedPost.featured_image) || image],
         datePublished: selectedPost.published_at || selectedPost.created_at || undefined,
         dateModified: selectedPost.updated_at || selectedPost.published_at || selectedPost.created_at || undefined,
         inLanguage: isAr ? 'ar-SA' : 'en',
+        articleSection: isAr && selectedPost.zoal_blog_categories?.name_ar
+          ? selectedPost.zoal_blog_categories.name_ar
+          : selectedPost.zoal_blog_categories?.name || undefined,
         author: { '@type': 'Person', name: authorName },
         publisher: { '@id': `${origin}/#organization` },
         mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl }
@@ -572,7 +661,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     }
 
     // FAQPage schema is owned by the FAQ view so its questions match the visible accordion.
-  }, [currentPage, selectedProduct, selectedPost, lang, isAr, settings, products, authModalOpen, authModalView]);
+  }, [currentPage, selectedProduct, selectedPost, lang, isAr, settings, products, authModalOpen, authModalView, contentIssue, forceNoindex]);
 
   return null;
 }
