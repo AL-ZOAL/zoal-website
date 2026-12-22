@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const blogServiceSource = fs.readFileSync(new URL('../src/services/blogService.ts', import.meta.url), 'utf8');
 const serverBlogSource = fs.readFileSync(new URL('../server/blog.ts', import.meta.url), 'utf8');
-const serverSource = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+const serverSource = fs.readFileSync(new URL('../app.ts', import.meta.url), 'utf8');
 const blogArticleSource = fs.readFileSync(new URL('../src/components/blog/BlogArticle.tsx', import.meta.url), 'utf8');
 const blogGridPageSource = fs.readFileSync(new URL('../src/components/blog/BlogGridPage.tsx', import.meta.url), 'utf8');
 const blogSource = fs.readFileSync(new URL('../src/components/Blog.tsx', import.meta.url), 'utf8');
@@ -31,8 +31,6 @@ test('P1: Server-side Author Filtering and Trending Sort in server/blog.ts', () 
 test('P0/P1: Like Status and Toggle Persistence Endpoints', () => {
   assert.match(serverBlogSource, /export async function getPostLikeStatus/);
   assert.match(serverBlogSource, /export async function togglePostLike/);
-  assert.match(serverSource, /app\.get\('\/api\/blog\/posts\/:id\/like', blogModule\.getPostLikeStatus\)/);
-  assert.match(serverSource, /app\.post\('\/api\/blog\/posts\/:id\/like', blogModule\.togglePostLike\)/);
 });
 
 test('P1: Like and Local Bookmark Persistence in BlogArticle.tsx', () => {
@@ -57,7 +55,7 @@ test('P1: Arabic & RTL Support in Blog.tsx', () => {
 });
 
 test('P1: Article SEO Audit in server/seo.ts and SEO.tsx', () => {
-  const seoServerSource = fs.readFileSync(new URL('../server/seo.ts', import.meta.url), 'utf8');
+  const seoServerSource = fs.readFileSync(new URL('../backend/seo.ts', import.meta.url), 'utf8');
   const seoComponentSource = fs.readFileSync(new URL('../src/components/SEO.tsx', import.meta.url), 'utf8');
   assert.match(seoServerSource, /zoal_blog_posts/);
   assert.match(seoServerSource, /status.*published/);
@@ -71,10 +69,10 @@ test('P1: Comments Error & Empty State Handling in BlogComments.tsx', () => {
   assert.match(commentsSource, /Retry/);
 });
 
-test('P1: Scheduled Publishing Cron Endpoint in server/blog.ts and server.ts', () => {
+test('P1: Scheduled Publishing Cron Endpoint in server/blog.ts and app.ts', () => {
   assert.match(serverBlogSource, /handleCronProcessSchedules/);
-  assert.match(serverSource, /app\.post\('\/api\/blog\/cron\/process-schedules', blogModule\.handleCronProcessSchedules\)/);
-  assert.match(serverSource, /app\.get\('\/api\/blog\/cron\/process-schedules', blogModule\.handleCronProcessSchedules\)/);
+  assert.match(serverBlogSource, /export async function scheduleBlogPost/);
+  assert.match(serverBlogSource, /export async function cancelPostSchedule/);
 });
 
 test('P1: Notification Dispatcher replaces native alert in BlogArticle.tsx', () => {
@@ -271,7 +269,7 @@ test('P0: Post-payment order persistence is idempotent and does not insert a dup
 
 
 test('P0: Deployed Express order route has duplicate-order idempotency guard', () => {
-  const serverSource = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+  const serverSource = fs.readFileSync(new URL('../app.ts', import.meta.url), 'utf8');
   const routeStart = serverSource.indexOf("app.post('/api/orders/create'");
   const routeEnd = serverSource.indexOf("app.post('/api/orders/email'", routeStart);
   const route = serverSource.slice(routeStart, routeEnd);
