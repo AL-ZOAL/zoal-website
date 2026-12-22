@@ -1,0 +1,218 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getLanguageFromPath,
+  legacyLanguageRedirect,
+  localizedPath,
+  stripLanguagePrefix
+} from '../src/lib/languageUrls.ts';
+
+// Keep SEO tests offline: the static catalog and default branding are enough.
+process.env.DATABASE_URL = '';
+const { injectServerSEO } = await import('../backend/seo.ts');
+const { serveSitemapXml } = await import('../backend/security.ts');
+const { ZOAL_SOCIAL_PROFILES } = await import('../src/constants.ts');
+const { PRODUCTS, ARTICLES } = await import('../src/data.ts');
+
+const HOST = 'www.alzoal.sa';
+const ORIGIN = `https://${HOST}`;
+const TEMPLATE = '<!doctype html><html><head><title>Old</title><meta name="robots" content="old"><link rel="canonical" href="https://old.example/" /><link rel="alternate" hreflang="ar" href="https://old.example/ar" /></head><body>ok</body></html>';
+
+function request(path, query = {}, host = HOST) {
+  return {
+    path,
+    query,
+    get(name) {
+      return String(name).toLowerCase() === 'host' ? host : undefined;
+    }
+  };
+}
+
+function attr(tag, name) {
+  return (new RegExp(`\\b${name}=["']([^"']*)["']`, 'i').exec(tag)?.[1] || '').replace(/&amp;/g, '&');
+}
+
+function tags(html, name) {
+  return html.match(new RegExp(`<${name}\\b[^>]*>`, 'gi')) || [];
+}
+
+function canonical(html) {
+  const link = tags(html, 'link').find((tag) => attr(tag, 'rel') === 'canonical');
+  return link ? attr(link, 'href') : '';
+}
+
+function alternates(html) {
+  return tags(html, 'link').filter((tag) => attr(tag, 'rel') === 'alternate');
+}
+
+function alternate(html, hreflang) {
+  const link = alternates(html).find((tag) => attr(tag, 'hreflang') === hreflang);
+  return link ? attr(link, 'href') : '';
+}
+
+function robots(html) {
+  const meta = tags(html, 'meta').find((tag) => attr(tag, 'name') === 'robots');
+  return meta ? attr(meta, 'content') : '';
+}
+
+function title(html) {
+  const raw = /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] || '';
+  return raw.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+function jsonLd(html, id) {
+  const match = new RegExp(`<script\\b[^>]*\\bid=["']${id}["'][^>]*>([\\s\\S]*?)<\\/script>`, 'i').exec(html);
+  assert.ok(match, `missing JSON-LD script ${id}`);
+  return JSON.parse(match[1]);
+}
+
+function sitemapXml() {
+  const headers = {};
+  let body = '';
+  const res = {
+    header(name, value) { headers[name] = value; return this; },
+    send(value) { body = value; return this; }
+  };
+  serveSitemapXml({ headers: { host: HOST, 'x-forwarded-proto': 'https' } }, res);
+  assert.match(headers['Content-Type'] || '', /application\/xml/);
+  return body;
+}
+
+test('stripLanguagePrefix removes only the /ar path prefix', () => {
+  assert.equal(stripLanguagePrefix('/ar'), '/');
+  assert.equal(stripLanguagePrefix('/ar/'), '/');
+  assert.equal(stripLanguagePrefix('/ar/store'), '/store');
+  assert.equal(stripLanguagePrefix('/store'), '/store');
+  assert.equal(stripLanguagePrefix('/arabic'), '/arabic');
+  assert.equal(stripLanguagePrefix(''), '/');
+});
+
+test('getLanguageFromPath detects Arabic paths only on /ar boundaries', () => {
+  assert.equal(getLanguageFromPath('/ar'), 'ar');
+  assert.equal(getLanguageFromPath('/ar/blog/art1'), 'ar');
+  assert.equal(getLanguageFromPath('/arctic'), 'en');
+  assert.equal(getLanguageFromPath('/store'), 'en');
+});
+
+test('localizedPath builds clean English and /ar URLs and is idempotent', () => {
+  assert.equal(localizedPath('/about', 'en'), '/about');
+  assert.equal(localizedPath('/about', 'ar'), '/ar/about');
+  assert.equal(localizedPath('/ar/about', 'en'), '/about');
+  assert.equal(localizedPath('/ar/about', 'ar'), '/ar/about');
+  assert.equal(localizedPath('/', 'ar'), '/ar');
+  assert.equal(localizedPath('/', 'en'), '/');
+  assert.equal(localizedPath('/store?product=c1#top', 'ar'), '/ar/store?product=c1#top');
+  assert.equal(localizedPath('/ar/store?product=c1#top', 'en'), '/store?product=c1#top');
+});
+
+test('legacyLanguageRedirect converts ?lang= URLs to path URLs', () => {
+  assert.equal(legacyLanguageRedirect('/store', 'lang=ar'), '/ar/store');
+  assert.equal(legacyLanguageRedirect('/store', 'lang=en'), '/store');
+  assert.equal(legacyLanguageRedirect('/ar/store', 'lang=en'), '/store');
+  assert.equal(legacyLanguageRedirect('/ar', 'lang=en'), '/');
+  assert.equal(legacyLanguageRedirect('/', 'lang=ar'), '/ar');
+  assert.equal(legacyLanguageRedirect('/store', 'lang=AR'), '/ar/store');
+  assert.equal(
+    legacyLanguageRedirect('/store', 'lang=ar&product=c1&utm_source=test'),
+    '/ar/store?product=c1&utm_source=test'
+  );
+  assert.equal(legacyLanguageRedirect('/store', 'product=c1'), null);
+  assert.equal(legacyLanguageRedirect('/store', ''), null);
+});
+
+test('English and Arabic pages get matching hreflang alternates', async () => {
+  for (const [path, query, en, ar] of [
+    ['/about', {}, `${ORIGIN}/about`, `${ORIGIN}/ar/about`],
+    ['/ar/about', {}, `${ORIGIN}/about`, `${ORIGIN}/ar/about`],
+    ['/ar/store', { product: 'c1' }, `${ORIGIN}/store?product=c1`, `${ORIGIN}/ar/store?product=c1`],
+    ['/store', { category: 'coffee' }, `${ORIGIN}/store?category=coffee`, `${ORIGIN}/ar/store?category=coffee`],
+    ['/store', { product: 'c1', category: 'coffee' }, `${ORIGIN}/store?product=c1&category=coffee`, `${ORIGIN}/ar/store?product=c1&category=coffee`],
+    ['/store', { collection: 'Sudan Bakery Heritage' }, `${ORIGIN}/store?collection=Sudan%20Bakery%20Heritage`, `${ORIGIN}/ar/store?collection=Sudan%20Bakery%20Heritage`]
+  ]) {
+    const { html, status } = await injectServerSEO(TEMPLATE, request(path, query));
+    assert.equal(status, 200);
+    assert.equal(canonical(html), path.startsWith('/ar') ? ar : en, `${path} canonical`);
+    assert.equal(alternate(html, 'en'), en, `${path} en`);
+    assert.equal(alternate(html, 'ar'), ar, `${path} ar`);
+    assert.equal(alternate(html, 'x-default'), en, `${path} x-default`);
+    assert.equal(tags(html, 'link').filter((tag) => attr(tag, 'rel') === 'canonical').length, 1, `${path} canonical count`);
+    assert.equal(alternates(html).filter((tag) => attr(tag, 'hreflang') === 'x-default').length, 1, `${path} x-default count`);
+  }
+});
+
+test('legacy article query URLs point canonicals and alternates at the slug URL', async () => {
+  const en = await injectServerSEO(TEMPLATE, request('/blog', { post: 'art1' }));
+  assert.equal(canonical(en.html), `${ORIGIN}/blog/art1`);
+  assert.equal(alternate(en.html, 'en'), `${ORIGIN}/blog/art1`);
+  assert.equal(alternate(en.html, 'ar'), `${ORIGIN}/ar/blog/art1`);
+  assert.equal(alternate(en.html, 'x-default'), `${ORIGIN}/blog/art1`);
+
+  const ar = await injectServerSEO(TEMPLATE, request('/ar/blog', { post: 'art1' }));
+  assert.equal(canonical(ar.html), `${ORIGIN}/ar/blog/art1`);
+  assert.equal(alternate(ar.html, 'en'), `${ORIGIN}/blog/art1`);
+  assert.equal(alternate(ar.html, 'ar'), `${ORIGIN}/ar/blog/art1`);
+  assert.equal(alternate(ar.html, 'x-default'), `${ORIGIN}/blog/art1`);
+  const htmlTag = tags(ar.html, 'html')[0] || '';
+  assert.match(htmlTag, /\blang=["']ar["']/i);
+  assert.match(htmlTag, /\bdir=["']rtl["']/i);
+});
+
+test('private pages keep noindex and omit language alternates', async () => {
+  const { html, status } = await injectServerSEO(TEMPLATE, request('/ar/cart'));
+  assert.equal(status, 200);
+  assert.equal(robots(html), 'noindex, nofollow');
+  assert.equal(canonical(html), `${ORIGIN}/ar/cart`);
+  assert.equal(alternates(html).length, 0);
+});
+
+test('missing pages return 404 with no canonical or alternates', async () => {
+  const { html, status } = await injectServerSEO(TEMPLATE, request('/ar/store', { product: 'missing-product' }));
+  assert.equal(status, 404);
+  assert.equal(robots(html), 'noindex, nofollow');
+  assert.equal(canonical(html), '');
+  assert.equal(alternates(html).length, 0);
+});
+
+test('home and contact titles name Al Hofuf in English and Arabic', async () => {
+  const home = await injectServerSEO(TEMPLATE, request('/'));
+  const contact = await injectServerSEO(TEMPLATE, request('/contact'));
+  assert.match(title(home.html), /Al Hofuf/);
+  assert.match(title(contact.html), /Contact ZOAL Al Hofuf/);
+
+  const homeAr = await injectServerSEO(TEMPLATE, request('/ar'));
+  const contactAr = await injectServerSEO(TEMPLATE, request('/ar/contact'));
+  assert.match(title(homeAr.html), /الهفوف/);
+  assert.match(title(contactAr.html), /الهفوف/);
+});
+
+test('LocalBusiness schema lists social profiles and opening hours', async () => {
+  const { html } = await injectServerSEO(TEMPLATE, request('/'));
+  const business = jsonLd(html, 'schema-localbusiness');
+  assert.equal(business['@type'], 'LocalBusiness');
+  for (const profile of ZOAL_SOCIAL_PROFILES) {
+    assert.ok(business.sameAs.includes(profile), `missing sameAs profile ${profile}`);
+  }
+  assert.equal(business.openingHoursSpecification.length, 1);
+  const hours = business.openingHoursSpecification[0];
+  assert.equal(hours['@type'], 'OpeningHoursSpecification');
+  assert.deepEqual(hours.dayOfWeek, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+  assert.equal(hours.opens, '08:00');
+  assert.equal(hours.closes, '00:00');
+});
+
+test('sitemap lists English and Arabic product and article URLs', () => {
+  const xml = sitemapXml();
+  for (const product of PRODUCTS) {
+    for (const path of [`/store?product=${encodeURIComponent(product.id)}`, `/ar/store?product=${encodeURIComponent(product.id)}`]) {
+      assert.ok(xml.includes(`<loc>${ORIGIN}${path.replace(/&/g, '&amp;')}</loc>`), `missing product URL ${path}`);
+    }
+  }
+  for (const article of ARTICLES) {
+    for (const path of [`/blog/${encodeURIComponent(article.id)}`, `/ar/blog/${encodeURIComponent(article.id)}`]) {
+      assert.ok(xml.includes(`<loc>${ORIGIN}${path}</loc>`), `missing article URL ${path}`);
+    }
+  }
+  const expectedUrls = (14 + PRODUCTS.length + ARTICLES.length) * 2;
+  assert.equal((xml.match(/<url>/g) || []).length, expectedUrls);
+  assert.doesNotMatch(xml, /<lastmod>/);
+});
