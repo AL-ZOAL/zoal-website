@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { BusinessCategory, Product } from './types';
 import { deleteProductFromSupabase, cleanupProductOrphans } from './lib/productSync';
-import { getCatalogStatus, type CatalogStatus } from './lib/catalogStatus';
 
 // Centralised registry mapping all local asset paths to their high-quality default fallbacks
 export const IMAGE_FALLBACKS: Record<string, string> = {
@@ -1262,21 +1261,6 @@ export function useGlobalProducts(): Product[] {
   return mergedProducts;
 }
 
-/** Track whether the public catalog request is loading, ready or failed. */
-export function useGlobalCatalogStatus(): CatalogStatus {
-  const [status, setStatus] = React.useState<CatalogStatus>(() => getCatalogStatus());
-
-  React.useEffect(() => {
-    const handleStatus = (event: Event) => {
-      setStatus((event as CustomEvent<CatalogStatus>).detail);
-    };
-    window.addEventListener('zoal-catalog-status', handleStatus);
-    setStatus(getCatalogStatus());
-    return () => window.removeEventListener('zoal-catalog-status', handleStatus);
-  }, []);
-
-  return status;
-}
 
 /**
  * Catalog loading state for storefront consumers that must distinguish
