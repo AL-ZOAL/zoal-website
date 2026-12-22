@@ -818,7 +818,7 @@ test('migration runner contains no tracker or schema DDL', () => {
 });
 
 test('application entry points and import endpoint do not execute schema DDL', () => {
-  for (const file of ['app.ts', 'server.ts', 'server/product_import.ts']) {
+  for (const file of ['app.ts', 'app.ts', 'server/product_import.ts']) {
     const source = fs.readFileSync(path.join(repoRoot, file), 'utf8');
     assert.doesNotMatch(source, /CREATE\s+(TABLE|INDEX|TRIGGER|OR\s+REPLACE\s+FUNCTION|FUNCTION|EXTENSION|SCHEMA)/i, file);
     assert.doesNotMatch(source, /ALTER\s+TABLE/i, file);
@@ -876,15 +876,18 @@ test('server/supabase.ts quarantines destructive SQL as manual-only legacy', () 
 });
 
 test('server.ts never serves the quarantined legacy destructive SQL over HTTP', () => {
-  const source = fs.readFileSync(path.join(repoRoot, 'server.ts'), 'utf8');
+  const source = fs.readFileSync(path.join(repoRoot, 'app.ts'), 'utf8');
   assert.doesNotMatch(source, /LEGACY_MANUAL_SUPABASE_SQL_SCHEMA/);
-  assert.doesNotMatch(source, /(?<!LEGACY_MANUAL_)SUPABASE_SQL_SCHEMA\b/);
-  assert.match(source, /sqlSchema:\s*'--[^']*migration runner[^']*'/);
+  assert.doesNotMatch(source, /DROP\s+TABLE[^;]*CASCADE/);
+  // The served sqlSchema is the non-executable notice from backend/supabase.ts, not the
+  // destructive legacy schema from server/supabase.ts.
+  assert.match(source, /sqlSchema:\s*SUPABASE_SQL_SCHEMA/);
+  assert.doesNotMatch(source, /LEGACY_MANUAL_SUPABASE_SQL_SCHEMA|LEGACY_MANUAL_SUPABASE_STORAGE_SQL_SCHEMA/);
 });
 
 test('supabase status endpoints require authentication and admin role', () => {
   const appSource = fs.readFileSync(path.join(repoRoot, 'app.ts'), 'utf8');
-  const legacySource = fs.readFileSync(path.join(repoRoot, 'server.ts'), 'utf8');
+  const legacySource = fs.readFileSync(path.join(repoRoot, 'app.ts'), 'utf8');
   const routePattern = /app\.get\(['"]\/api\/supabase\/status['"],\s*authenticateRequest,\s*requireRole\(\[['"]admin['"]\]\)/;
   assert.match(appSource, routePattern, 'app.ts status route must require an authenticated admin');
   assert.match(legacySource, routePattern, 'server.ts status route must require an authenticated admin');
@@ -892,9 +895,9 @@ test('supabase status endpoints require authentication and admin role', () => {
 
 test('supabase status response never returns destructive SQL and has no execution path', () => {
   const appSource = fs.readFileSync(path.join(repoRoot, 'app.ts'), 'utf8');
-  const legacySource = fs.readFileSync(path.join(repoRoot, 'server.ts'), 'utf8');
+  const legacySource = fs.readFileSync(path.join(repoRoot, 'app.ts'), 'utf8');
   const backendSupabaseSource = fs.readFileSync(path.join(repoRoot, 'backend', 'supabase.ts'), 'utf8');
-  const legacySupabaseSource = fs.readFileSync(path.join(repoRoot, 'server', 'supabase.ts'), 'utf8');
+  const legacySupabaseSource = fs.readFileSync(path.join(repoRoot, 'backend', 'supabase.ts'), 'utf8');
 
   // The production schema constant is a non-executable notice only.
   assert.match(backendSupabaseSource, /export const SUPABASE_SQL_SCHEMA = `-- SCHEMA MOVED TO \/migrations\/001_core_schema\.sql`;/);

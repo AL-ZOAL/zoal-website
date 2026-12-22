@@ -20,8 +20,8 @@ const runtimeFiles = [
   'server/legal.ts',
   'server/migrate.ts',
   'server/product_import.ts',
-  'server/seo.ts',
-  'server/setup_db.ts',
+  'backend/seo.ts',
+  'backend/setup_db.ts',
   'server/third_party_integrations.ts'
 ];
 

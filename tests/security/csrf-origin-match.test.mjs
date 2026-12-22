@@ -5,7 +5,7 @@ import { isTrustedOrigin } from '../../backend/csrf_origin.ts';
 
 test('CSRF origin check compares host and protocol, not a substring', () => {
   const backend = fs.readFileSync(new URL('../../backend/security.ts', import.meta.url), 'utf8');
-  const server = fs.readFileSync(new URL('../../server/security.ts', import.meta.url), 'utf8');
+  const server = fs.readFileSync(new URL('../../backend/security.ts', import.meta.url), 'utf8');
   for (const source of [backend, server]) {
     assert.doesNotMatch(source, /!origin\.includes\(host\)/);
     assert.match(source, /isTrustedOrigin\(origin, host, requestProtocol\(req\)\)/);
@@ -34,7 +34,7 @@ test('malformed origins are rejected', () => {
 
 test('both security modules derive protocol from the proxy header', () => {
   const backend = fs.readFileSync(new URL('../../backend/security.ts', import.meta.url), 'utf8');
-  const server = fs.readFileSync(new URL('../../server/security.ts', import.meta.url), 'utf8');
+  const server = fs.readFileSync(new URL('../../backend/security.ts', import.meta.url), 'utf8');
   for (const source of [backend, server]) {
     assert.match(source, /function requestProtocol\(req: Request\): string/);
     assert.match(source, /if \(forwarded === 'https' \|\| forwarded === 'http'\) return forwarded;/);

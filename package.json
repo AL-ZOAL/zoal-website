@@ -13,7 +13,7 @@
     "clean": "rm -rf dist server.js",
     "start": "node dist/server.cjs",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/*.mjs tests/security/*.test.mjs",
+    "test": "tsx --test tests/*.mjs tests/security/*.test.mjs",
     "verify:security": "node --test tests/security/*.test.mjs"
   },
   "dependencies": {
