@@ -1,17 +1,54 @@
 import { Pool } from 'pg';
 import { PRODUCTS, ARTICLES } from '../src/data.ts';
+import { ZOAL_BRANCH, ZOAL_SOCIAL_PROFILES } from '../src/constants.ts';
 import { friendlyToUUID } from '../src/lib/uuidMapper.ts';
 import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from '../src/lib/languageUrls.ts';
 import { pgSslOptions } from './pg_tls.ts';
 
-// Cache to prevent calling Gemini API or Database repeatedly for same static requests
-const seoCache = new Map<string, any>();
+// Rendered SEO output is cached per host, path and query for a short time.
+// A TTL keeps price and stock data in product schema fresh; a size cap bounds memory.
+const SEO_CACHE_TTL_MS = 60_000;
+const SEO_CACHE_MAX_ENTRIES = 500;
+const seoCache = new Map<string, { value: any; at: number }>();
 
-const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo-transparent.png';
-const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo-favicon.png';
-const DEFAULT_SOCIAL_IMAGE = '/images/branding/zoallogo-og.jpg';
+function readSeoCache(key: string): any | null {
+  const entry = seoCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > SEO_CACHE_TTL_MS) {
+    seoCache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeSeoCache(key: string, value: any): void {
+  seoCache.delete(key);
+  seoCache.set(key, { value, at: Date.now() });
+  if (seoCache.size > SEO_CACHE_MAX_ENTRIES) {
+    const oldest = seoCache.keys().next().value;
+    if (oldest !== undefined) seoCache.delete(oldest);
+  }
+}
+
+function buildSeoCacheKey(pathUrl: string, query: Record<string, any>, host: string): string {
+  const params = new URLSearchParams();
+  for (const key of Object.keys(query || {}).sort()) {
+    const value = query[key];
+    if (value !== undefined && value !== null) params.append(key, String(value));
+  }
+  const search = params.toString();
+  return `${host}|${pathUrl}${search ? `?${search}` : ''}`;
+}
+
+function trimDescription(value: unknown, max = 165): string {
+  const clean = String(value ?? '').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
+}
+
+const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
+const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo.jpg';
+const DEFAULT_SOCIAL_IMAGE = '/images/branding/zoallogo.jpg';
 const LEGACY_BRANDING_LOGOS = new Set([
-  '/images/branding/zoallogo.jpg',
   '/images/branding/zoal%20logo.4.jpeg',
   '/images/branding/zoal logo.4.jpeg',
   '/images/branding/zoal-logo.jpg',
@@ -47,9 +84,22 @@ const SEO_DATA_TTL_MS = 60_000;
 const SEO_STALE_TTL_MS = 5 * 60_000;
 const SEO_QUERY_TIMEOUT_MS = 5000;
 
+type LookupState = 'found' | 'not_found' | 'unavailable';
+interface LookupResult {
+  value: any | null;
+  state: LookupState;
+}
+interface CachedLookup {
+  value: any | null;
+  state: 'found' | 'not_found';
+  at: number;
+}
+
 let brandingCache: { value: any; at: number } | null = null;
-const productCache = new Map<string, { value: any | null; at: number }>();
-const productInFlight = new Map<string, Promise<any | null>>();
+const productCache = new Map<string, CachedLookup>();
+const productInFlight = new Map<string, Promise<LookupResult>>();
+const blogCache = new Map<string, CachedLookup>();
+const blogInFlight = new Map<string, Promise<LookupResult>>();
 let brandingInFlight: Promise<any> | null = null;
 
 // One shared pool. Opening a new client per crawl request cost 2-3s in TLS and
@@ -121,8 +171,8 @@ async function readBrandingSettings(): Promise<any> {
     address: 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia',
     email: 'alzoal3003@gmail.com',
     phone: '+966 56 769 9315',
-    instagram: 'https://instagram.com/alzoal',
-    twitter: 'https://twitter.com/alzoal',
+    instagram: '',
+    twitter: '',
     website: ''
   };
 
@@ -168,11 +218,15 @@ function staticProduct(id: string): any | null {
 }
 
 // One row instead of the whole catalog: the old full-table read parsed every
-// product on each cold request.
-async function readProduct(id: string): Promise<any | null> {
+// product on each cold request. A database error is reported as unavailable,
+// not as a missing product, so a short outage never becomes a 404.
+async function readProduct(id: string): Promise<LookupResult> {
+  const fallback = staticProduct(id);
   const pool = getSeoPool();
   if (!pool) {
-    return staticProduct(id);
+    return fallback
+      ? { value: fallback, state: 'found' }
+      : { value: null, state: 'not_found' };
   }
   const uuid = safeFriendlyToUUID(id);
   try {
@@ -190,48 +244,129 @@ async function readProduct(id: string): Promise<any | null> {
         } catch (e) {}
       }
       if (data) {
-        return data;
+        return { value: data, state: 'found' };
       }
     }
+    return fallback
+      ? { value: fallback, state: 'found' }
+      : { value: null, state: 'not_found' };
   } catch (err: any) {
-    console.warn('⚠️ Server SEO: Error fetching product from DB, using fallback PRODUCTS:', err.message || err);
+    console.warn('⚠️ Server SEO: Error fetching product from DB:', err.message || err);
+    return fallback
+      ? { value: fallback, state: 'found' }
+      : { value: null, state: 'unavailable' };
   }
-  return staticProduct(id);
 }
 
 // Product metadata is cached per id, and a stale copy is served while it refreshes.
-async function getProduct(id: string): Promise<any | null> {
+// Temporary failures are not cached so the next request can try again.
+async function getProduct(id: string): Promise<LookupResult> {
   if (!id) {
-    return null;
+    return { value: null, state: 'not_found' };
   }
   const cached = productCache.get(id);
   if (cached) {
     const age = Date.now() - cached.at;
     if (age < SEO_DATA_TTL_MS) {
-      return cached.value;
+      return { value: cached.value, state: cached.state };
     }
     if (age < SEO_STALE_TTL_MS) {
       void refreshProduct(id);
-      return cached.value;
+      return { value: cached.value, state: cached.state };
     }
   }
   return refreshProduct(id);
 }
 
-function refreshProduct(id: string): Promise<any | null> {
+function refreshProduct(id: string): Promise<LookupResult> {
   const pending = productInFlight.get(id);
   if (pending) {
     return pending;
   }
   const request = readProduct(id)
-    .then((value) => {
-      productCache.set(id, { value, at: Date.now() });
-      return value;
+    .then((result) => {
+      if (result.state !== 'unavailable') {
+        productCache.set(id, { value: result.value, state: result.state, at: Date.now() });
+      }
+      return result;
     })
     .finally(() => {
       productInFlight.delete(id);
     });
   productInFlight.set(id, request);
+  return request;
+}
+
+function staticBlogArticle(id: string): any | null {
+  return ARTICLES.find((article) => article.id === id || (article as any).slug === id) || null;
+}
+
+async function readBlogArticle(id: string): Promise<LookupResult> {
+  const fallback = staticBlogArticle(id);
+  const pool = getSeoPool();
+  if (!pool) {
+    return fallback
+      ? { value: fallback, state: 'found' }
+      : { value: null, state: 'not_found' };
+  }
+  try {
+    const result = await pool.query(
+      `SELECT p.*, a.name AS author_name, a.name_ar AS author_name_ar
+       FROM zoal_blog_posts p
+       LEFT JOIN zoal_blog_authors a ON a.id = p.author_id
+       WHERE p.status = 'published' AND p.deleted_at IS NULL
+         AND (p.id::text = $1 OR p.slug = $1)
+       LIMIT 1`,
+      [id]
+    );
+    if (result.rows.length > 0) {
+      return { value: result.rows[0], state: 'found' };
+    }
+    return fallback
+      ? { value: fallback, state: 'found' }
+      : { value: null, state: 'not_found' };
+  } catch (err: any) {
+    console.warn('⚠️ Server SEO: Error fetching blog article from DB:', err.message || err);
+    return fallback
+      ? { value: fallback, state: 'found' }
+      : { value: null, state: 'unavailable' };
+  }
+}
+
+async function getBlogArticle(id: string): Promise<LookupResult> {
+  if (!id) {
+    return { value: null, state: 'not_found' };
+  }
+  const cached = blogCache.get(id);
+  if (cached) {
+    const age = Date.now() - cached.at;
+    if (age < SEO_DATA_TTL_MS) {
+      return { value: cached.value, state: cached.state };
+    }
+    if (age < SEO_STALE_TTL_MS) {
+      void refreshBlogArticle(id);
+      return { value: cached.value, state: cached.state };
+    }
+  }
+  return refreshBlogArticle(id);
+}
+
+function refreshBlogArticle(id: string): Promise<LookupResult> {
+  const pending = blogInFlight.get(id);
+  if (pending) {
+    return pending;
+  }
+  const request = readBlogArticle(id)
+    .then((result) => {
+      if (result.state !== 'unavailable') {
+        blogCache.set(id, { value: result.value, state: result.state, at: Date.now() });
+      }
+      return result;
+    })
+    .finally(() => {
+      blogInFlight.delete(id);
+    });
+  blogInFlight.set(id, request);
   return request;
 }
 
@@ -292,11 +427,11 @@ const COLLECTION_SEO_INFO: Record<string, { title: string; desc: string; keyword
 // server-rendered page and a client navigation show the same metadata.
 const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> = {
   '/': {
-    title: 'زول | أزياء سعودية وقهوة مختصة وأدوات منزلية',
+    title: 'زول الهفوف | أزياء سعودية وقهوة مختصة وأدوات منزلية',
     description: 'اكتشف زول في الهفوف: الثياب والعبايات، القهوة المختصة، المخبوزات الطازجة، احتياجات السوق، وأدوات منزلية من الحجر الرملي بروح الضيافة السعودية.'
   },
   '/store': {
-    title: 'تسوق جميع المجموعات | متجر زول',
+    title: 'تسوق جميع المجموعات | متجر زول بالهفوف',
     description: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات والأدوات المنزلية. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
   },
   '/portfolio': {
@@ -316,7 +451,7 @@ const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> 
     description: 'اقرأ قصص زول عن تقاليد القهوة السعودية، تطريز الزري، عمارة الأحساء، وإصدارات المجموعات الموسمية.'
   },
   '/contact': {
-    title: 'تواصل معنا والاستفسارات | زول',
+    title: 'تواصل مع زول بالهفوف | الاستفسارات والدعم',
     description: 'تواصل مع زول لطلب قياس خاص، حجز مناسبة، طلب قهوة بالجملة أو الدعم. اتصل بفريقنا أو راسلنا بالبريد أو واتساب.'
   },
   '/faq': {
@@ -370,6 +505,78 @@ const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> 
   '/register': {
     title: 'إنشاء حساب | زول',
     description: 'أنشئ حساباً في زول لتتبع الطلبات وحفظ المفضلة.'
+  },
+  '/payment-simulate': {
+    title: 'الدفع | زول',
+    description: 'خطوة الدفع الآمنة في زول.'
+  },
+  '/404': {
+    title: 'الصفحة غير موجودة | زول',
+    description: 'الصفحة المطلوبة غير متاحة. عُد إلى الصفحة الرئيسية لزول أو تصفّح المتجر.'
+  },
+  '/dashboard': {
+    title: 'لوحة الحساب | زول',
+    description: 'حسابك في زول وطلباتك وفواتيرك.'
+  },
+  '/admin': {
+    title: 'بوابة الإدارة | زول',
+    description: 'بوابة عمليات زول الخاصة.'
+  },
+  '/map-selection': {
+    title: 'اختيار الموقع | زول',
+    description: 'اختر موقعك على الخريطة لإكمال بيانات التوصيل.'
+  }
+};
+
+// Arabic metadata for store category and collection routes.
+const ARABIC_CATEGORY_SEO_INFO: Record<string, { title: string; desc: string; keywords: string }> = {
+  coffee: {
+    title: 'القهوة المختصة والمشروبات الفاخرة | مقهى زول بالهفوف',
+    desc: 'استمتع بقهوة أرابيكا مختارة بعناية، ولاتيه الزعفران الملكي، والقهوة الباردة، ومشروبات الشاي الفاخرة المحضّرة في الهفوف.',
+    keywords: 'قهوة مختصة, قهوة الهفوف, لاتيه الزعفران, قهوة باردة, زول'
+  },
+  bakery: {
+    title: 'المخبوزات التراثية الطازجة | مخبز زول',
+    desc: 'تعرّف على مخبوزات زول الطازجة: خبز الهبوز التقليدي، وحلاوة الغريبة بالزعفران، والسمبوكس المحمّص، المخبوزة يومياً على الحجر.',
+    keywords: 'مخبوزات تراثية, خبز الهبوز, غريبة الزعفران, سمبوكس, مخبز زول'
+  },
+  market: {
+    title: 'السوق التراثي والمواد الغذائية الفاخرة | زول',
+    desc: 'تسوق من زول الكركديه العضوي، والصمغ العربي الخام، ومنتجات السودان التراثية المختارة بعناية للمطبخ السعودي.',
+    keywords: 'سوق تراثي, كركديه, صمغ عربي, مواد غذائية فاخرة, زول'
+  },
+  fashion: {
+    title: 'الأزياء الراقية والعبايات الحريرية | زول',
+    desc: 'اكتشف أزياء زول النسائية الراقية: الثوب السوداني المستورد والعبايات الحريرية المطرزة بخيوط الذهب.',
+    keywords: 'أزياء راقية, عباية حريرية, ثوب سوداني, أزياء نسائية, زول'
+  },
+  thobes: {
+    title: 'الثياب الفاخرة والغتر الكشميرية | زول',
+    desc: 'تسوق الثياب البيضاء الفاخرة والغتر الكشميرية والتصاميم التراثية العصرية المفصّلة بعناية في الهفوف.',
+    keywords: 'ثياب فاخرة, ثوب أبيض, غترة كشميرية, أزياء رجالية, زول'
+  }
+};
+
+const ARABIC_COLLECTION_SEO_INFO: Record<string, { title: string; desc: string; keywords: string }> = {
+  'ZOAL Specialty Roasters': {
+    title: 'مجموعة محامص زول المختصة | قهوة فاخرة أحادية المصدر',
+    desc: 'قهوة أحادية المصدر وخلطات مختارة بعناية ومحمّصة في الهفوف.',
+    keywords: 'محامص زول, قهوة أحادية المصدر, قهوة سعودية, خلطات قهوة'
+  },
+  'Sudan Bakery Heritage': {
+    title: 'مخبوزات التراث السوداني | خبز وحلويات تقليدية',
+    desc: 'خبز الهبوز التقليدي وحلويات الغريبة بالزبدة المخبوزة بوصفات تراثية.',
+    keywords: 'مخبوزات سودانية, خبز تقليدي, حلويات تراثية, زول'
+  },
+  'Kordofan Organic Co.': {
+    title: 'منتجات كردفان العضوية | كركديه وصمغ عربي طبيعي',
+    desc: 'كركديه مجفف بالشمس وصمغ عربي خام من كردفان، مختارة بعناية.',
+    keywords: 'كردفان, كركديه عضوي, صمغ عربي, منتجات طبيعية'
+  },
+  'Artisan Sudanese Weaves': {
+    title: 'المنسوجات السودانية الحرفية | حرير وقطن فاخر',
+    desc: 'أقمشة وثياب سودانية منسوجة يدوياً بخيوط حريرية وقطنية فاخرة.',
+    keywords: 'منسوجات سودانية, ثوب سوداني, حرير, قطن فاخر'
   }
 };
 
@@ -407,13 +614,19 @@ const PRIVATE_PATHS = [
 
 // Main automatic SEO generation function using Gemini with standard fallbacks
 export async function generateSEOMetadata(pathUrl: string, query: Record<string, any>, host: string): Promise<any> {
-  const brandSettings = await getBrandingSettings();
-  // The public brand is ZOAL. The stored legal name stays available for contact data.
-  const brandName = 'ZOAL';
   const baseUrl = `https://${host}`;
   const explicitLang = String(query.lang || query.hl || '').trim().toLowerCase();
   const lang: 'ar' | 'en' = explicitLang === 'ar' ? 'ar' : explicitLang === 'en' ? 'en' : getLanguageFromPath(pathUrl);
   const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
+  const cacheKey = buildSeoCacheKey(pathUrl, query, host);
+  const cachedSeo = readSeoCache(cacheKey);
+  if (cachedSeo) {
+    return cachedSeo;
+  }
+
+  const brandSettings = await getBrandingSettings();
+  // The public brand is ZOAL. The stored legal name stays available for contact data.
+  const brandName = 'ZOAL';
   const localizeHref = (href: string): string => {
     if (lang !== 'ar' || typeof href !== 'string' || !href.startsWith(baseUrl)) return href;
     const rest = href.slice(baseUrl.length) || '/';
@@ -427,10 +640,13 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   let ogType = 'website';
   let ogImage = resolveSocialImage(brandSettings.businessLogo);
   let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  let status = 200;
   if (PRIVATE_PATHS.some((route) => normalizedPath === route || normalizedPath.startsWith(`${route}/`))) {
     robots = 'noindex, nofollow';
   }
   let productSchema: any = null;
+  let articleSchema: any = null;
+  let canonicalPath = normalizedPath;
   let breadcrumbs: any[] = [
     {
       '@type': 'ListItem',
@@ -439,12 +655,6 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       'item': `${baseUrl}/`
     }
   ];
-
-  // Check cache first
-  const cacheKey = `${pathUrl}?${JSON.stringify(query)}`;
-  if (seoCache.has(cacheKey)) {
-    return seoCache.get(cacheKey);
-  }
 
   // Determine dynamic routing type
   const isProductPage = normalizedPath.includes('/product/') || query.product;
@@ -459,25 +669,27 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       prodId = normalizedPath.split('/product/')[1]?.split('?')[0] || '';
     }
 
-    const product = await getProduct(prodId);
+    const productLookup = await getProduct(prodId);
+    const product = productLookup.value;
     
     if (product) {
       // Arabic records win when the visitor asked for Arabic.
       const productName = lang === 'ar'
         ? (product.name_ar || product.nameAr || product.name)
         : product.name;
-      const productDescription = (lang === 'ar' ? (product.description_ar || product.short_description_ar) : product.description)
-        || product.description
-        || `${productName} - ZOAL Al Hofuf.`;
+      const productDescription = lang === 'ar'
+        ? (product.description_ar || product.short_description_ar || product.descriptionAr || `${productName} من متجر زول في الهفوف.`)
+        : (product.description || product.subDescription || `${productName} - ZOAL Al Hofuf.`);
 
       // Create static fallback title and desc
       seoTitle = lang === 'ar'
         ? `${productName} | متجر زول`
         : `${productName} | ZOAL Store`;
       seoDesc = productDescription;
+      const productCategory = product.category || (lang === 'ar' ? 'منتجات زول' : 'ZOAL products');
       seoKeywords = lang === 'ar'
-        ? `${productName}, ${product.category}, زول, الهفوف, السعودية`
-        : `${productName.toLowerCase()}, ${product.category}, ${brandName.toLowerCase()}, luxury saudi`;
+        ? `${productName}, ${productCategory}, زول, الهفوف, السعودية`
+        : `${productName.toLowerCase()}, ${productCategory}, ${brandName.toLowerCase()}, luxury saudi`;
       ogType = 'product';
       if (product.images && product.images.length > 0) {
         ogImage = product.images[0];
@@ -487,14 +699,18 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       // the product name, price and stock shown on the page.
 
       // Build Schema.org Product (JSON-LD)
+      const productImageUrls = (Array.isArray(product.images) && product.images.length > 0 ? product.images : [ogImage])
+        .filter(Boolean)
+        .map((img: string) => (img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`));
       productSchema = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         '@id': `${baseUrl}/store?product=${product.id}#product`,
+        'url': `${baseUrl}/store?product=${product.id}`,
         'name': productName,
-        'image': product.images ? product.images.map(img => img.startsWith('http') ? img : `${baseUrl}${img}`) : [ogImage],
-        'description': productDescription,
-        'sku': product.sku || `ZOAL-${product.id.toUpperCase()}`,
+        'image': productImageUrls,
+        'description': trimDescription(productDescription, 500),
+        'sku': product.sku || `ZOAL-${String(product.id).slice(0, 8).toUpperCase()}`,
         'brand': {
           '@type': 'Brand',
           'name': brandName
@@ -508,11 +724,12 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
           'itemCondition': 'https://schema.org/NewCondition',
           'seller': {
             '@type': 'Organization',
+            '@id': `${baseUrl}/#localbusiness`,
             'name': brandSettings.businessName
           }
         },
         // Ratings appear only when real customer reviews exist.
-        'aggregateRating': product.rating && Array.isArray(product.reviews) && product.reviews.length > 0 ? {
+        'aggregateRating': Number(product.rating) > 0 && Array.isArray(product.reviews) && product.reviews.length > 0 ? {
           '@type': 'AggregateRating',
           'ratingValue': Number(product.rating).toFixed(1),
           'reviewCount': product.reviews.length,
@@ -530,13 +747,27 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       breadcrumbs.push({
         '@type': 'ListItem',
         'position': 3,
-        'name': product.name,
+        'name': productName,
         'item': `${baseUrl}/store?product=${product.id}`
       });
+    } else if (productLookup.state === 'unavailable') {
+      // A database failure is temporary: return 503 and keep the page out of the index.
+      status = 503;
+      robots = 'noindex, nofollow';
+      seoTitle = lang === 'ar' ? 'المنتج غير متاح مؤقتاً | زول' : 'Product Temporarily Unavailable | ZOAL';
+      seoDesc = lang === 'ar'
+        ? 'تعذّر تحميل هذا المنتج الآن. يرجى المحاولة مرة أخرى بعد قليل.'
+        : 'We could not load this product right now. Please try again shortly.';
+      ogType = 'website';
+      breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Store', 'item': `${baseUrl}/store` });
     } else {
-      // A missing or removed product must not inherit unrelated site metadata.
-      seoTitle = 'Shop All Collections | ZOAL Store';
-      seoDesc = 'Shop ZOAL thobes, abayas, specialty coffee, bakery and homeware. Filter by category, sort by price, and see live availability and prices in SAR.';
+      // A missing or removed product must return a real 404 and noindex metadata.
+      status = 404;
+      robots = 'noindex, nofollow';
+      seoTitle = lang === 'ar' ? 'المنتج غير موجود | زول' : 'Product Not Found | ZOAL';
+      seoDesc = lang === 'ar'
+        ? 'المنتج الذي طلبته غير متاح. تصفّح متجر زول لمنتجات أخرى.'
+        : 'The product you requested is not available. Browse the ZOAL store for other products.';
       ogType = 'website';
       breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Store', 'item': `${baseUrl}/store` });
     }
@@ -545,8 +776,18 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     if (!catId && normalizedPath.includes('/category/')) {
       catId = normalizedPath.split('/category/')[1]?.split('?')[0];
     }
-    const info = CATEGORY_SEO_INFO[catId] || CATEGORY_SEO_INFO['coffee'];
-    seoTitle = `${info.title} | ${brandSettings.businessName}`;
+    const info = lang === 'ar'
+      ? (ARABIC_CATEGORY_SEO_INFO[catId] || {
+          title: 'تسوق حسب القسم | متجر زول',
+          desc: 'تصفّح أقسام متجر زول: القهوة المختصة، المخبوزات، السوق التراثي، الأزياء الراقية، والثياب الفاخرة.',
+          keywords: 'أقسام متجر زول, تسوق, زول'
+        })
+      : (CATEGORY_SEO_INFO[catId] || {
+          title: 'Shop by Category | ZOAL Store',
+          desc: 'Browse ZOAL categories: specialty coffee, fresh bakery, heritage market, fashion, and luxury thobes in Al Hofuf.',
+          keywords: 'zoal categories, shop by category, saudi store'
+        });
+    seoTitle = lang === 'ar' ? info.title : `${info.title} | ${brandSettings.businessName}`;
     seoDesc = info.desc;
     seoKeywords = `${info.keywords}, ${seoKeywords}`;
 
@@ -563,11 +804,17 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     if (!collectionName && normalizedPath.includes('/collection/')) {
       collectionName = decodeURIComponent(normalizedPath.split('/collection/')[1]?.split('?')[0]);
     }
-    const info = COLLECTION_SEO_INFO[collectionName] || {
-      title: `${collectionName} Curated Collection | ${brandSettings.businessName}`,
-      desc: `A special curated enterprise selection of ${collectionName} products of exceptional craft.`,
-      keywords: `${collectionName.toLowerCase()}, special collections, luxury saudi`
-    };
+    const info = lang === 'ar'
+      ? (ARABIC_COLLECTION_SEO_INFO[collectionName] || {
+          title: `${collectionName} | مجموعة مختارة من زول`,
+          desc: `مجموعة مختارة بعناية من ${collectionName} من متجر زول في الهفوف.`,
+          keywords: `${collectionName}, زول, مجموعات فاخرة`
+        })
+      : (COLLECTION_SEO_INFO[collectionName] || {
+          title: `${collectionName} Curated Collection | ${brandSettings.businessName}`,
+          desc: `A special curated enterprise selection of ${collectionName} products of exceptional craft.`,
+          keywords: `${collectionName.toLowerCase()}, special collections, luxury saudi`
+        });
     seoTitle = info.title;
     seoDesc = info.desc;
     seoKeywords = `${info.keywords}, ${seoKeywords}`;
@@ -587,17 +834,58 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       'item': `${baseUrl}/store?collection=${encodeURIComponent(collectionName)}`
     });
   } else if (isBlogPage) {
-    let blogId = query.post || query.id || '';
+    let blogId = String(query.post || query.id || '');
     if (!blogId && normalizedPath.includes('/blog/')) {
-      blogId = normalizedPath.split('/blog/')[1]?.split('?')[0];
+      const rawSlug = normalizedPath.slice(normalizedPath.indexOf('/blog/') + 6).split('/')[0] || '';
+      try {
+        blogId = decodeURIComponent(rawSlug);
+      } catch {
+        blogId = rawSlug;
+      }
     }
-    const article = ARTICLES.find(art => art.id === blogId);
+    const articleLookup = await getBlogArticle(blogId);
+    const article = articleLookup.value;
     if (article) {
-      seoTitle = `${article.title} | ZOAL Journal`;
-      seoDesc = article.excerpt || article.content.slice(0, 150);
-      seoKeywords = `${article.category.toLowerCase()}, blog, ${seoKeywords}`;
-      if (article.image) ogImage = article.image;
+      const titleAr = article.title_ar || article.titleAr;
+      const excerptAr = article.excerpt_ar || article.excerptAr;
+      const activeTitle = (lang === 'ar' && titleAr) ? titleAr : (article.title || '');
+      const activeExcerpt = lang === 'ar'
+        ? (excerptAr || article.content_ar?.slice(0, 150) || 'مقال من مدونة زول بالهفوف.')
+        : (article.excerpt || article.excerptAr || (article.content || '').slice(0, 150));
+      const articleSlug = article.slug || article.id;
+      const articleCategory = article.category?.name || article.category || article.zoal_blog_categories?.name || '';
+      const articleCategoryAr = article.category?.name_ar || article.category_ar || article.zoal_blog_categories?.name_ar || '';
+      seoTitle = `${activeTitle} | ${lang === 'ar' ? 'مدونة زول' : 'ZOAL Journal'}`;
+      seoDesc = activeExcerpt || activeTitle;
+      if (articleCategory) {
+        const categoryLabel = lang === 'ar' && articleCategoryAr ? articleCategoryAr : articleCategory;
+        seoKeywords = `${String(categoryLabel).toLowerCase()}, blog, ${seoKeywords}`;
+      }
+      const articleImage = article.featured_image || article.featuredImage || article.image;
+      if (articleImage) ogImage = articleImage;
       ogType = 'article';
+      canonicalPath = `/blog/${encodeURIComponent(articleSlug)}`;
+
+      const authorName = lang === 'ar'
+        ? (article.author_name_ar || article.authorNameAr || article.author || article.author_name || article.authorName || brandSettings.businessName)
+        : (article.author || article.author_name || article.authorName || brandSettings.businessName);
+      const absoluteImage = (value?: string) => {
+        if (!value) return null;
+        return value.startsWith('http') ? value : `${baseUrl}${value.startsWith('/') ? '' : '/'}${value}`;
+      };
+      articleSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        'headline': activeTitle,
+        'description': trimDescription(activeExcerpt || activeTitle, 300),
+        'image': [absoluteImage(articleImage) || (ogImage.startsWith('http') ? ogImage : `${baseUrl}${ogImage}`)],
+        'datePublished': article.published_at || article.publishedAt || article.created_at || undefined,
+        'dateModified': article.updated_at || article.updatedAt || article.published_at || article.created_at || undefined,
+        'inLanguage': lang === 'ar' ? 'ar-SA' : 'en',
+        'author': { '@type': 'Person', 'name': authorName },
+        'publisher': { '@id': `${baseUrl}/#organization` },
+        'articleSection': lang === 'ar' && articleCategoryAr ? articleCategoryAr : (articleCategory || undefined)
+      };
 
       // Fixed metadata only.
 
@@ -610,16 +898,34 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       breadcrumbs.push({
         '@type': 'ListItem',
         'position': 3,
-        'name': article.title,
-        'item': `${baseUrl}/blog?post=${article.id}`
+        'name': activeTitle,
+        'item': `${baseUrl}/blog/${articleSlug}`
       });
+    } else if (articleLookup.state === 'unavailable') {
+      status = 503;
+      robots = 'noindex, nofollow';
+      seoTitle = lang === 'ar' ? 'المقال غير متاح مؤقتاً | مدونة زول' : 'Article Temporarily Unavailable | ZOAL Journal';
+      seoDesc = lang === 'ar'
+        ? 'تعذّر تحميل هذا المقال الآن. يرجى المحاولة مرة أخرى بعد قليل.'
+        : 'We could not load this article right now. Please try again shortly.';
+      ogType = 'website';
+      breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Blog', 'item': `${baseUrl}/blog` });
+    } else {
+      status = 404;
+      robots = 'noindex, nofollow';
+      seoTitle = lang === 'ar' ? 'المقال غير موجود | مدونة زول' : 'Article Not Found | ZOAL Journal';
+      seoDesc = lang === 'ar'
+        ? 'المقال الذي طلبته غير متاح. زر مدونة زول لقراءة قصص أخرى.'
+        : 'The article you requested is not available. Visit the ZOAL Journal for other stories.';
+      ogType = 'website';
+      breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Blog', 'item': `${baseUrl}/blog` });
     }
   } else {
     // Static Routes Mapping
     switch (normalizedPath) {
       case '/':
       case '/home':
-        seoTitle = `${brandName} | Saudi Couture, Specialty Coffee & Homeware`;
+        seoTitle = `${brandName} Al Hofuf | Saudi Couture, Specialty Coffee & Homeware`;
         seoDesc = `Explore ZOAL in Al Hofuf: traditional thobes and abayas, specialty coffee, fresh bakery, market essentials and sandstone homeware, all with Saudi hospitality.`;
         break;
       case '/cart':
@@ -657,7 +963,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Data Deletion', 'item': `${baseUrl}/data-deletion` });
         break;
       case '/store':
-        seoTitle = `Shop All Collections | ZOAL Store`;
+        seoTitle = `Shop All Collections in Al Hofuf | ZOAL Store`;
         seoDesc = 'Shop ZOAL thobes, abayas, specialty coffee, bakery and homeware. Filter by category, sort by price, and see live availability and prices in SAR.';
         seoKeywords = `zoal store, saudi thobe, luxury abaya, specialty coffee, sandstone homeware`;
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Store', 'item': `${baseUrl}/store` });
@@ -683,7 +989,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Blog', 'item': `${baseUrl}/blog` });
         break;
       case '/contact':
-        seoTitle = `Contact & Private Inquiries | ZOAL`;
+        seoTitle = `Contact ZOAL Al Hofuf | Private Inquiries & Support`;
         seoDesc = 'Contact ZOAL for custom fittings, event bookings, bulk coffee orders or support. Reach our team by phone, email or WhatsApp.';
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Contact', 'item': `${baseUrl}/contact` });
         break;
@@ -743,14 +1049,22 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   }
 
-  // Canonical follows the language that was actually rendered, and keeps the product id.
-  const productParam = query.product ? `product=${encodeURIComponent(String(query.product))}` : '';
-  const canonicalBase = `${baseUrl}${localizedPath(normalizedPath, lang)}${productParam ? `?${productParam}` : ''}`;
+  // Canonical follows the language that was actually rendered, and keeps listing filters.
+  const canonicalParams = ['product', 'category', 'collection']
+    .flatMap((key) => query[key] ? [`${key}=${encodeURIComponent(String(query[key]))}`] : []);
+  const canonicalQuery = canonicalParams.length ? `?${canonicalParams.join('&')}` : '';
+  const canonicalBase = `${baseUrl}${localizedPath(canonicalPath, lang)}${canonicalQuery}`;
   const canonical = canonicalBase;
 
   if (productSchema) {
     productSchema['@id'] = localizeHref(productSchema['@id']);
+    if (productSchema.url) productSchema.url = localizeHref(productSchema.url);
     if (productSchema.offers?.url) productSchema.offers.url = localizeHref(productSchema.offers.url);
+  }
+  if (articleSchema) {
+    articleSchema['@id'] = `${canonical}#article`;
+    articleSchema['url'] = canonical;
+    articleSchema['mainEntityOfPage'] = { '@type': 'WebPage', '@id': canonical };
   }
 
   const localizedBreadcrumbs = breadcrumbs.map((crumb: any) => ({
@@ -762,7 +1076,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   // Pre-bake fully built response object
   const seoResult = {
     title: seoTitle,
-    description: seoDesc,
+    description: trimDescription(seoDesc),
     keywords: seoKeywords,
     canonical: canonical,
     robots: robots,
@@ -771,12 +1085,18 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     businessName: brandSettings.businessName,
     breadcrumbs: localizedBreadcrumbs,
     productSchema: productSchema,
+    articleSchema: articleSchema,
+    basePath: canonicalPath,
     brandSettings: brandSettings,
-    lang: lang
+    lang: lang,
+    status: status
   };
 
-  // Save to cache
-  seoCache.set(cacheKey, seoResult);
+  // Cache only successful pages. Missing or temporarily unavailable pages must
+  // be able to recover as soon as the product, article or database is back.
+  if (status === 200) {
+    writeSeoCache(cacheKey, seoResult);
+  }
 
   return seoResult;
 }
@@ -795,32 +1115,50 @@ function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
-// Injects the fully rendered Server SEO metadata into index.html head
-export async function injectServerSEO(htmlTemplate: string, req: any): Promise<string> {
-  const host = req.get('host') || 'alzoal.com';
+// Injects the fully rendered Server SEO metadata into index.html head.
+// The HTTP status is returned with the HTML so missing pages send a real 404
+// and temporary database failures send a noindex 503.
+export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{ html: string; status: number }> {
+  const host = req.get('host') || 'www.alzoal.sa';
   const pathUrl = req.path;
   const seo = await generateSEOMetadata(pathUrl, req.query, host);
+  const status = seo.status === 404 ? 404 : seo.status === 503 ? 503 : 200;
   const lang: 'ar' | 'en' = seo.lang === 'ar' ? 'ar' : 'en';
   const isAr = lang === 'ar';
   const base = `https://${host}`;
 
-  // 1. One clean URL per language: /page and /ar/page.
-  const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
-  const productParam = req.query?.product ? `product=${encodeURIComponent(String(req.query.product))}` : '';
-  const cleanQuery = productParam ? `?${productParam}` : '';
+  // 1. One clean URL per language: /page and /ar/page. Article paths use
+  // their resolved slug so legacy query links point to the right alternates.
+  const normalizedPath = seo.basePath || stripLanguagePrefix(pathUrl) || '/';
+  const altParams = ['product', 'category', 'collection']
+    .flatMap((key) => req.query?.[key] ? [`${key}=${encodeURIComponent(String(req.query[key]))}`] : []);
+  const cleanQuery = altParams.length ? `?${altParams.join('&')}` : '';
   const altLangEn = `${base}${localizedPath(normalizedPath, 'en')}${cleanQuery}`;
   const altLangAr = `${base}${localizedPath(normalizedPath, 'ar')}${cleanQuery}`;
 
   // Private pages are noindex, so they get no alternate language links.
-  const isIndexable = !String(seo.robots).includes('noindex');
+  const isIndexable = status === 200 && !String(seo.robots).includes('noindex');
+  const canonicalTag = status === 200
+    ? `<link rel="canonical" href="${escapeHtmlAttribute(seo.canonical)}" />`
+    : '';
   const alternateLanguagesTags = isIndexable ? `
     <link rel="alternate" hreflang="ar" href="${escapeHtmlAttribute(altLangAr)}" />
     <link rel="alternate" hreflang="en" href="${escapeHtmlAttribute(altLangEn)}" />
     <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttribute(altLangEn)}" />
   ` : '';
 
-  // 2. Structured JSON-LD Organization / Store schema
-  const sameAs = [seo.brandSettings.instagram, seo.brandSettings.twitter].filter(Boolean);
+  // 2. Structured JSON-LD Organization, LocalBusiness, Breadcrumbs, Product and Article
+  const sameAs = [...new Set([...ZOAL_SOCIAL_PROFILES, seo.brandSettings.instagram, seo.brandSettings.twitter].filter(Boolean))];
+  const businessLogo = seo.brandSettings.businessLogo.startsWith('http')
+    ? seo.brandSettings.businessLogo
+    : `${base}${seo.brandSettings.businessLogo}`;
+  const postalAddress = {
+    '@type': 'PostalAddress',
+    'streetAddress': seo.brandSettings.address || ZOAL_BRANCH.address,
+    'addressLocality': 'Al Hofuf',
+    'addressRegion': 'Eastern Province',
+    'addressCountry': 'SA'
+  };
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': ['Organization', 'Store'],
@@ -829,17 +1167,11 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
     'url': seo.brandSettings.website || base,
     'logo': {
       '@type': 'ImageObject',
-      'url': seo.brandSettings.businessLogo.startsWith('http') ? seo.brandSettings.businessLogo : `${base}${seo.brandSettings.businessLogo}`
+      'url': businessLogo
     },
     'email': seo.brandSettings.email || undefined,
     'telephone': seo.brandSettings.phone || undefined,
-    'address': {
-      '@type': 'PostalAddress',
-      'streetAddress': seo.brandSettings.address || undefined,
-      'addressLocality': 'Al Hofuf',
-      'addressRegion': 'Eastern Province',
-      'addressCountry': 'SA'
-    },
+    'address': postalAddress,
     'contactPoint': {
       '@type': 'ContactPoint',
       'telephone': seo.brandSettings.phone || undefined,
@@ -849,8 +1181,35 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
     },
     'sameAs': sameAs.length > 0 ? sameAs : undefined
   };
-
-  // 3. Structured JSON-LD Breadcrumbs
+  const localBusinessSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': `${base}/#localbusiness`,
+    'name': seo.brandSettings.businessName,
+    'url': seo.brandSettings.website || base,
+    'image': businessLogo,
+    'logo': { '@type': 'ImageObject', 'url': businessLogo },
+    'telephone': seo.brandSettings.phone || undefined,
+    'email': seo.brandSettings.email || undefined,
+    'address': postalAddress,
+    'geo': {
+      '@type': 'GeoCoordinates',
+      'latitude': ZOAL_BRANCH.lat,
+      'longitude': ZOAL_BRANCH.lng
+    },
+    'openingHoursSpecification': [{
+      '@type': 'OpeningHoursSpecification',
+      'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+      'opens': '08:00',
+      'closes': '00:00'
+    }],
+    'priceRange': 'SAR',
+    'currenciesAccepted': 'SAR',
+    'areaServed': { '@type': 'Country', 'name': 'Saudi Arabia' },
+    'hasMap': `https://www.google.com/maps/search/?api=1&query=${ZOAL_BRANCH.lat},${ZOAL_BRANCH.lng}`,
+    'sameAs': sameAs.length > 0 ? sameAs : undefined,
+    'parentOrganization': { '@id': `${base}/#organization` }
+  };
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -860,8 +1219,10 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
   // Stable ids let the client replace these blocks instead of adding a second copy.
   const jsonLdScripts = `
     <script type="application/ld+json" id="schema-organization">${serializeJsonLd(organizationSchema)}</script>
+    <script type="application/ld+json" id="schema-localbusiness">${serializeJsonLd(localBusinessSchema)}</script>
     <script type="application/ld+json" id="schema-breadcrumb">${serializeJsonLd(breadcrumbSchema)}</script>
     ${seo.productSchema ? `<script type="application/ld+json" id="schema-product">${serializeJsonLd(seo.productSchema)}</script>` : ''}
+    ${seo.articleSchema ? `<script type="application/ld+json" id="schema-article">${serializeJsonLd(seo.articleSchema)}</script>` : ''}
   `;
 
   // 4. Assemble the server-rendered tags block
@@ -870,7 +1231,7 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
     <title>${escapeHtmlAttribute(seo.title)}</title>
     <meta name="description" content="${escapeHtmlAttribute(seo.description)}" />
     <meta name="robots" content="${escapeHtmlAttribute(seo.robots)}" />
-    <link rel="canonical" href="${escapeHtmlAttribute(seo.canonical)}" />
+    ${canonicalTag}
     ${alternateLanguagesTags}
 
     <!-- OpenGraph -->
@@ -912,5 +1273,5 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<s
   cleanedHtml = cleanedHtml.replace(/<html[^>]*>/i, `<html lang="${lang}" dir="${isAr ? 'rtl' : 'ltr'}">`);
   cleanedHtml = cleanedHtml.replace('<head>', `<head>${seoTagsBlock}`);
 
-  return cleanedHtml;
+  return { html: cleanedHtml, status };
 }

@@ -13,10 +13,9 @@ import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 const { Client } = pg;
 
-const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo-transparent.png';
-const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo-favicon.png';
+const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
+const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo.jpg';
 const LEGACY_BRANDING_LOGOS = new Set([
-  '/images/branding/zoallogo.jpg',
   '/images/branding/zoal%20logo.4.jpeg',
   '/images/branding/zoal logo.4.jpeg',
   '/images/branding/zoal-logo.jpg',
@@ -152,7 +151,7 @@ const __filename_esm = typeof import.meta !== 'undefined' && import.meta.url ? f
 const __dirname_esm = __filename_esm ? path.dirname(__filename_esm) : '';
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // Open the SEO database connection while the rest of the server boots, so the
 // first product page does not wait for a cold TLS handshake.
@@ -2768,7 +2767,7 @@ async function ensureBrandingRowExists() {
         INSERT INTO branding_settings (
           id, business_name, business_logo, favicon, company_description, phone, email, website, address, social_links, accent_color, theme, language, currency, shipping_fee_default, shipping_free_threshold, tax_rate, tax_id, smtp_host, smtp_port, smtp_user, smtp_pass, ip_whitelist, session_expiration_minutes, auto_backup_frequency, updated_by
         ) VALUES (
-          1, 'AL ZOAL Enterprise', '/images/branding/zoallogo-transparent.png', '/images/branding/zoallogo-favicon.png', 'Al Zoal Luxury Boutique - Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', '+966 56 769 9315', 'alzoal3003@gmail.com', 'https://alzoal.sa', 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia', $1, '#D4AF37', 'dark', 'en', 'SAR', 35, 500, 15, 'VAT-789-ZOAL-99', 'smtp.zoal-cloud.sa', '587', 'relays@zoal.sa', '**********', '0.0.0.0/0', 120, 'daily', 'System'
+          1, 'AL ZOAL Enterprise', '/images/branding/zoallogo.jpg', '/images/branding/zoallogo.jpg', 'Al Zoal Luxury Boutique - Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', '+966 56 769 9315', 'alzoal3003@gmail.com', 'https://alzoal.sa', 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia', $1, '#D4AF37', 'dark', 'en', 'SAR', 35, 500, 15, 'VAT-789-ZOAL-99', 'smtp.zoal-cloud.sa', '587', 'relays@zoal.sa', '**********', '0.0.0.0/0', 120, 'daily', 'System'
         )
       `, [defaultSocial]);
     }
@@ -4186,7 +4185,7 @@ const handleGetProducts = async (req: any, res: any) => {
 
     if (error) {
       console.error('❌ Error in GET /api/products:', error.message || error);
-      return res.json({ products: [] });
+      return res.status(503).json({ error: 'Catalog temporarily unavailable.' });
     }
 
     let products = (rows || []).map(row => ({ ...row.data, updated_at: row.updated_at, updatedAt: row.updated_at }));
@@ -4281,7 +4280,7 @@ const handleGetProducts = async (req: any, res: any) => {
     });
   } catch (err: any) {
     console.error('❌ Error in GET /api/products:', err.message || err);
-    return res.json({ products: [] });
+    return res.status(503).json({ error: 'Catalog temporarily unavailable.' });
   }
 };
 
@@ -4295,21 +4294,32 @@ app.get('/api/products', async (req, res) => {
   }
 
   const key = `public:products:${q.limit || 100}:${q.sort || 'created_at'}:${q.order || ''}`;
-  const buildPayload = () => new Promise<any>((resolve) => {
+  const buildPayload = () => new Promise<{ statusCode: number; body: any }>((resolve, reject) => {
     const capture = {
-      status() { return capture; },
-      json(body: any) { resolve(body); return capture; }
+      statusCode: 200,
+      status(code: number) { capture.statusCode = code; return capture; },
+      json(body: any) { resolve({ statusCode: capture.statusCode, body }); return capture; }
     };
-    Promise.resolve(handleGetProducts(req, capture as any)).catch(() => {
-      resolve({ products: [], pagination: { total: 0, limit: 0, offset: 0, count: 0, hasMore: false } });
-    });
+    Promise.resolve(handleGetProducts(req, capture as any)).catch(reject);
   });
 
   try {
-    const payload = await getCachedJson(key, 20_000, 5 * 60_000, buildPayload);
-    return res.json(payload);
-  } catch {
-    return res.json(await buildPayload());
+    const payload = await getCachedJson(key, 20_000, 5 * 60_000, () =>
+      buildPayload().then((result) => {
+        if (result.statusCode >= 400) {
+          const error: any = new Error('Catalog temporarily unavailable.');
+          error.payload = result;
+          throw error;
+        }
+        return result;
+      })
+    );
+    return res.status(payload.statusCode).json(payload.body);
+  } catch (err: any) {
+    if (err?.payload) {
+      return res.status(err.payload.statusCode).json(err.payload.body);
+    }
+    return res.status(503).json({ error: 'Catalog temporarily unavailable.' });
   }
 });
 
@@ -4506,8 +4516,11 @@ async function startServer() {
       try {
         const template = await fs.promises.readFile(path.resolve(process.cwd(), 'index.html'), 'utf-8');
         const transformedTemplate = await vite.transformIndexHtml(req.url, template);
-        const finalHtml = await injectServerSEO(transformedTemplate, req);
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(finalHtml);
+        const { html, status } = await injectServerSEO(transformedTemplate, req);
+        const headers: Record<string, string> = { 'Content-Type': 'text/html' };
+        if (status === 503) headers['Retry-After'] = '120';
+        if (status !== 200) headers['Cache-Control'] = 'no-store';
+        res.status(status).set(headers).end(html);
       } catch (err: any) {
         vite.ssrFixStacktrace(err);
         next(err);
@@ -4536,8 +4549,11 @@ async function startServer() {
       try {
         const templatePath = path.join(distPath, 'index.html');
         const template = await fs.promises.readFile(templatePath, 'utf-8');
-        const finalHtml = await injectServerSEO(template, req);
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(finalHtml);
+        const { html, status } = await injectServerSEO(template, req);
+        const headers: Record<string, string> = { 'Content-Type': 'text/html' };
+        if (status === 503) headers['Retry-After'] = '120';
+        if (status !== 200) headers['Cache-Control'] = 'no-store';
+        res.status(status).set(headers).end(html);
       } catch (err: any) {
         next(err);
       }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { BusinessCategory, Product } from './types';
 import { deleteProductFromSupabase, cleanupProductOrphans } from './lib/productSync';
+import { getCatalogStatus, type CatalogStatus } from './lib/catalogStatus';
 
 // Centralised registry mapping all local asset paths to their high-quality default fallbacks
 export const IMAGE_FALLBACKS: Record<string, string> = {
@@ -37,7 +38,7 @@ export const IMAGE_FALLBACKS: Record<string, string> = {
   'thobes.jpg': '/images/collections/thobes.jpeg',
 
   // Branches
-  '/src/assets/images/branch-al-hofuf.jpg': '/images/branding/zoallogo-transparent.png',
+  '/src/assets/images/branch-al-hofuf.jpg': '/images/branding/zoallogo.jpg',
 
   // Blog / Articles
   '/src/assets/images/blog-saffron-ritual.jpg': '/images/collections/coffee.jpeg',
@@ -1259,6 +1260,22 @@ export function useGlobalProducts(): Product[] {
   }, [customProducts, productOverrides, inventoryOverrides]);
 
   return mergedProducts;
+}
+
+/** Track whether the public catalog request is loading, ready or failed. */
+export function useGlobalCatalogStatus(): CatalogStatus {
+  const [status, setStatus] = React.useState<CatalogStatus>(() => getCatalogStatus());
+
+  React.useEffect(() => {
+    const handleStatus = (event: Event) => {
+      setStatus((event as CustomEvent<CatalogStatus>).detail);
+    };
+    window.addEventListener('zoal-catalog-status', handleStatus);
+    setStatus(getCatalogStatus());
+    return () => window.removeEventListener('zoal-catalog-status', handleStatus);
+  }, []);
+
+  return status;
 }
 
 /**
