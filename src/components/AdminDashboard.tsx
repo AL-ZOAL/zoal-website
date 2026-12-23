@@ -7070,12 +7070,15 @@ export default function AdminDashboard({
                           <span className="text-[8px] text-gold-pure uppercase font-semibold">CMS Override Enabled</span>
                         </label>
                         <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                          <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-black ring-1 ring-gold-pure/20 shrink-0">
+                          <div className="w-8 h-8 flex items-center justify-center shrink-0">
                             <img 
                               src={globalSettings.businessLogo || BRANDING.LOGO} 
                               alt="ZOAL Logo" 
-                              onError={(e) => { (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO; }}
-                              className="w-full h-full object-cover select-none pointer-events-none shrink-0" 
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement;
+                                if (!img.src.endsWith(BRANDING.LOGO)) img.src = BRANDING.LOGO;
+                              }}
+                              className="w-full h-full object-contain select-none pointer-events-none shrink-0"
                             />
                           </div>
                           <input 
@@ -7099,7 +7102,7 @@ export default function AdminDashboard({
                         <input 
                           type="hidden" 
                           id="settings-biz-favicon"
-                          value={BRANDING.FAVICON}
+                          value={globalSettings.favicon || BRANDING.FAVICON}
                         />
                       </div>
                       <div className="space-y-1">

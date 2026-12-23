@@ -151,14 +151,15 @@ export default function About() {
           className="text-center mb-8 md:mb-16 flex flex-col items-center justify-center"
         >
           {/* Logo Badge Container */}
-          <div className="w-16 h-16 md:w-28 md:h-28 mb-3 md:mb-6 rounded-full overflow-hidden flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(212,175,55,0.15)] ring-1 ring-gold-pure/20 bg-black">
+          <div className="w-16 h-16 md:w-28 md:h-28 mb-3 md:mb-6 flex items-center justify-center shrink-0">
             <img
               src={settings.businessLogo || BRANDING.LOGO}
               alt={t('about.badge_alt', { name: settings.businessName })}
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO;
+                const img = e.currentTarget as HTMLImageElement;
+                if (!img.src.endsWith(BRANDING.LOGO)) img.src = BRANDING.LOGO;
               }}
-              className="w-full h-full object-cover select-none pointer-events-none shrink-0"
+              className="w-full h-full object-contain select-none pointer-events-none shrink-0"
             />
           </div>
           
