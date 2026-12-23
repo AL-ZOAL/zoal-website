@@ -958,6 +958,19 @@ function AppContent() {
       // Old ?lang= links also work when the page is served without the server redirect.
       const legacyTarget = legacyLanguageRedirect(window.location.pathname, window.location.search.slice(1));
       if (legacyTarget) window.history.replaceState(null, '', legacyTarget);
+      // The server redirects old /product and /category paths. Keep the same
+      // canonical store URL when the page is opened only by client navigation.
+      const initialPath = window.location.pathname || '/';
+      const strippedPath = stripLanguagePrefix(initialPath);
+      const pathLanguage = getLanguageFromPath(initialPath);
+      const pathEntityMatch = /^\/(product|category)\/([^/]+)\/?$/.exec(strippedPath);
+      if (pathEntityMatch) {
+        const [, entityKind, rawEntityId] = pathEntityMatch;
+        let entityId = rawEntityId;
+        try { entityId = decodeURIComponent(rawEntityId); } catch (_) {}
+        const canonicalEntityUrl = localizedPath(`/store?${entityKind}=${encodeURIComponent(entityId)}`, pathLanguage);
+        window.history.replaceState(null, '', canonicalEntityUrl);
+      }
       const rawPath = window.location.pathname || '/';
       const pathLang = getLanguageFromPath(rawPath);
       // The English home page can still open in Arabic for a saved preference.
@@ -968,11 +981,16 @@ function AppContent() {
         try { localStorage.setItem('zoal_language', effectiveLang); } catch (_) {}
       }
       const page = getPageFromPath(rawPath);
-      const productId = page === 'store' ? new URLSearchParams(window.location.search).get('product') : null;
+      const searchParams = new URLSearchParams(window.location.search);
+      const productId = page === 'store' ? searchParams.get('product') : null;
+      const categoryFilter = page === 'store' ? (searchParams.get('category') || '').trim().toLowerCase() : '';
+      if (page === 'store' && categoryFilter) {
+        setSelectedCategoryFilter(categoryFilter);
+      }
       const isBlogArticle = stripLanguagePrefix(rawPath).startsWith('/blog/');
       setPendingProductId(productId);
       routeInitializedRef.current = true;
-      navigateTo(page, { replace: true, lang: effectiveLang, keepSearch: !!productId, keepPath: isBlogArticle });
+      navigateTo(page, { replace: true, lang: effectiveLang, keepSearch: !!(productId || categoryFilter), keepPath: isBlogArticle });
     };
 
     window.addEventListener('popstate', applyPath);
@@ -1381,7 +1399,7 @@ function AppContent() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="bg-black text-white min-h-screen font-sans selection:bg-gold-pure selection:text-black relative overflow-x-clip">
-      <SEO currentPage={currentPage} selectedProduct={selectedProduct} selectedPost={selectedPost} authModalOpen={authModalOpen} authModalView={authModalView} products={allProducts} />
+      <SEO currentPage={currentPage} selectedProduct={selectedProduct} selectedPost={selectedPost} authModalOpen={authModalOpen} authModalView={authModalView} products={allProducts} categoryFilter={selectedCategoryFilter} />
       
       {/* Ambience Soft Glows from Artistic Flair */}
       <div className="absolute top-[-100px] left-[-100px] w-[400px] h-[400px] bg-[#D4AF37] opacity-5 blur-[120px] rounded-full pointer-events-none z-0"></div>

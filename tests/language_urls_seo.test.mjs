@@ -185,10 +185,19 @@ test('home and contact titles name Al Hofuf in English and Arabic', async () => 
   assert.match(title(contactAr.html), /الهفوف/);
 });
 
-test('LocalBusiness schema lists social profiles and opening hours', async () => {
+test('LocalBusiness schema lists Al Hofuf details, category subtypes and opening hours', async () => {
   const { html } = await injectServerSEO(TEMPLATE, request('/'));
   const business = jsonLd(html, 'schema-localbusiness');
-  assert.equal(business['@type'], 'LocalBusiness');
+  assert.ok(Array.isArray(business['@type']));
+  for (const type of ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore']) {
+    assert.ok(business['@type'].includes(type), `missing schema type ${type}`);
+  }
+  assert.equal(business.address.addressLocality, 'Al Hofuf');
+  assert.equal(business.address.postalCode, '36361');
+  assert.equal(business.address.addressCountry, 'SA');
+  assert.equal(business.geo.latitude, 25.367976);
+  assert.equal(business.geo.longitude, 49.573064);
+  assert.equal(business.url, ORIGIN);
   for (const profile of ZOAL_SOCIAL_PROFILES) {
     assert.ok(business.sameAs.includes(profile), `missing sameAs profile ${profile}`);
   }
@@ -198,6 +207,39 @@ test('LocalBusiness schema lists social profiles and opening hours', async () =>
   assert.deepEqual(hours.dayOfWeek, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
   assert.equal(hours.opens, '08:00');
   assert.equal(hours.closes, '00:00');
+});
+
+test('unknown paths return 404 with noindex and no canonical', async () => {
+  const { html, status } = await injectServerSEO(TEMPLATE, request('/this-page-does-not-exist'));
+  assert.equal(status, 404);
+  assert.equal(robots(html), 'noindex, nofollow');
+  assert.equal(canonical(html), '');
+  assert.equal(alternates(html).length, 0);
+  assert.match(title(html), /Page Not Found/);
+});
+
+test('product and category store URLs keep one canonical store URL', async () => {
+  const productPath = await injectServerSEO(TEMPLATE, request('/product/c1'));
+  assert.equal(productPath.status, 200);
+  assert.equal(canonical(productPath.html), `${ORIGIN}/store?product=c1`);
+  assert.equal(alternate(productPath.html, 'ar'), `${ORIGIN}/ar/store?product=c1`);
+  const product = jsonLd(productPath.html, 'schema-product');
+  assert.equal(product.url, `${ORIGIN}/store?product=c1`);
+  assert.equal(product.aggregateRating, undefined);
+
+  const categoryPath = await injectServerSEO(TEMPLATE, request('/ar/category/coffee'));
+  assert.equal(categoryPath.status, 200);
+  assert.equal(canonical(categoryPath.html), `${ORIGIN}/ar/store?category=coffee`);
+  assert.equal(alternate(categoryPath.html, 'en'), `${ORIGIN}/store?category=coffee`);
+  assert.match(title(categoryPath.html), /الهفوف/);
+});
+
+test('product schema omits a zero price and seeded ratings', async () => {
+  const { html } = await injectServerSEO(TEMPLATE, request('/store', { product: 'c1' }));
+  const product = jsonLd(html, 'schema-product');
+  assert.equal(product.offers.price, undefined);
+  assert.equal(product.offers.availability, 'https://schema.org/InStock');
+  assert.equal(product.aggregateRating, undefined);
 });
 
 test('sitemap lists English and Arabic product and article URLs', () => {
@@ -212,7 +254,12 @@ test('sitemap lists English and Arabic product and article URLs', () => {
       assert.ok(xml.includes(`<loc>${ORIGIN}${path}</loc>`), `missing article URL ${path}`);
     }
   }
-  const expectedUrls = (14 + PRODUCTS.length + ARTICLES.length) * 2;
+  for (const category of ['coffee', 'bakery', 'market', 'fashion', 'thobes']) {
+    for (const path of [`/store?category=${category}`, `/ar/store?category=${category}`]) {
+      assert.ok(xml.includes(`<loc>${ORIGIN}${path}</loc>`), `missing category URL ${path}`);
+    }
+  }
+  const expectedUrls = (14 + 5 + PRODUCTS.length + ARTICLES.length) * 2;
   assert.equal((xml.match(/<url>/g) || []).length, expectedUrls);
   assert.doesNotMatch(xml, /<lastmod>/);
 });

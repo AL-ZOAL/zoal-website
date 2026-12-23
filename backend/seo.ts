@@ -375,29 +375,29 @@ function refreshBlogArticle(id: string): Promise<LookupResult> {
 // Structured category info map for rich automatic meta tags
 const CATEGORY_SEO_INFO: Record<string, { title: string; desc: string; keywords: string }> = {
   coffee: {
-    title: 'ZOAL Specialty Coffee & Premium Brews | Al Hofuf Cafe',
-    desc: 'Indulge in 100% Specialist Grade Arabica, double-extracted Obsidian roast, Taif rose saffron tea, and signature Royal Saffron Gold Lattes crafted meticulously in Al Hofuf.',
-    keywords: 'specialty coffee hofuf, saudi coffee, saffron latte, obsidian cold brew, taif rose tea, luxury saudi cafe'
+    title: 'Specialty Coffee in Al Hofuf | ZOAL Coffee House',
+    desc: 'Enjoy specialty Arabica coffee in Al Hofuf: Royal Saffron Gold Latte, cold brew, Taif rose saffron tea and fresh café drinks at the ZOAL flagship lounge.',
+    keywords: 'specialty coffee Al Hofuf, coffee shop Al Hofuf, saffron latte, cold brew, ZOAL'
   },
   bakery: {
-    title: 'Sudanese Heritage Bakery & Fresh Stone-Fired Flatbread',
-    desc: 'Experience our authentic Sudanese flatbread (Hoboz), Golden Saffron Ghoriba Biscuits, and crispy spiced savory Sambuxas stone-fired on wood-burning hearths daily.',
-    keywords: 'sudanese bakery, hoboz bread, ghoriba cookies, traditional sudanese sambuxa, hand-kneaded bread'
+    title: 'Sudanese Bakery & Snacks in Al Hofuf | ZOAL',
+    desc: 'Fresh Sudanese bakery in Al Hofuf: traditional Hoboz bread, saffron Ghoriba biscuits and spiced Sambuxas baked daily at the ZOAL flagship lounge.',
+    keywords: 'Sudanese bakery Al Hofuf, bakery Al Hofuf, Hoboz bread, Ghoriba, Sambuxa, ZOAL'
   },
   market: {
-    title: 'Heritage Organic Sudanese Market & Gourmet Groceries',
-    desc: 'Acquire premium handpicked Kordofan hibiscus flowers (Karkadeh), raw pristine Hashab Gum Arabic elixirs, and authentic natural gourmet Sudanese pantry products.',
-    keywords: 'karkadeh hibiscus, gum arabic hashab, organic kordofan flowers, gourmet sudanese groceries, premium saudi ingredients'
+    title: 'Grocery & Sudanese Market in Al Hofuf | ZOAL',
+    desc: 'Shop Sudanese grocery essentials in Al Hofuf: Kordofan hibiscus (Karkadeh), raw Hashab gum Arabic and traditional pantry products at ZOAL.',
+    keywords: 'grocery store Al Hofuf, Sudanese products Al Hofuf, Karkadeh, gum Arabic, ZOAL'
   },
   fashion: {
-    title: 'Atelier Premium Sudanese Women’s Toob & Royal Silk Abayas',
-    desc: 'Discover absolute modish luxury. Exquisite imported women’s Toob dresses detailed with metallic silk and majestically embroidered Royal Silk Abayas.',
-    keywords: 'sudanese toob, luxury silk abaya, designer modest wear, saudi women fashion, couture gold embroidery'
+    title: 'Abayas & Sudanese Fashion in Al Hofuf | ZOAL',
+    desc: 'Discover women’s fashion in Al Hofuf: imported Sudanese Toob dresses, embroidered silk abayas and accessories selected at the ZOAL flagship lounge.',
+    keywords: 'abayas Al Hofuf, Sudanese thobe, women fashion Al Hofuf, silk abaya, ZOAL'
   },
   thobes: {
-    title: 'Royal Sovereign Bisht Thobes & Sovereign Cashmere Ghutras',
-    desc: 'Explore the bespoke pinnacle of traditional menswear. Pristine Luxury Sudanese White Thobes and custom tailored modern heritage silhouettes in Al Hofuf.',
-    keywords: 'luxury saudi thobe, royal bisht thobe, cashmere ghutras, bespoke saudi menswear, al-ahsa tailoring'
+    title: 'Sudanese Thobes & Men\'s Wear in Al Hofuf | ZOAL',
+    desc: 'Shop Sudanese thobes and men’s traditional wear in Al Hofuf: white thobes, ghutras and modern heritage tailoring at the ZOAL flagship lounge.',
+    keywords: 'Sudanese thobes Al Hofuf, men traditional wear Al Hofuf, white thobe, ghutra, ZOAL'
   }
 };
 
@@ -429,8 +429,8 @@ const COLLECTION_SEO_INFO: Record<string, { title: string; desc: string; keyword
 // server-rendered page and a client navigation show the same metadata.
 const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> = {
   '/': {
-    title: 'زول الهفوف | أزياء سعودية وقهوة مختصة وأدوات منزلية',
-    description: 'اكتشف زول في الهفوف: الثياب والعبايات، القهوة المختصة، المخبوزات الطازجة، احتياجات السوق، وأدوات منزلية من الحجر الرملي بروح الضيافة السعودية.'
+    title: 'زول الهفوف | قهوة مختصة ومخبوزات وثياب وأزياء',
+    description: 'زر زول في الهفوف للقهوة المختصة والمخبوزات الطازجة والثياب السودانية والعبايات والأزياء والبقالة. تعرّف على موقع الفرع وأوقات العمل والاتجاهات.'
   },
   '/store': {
     title: 'تسوق جميع المجموعات | متجر زول بالهفوف',
@@ -533,29 +533,29 @@ const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> 
 // Arabic metadata for store category and collection routes.
 const ARABIC_CATEGORY_SEO_INFO: Record<string, { title: string; desc: string; keywords: string }> = {
   coffee: {
-    title: 'القهوة المختصة والمشروبات الفاخرة | مقهى زول بالهفوف',
-    desc: 'استمتع بقهوة أرابيكا مختارة بعناية، ولاتيه الزعفران الملكي، والقهوة الباردة، ومشروبات الشاي الفاخرة المحضّرة في الهفوف.',
-    keywords: 'قهوة مختصة, قهوة الهفوف, لاتيه الزعفران, قهوة باردة, زول'
+    title: 'قهوة مختصة في الهفوف | بيت القهوة زول',
+    desc: 'استمتع بقهوة أرابيكا مختارة بعناية، ولاتيه الزعفران، والقهوة الباردة، ومشروبات الشاي المحضّرة في فرع زول بالهفوف.',
+    keywords: 'قهوة مختصة, قهوة الهفوف, مقهى الهفوف, لاتيه الزعفران, زول'
   },
   bakery: {
-    title: 'المخبوزات التراثية الطازجة | مخبز زول',
-    desc: 'تعرّف على مخبوزات زول الطازجة: خبز الهبوز التقليدي، وحلاوة الغريبة بالزعفران، والسمبوكس المحمّص، المخبوزة يومياً على الحجر.',
-    keywords: 'مخبوزات تراثية, خبز الهبوز, غريبة الزعفران, سمبوكس, مخبز زول'
+    title: 'مخبوزات ووجبات خفيفة سودانية في الهفوف | زول',
+    desc: 'تعرّف على مخبوزات زول الطازجة: خبز الهبوز السوداني التقليدي، والغريبة بالزعفران، والسمبوكس المحمّص، المخبوزة يومياً في الهفوف.',
+    keywords: 'مخبوزات سودانية, مخبز الهفوف, خبز الهبوز, غريبة الزعفران, سمبوكس, زول'
   },
   market: {
-    title: 'السوق التراثي والمواد الغذائية الفاخرة | زول',
-    desc: 'تسوق من زول الكركديه العضوي، والصمغ العربي الخام، ومنتجات السودان التراثية المختارة بعناية للمطبخ السعودي.',
-    keywords: 'سوق تراثي, كركديه, صمغ عربي, مواد غذائية فاخرة, زول'
+    title: 'بقالة وسوق سوداني في الهفوف | زول',
+    desc: 'تسوق من زول الكركديه العضوي، والصمغ العربي الخام، ومنتجات السودان التراثية المختارة بعناية من فرعنا في الهفوف.',
+    keywords: 'سوق سوداني, بقالة الهفوف, كركديه, صمغ عربي, منتجات سودانية, زول'
   },
   fashion: {
-    title: 'الأزياء الراقية والعبايات الحريرية | زول',
-    desc: 'اكتشف أزياء زول النسائية الراقية: الثوب السوداني المستورد والعبايات الحريرية المطرزة بخيوط الذهب.',
-    keywords: 'أزياء راقية, عباية حريرية, ثوب سوداني, أزياء نسائية, زول'
+    title: 'عبايات وأزياء سودانية في الهفوف | زول',
+    desc: 'اكتشف أزياء زول النسائية: الثوب السوداني المستورد والعبايات المطرزة بخيوط الذهب، مع اختيارات للمناسبات والاستخدام اليومي.',
+    keywords: 'عبايات الهفوف, أزياء سودانية, ثوب سوداني, أزياء نسائية, زول'
   },
   thobes: {
-    title: 'الثياب الفاخرة والغتر الكشميرية | زول',
-    desc: 'تسوق الثياب البيضاء الفاخرة والغتر الكشميرية والتصاميم التراثية العصرية المفصّلة بعناية في الهفوف.',
-    keywords: 'ثياب فاخرة, ثوب أبيض, غترة كشميرية, أزياء رجالية, زول'
+    title: 'ثياب سودانية وملابس رجالية في الهفوف | زول',
+    desc: 'تسوق الثياب السودانية البيضاء الفاخرة والغتر والتصاميم التراثية العصرية المفصّلة بعناية من متجر زول في الهفوف.',
+    keywords: 'ثياب سودانية, ثوب الهفوف, ملابس رجالية, غترة, زول'
   }
 };
 
@@ -649,6 +649,9 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   let productSchema: any = null;
   let articleSchema: any = null;
   let canonicalPath = normalizedPath;
+  let resolvedProductId = '';
+  let resolvedCategoryId = '';
+  let resolvedCollectionName = '';
   let breadcrumbs: any[] = [
     {
       '@type': 'ListItem',
@@ -687,6 +690,9 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       seoTitle = lang === 'ar'
         ? `${productName} | متجر زول`
         : `${productName} | ZOAL Store`;
+      // Product detail pages always live at the store URL with a product query.
+      canonicalPath = '/store';
+      resolvedProductId = String(product.id);
       seoDesc = productDescription;
       const productCategory = product.category || (lang === 'ar' ? 'منتجات زول' : 'ZOAL products');
       seoKeywords = lang === 'ar'
@@ -704,6 +710,24 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       const productImageUrls = (Array.isArray(product.images) && product.images.length > 0 ? product.images : [ogImage])
         .filter(Boolean)
         .map((img: string) => (img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`));
+      const productPrice = Number(product.salePrice || product.price) || 0;
+      const hasRealPrice = productPrice > 0;
+      const hasStockState = typeof product.inventory === 'number' && Number.isFinite(product.inventory);
+      // Price and stock are published only when they are real values. Seeded
+      // mock reviews are not published as ratings.
+      const productOffers = hasRealPrice || hasStockState ? {
+        '@type': 'Offer',
+        'url': `${baseUrl}/store?product=${product.id}`,
+        'priceCurrency': product.currency || brandSettings.currency || 'SAR',
+        ...(hasRealPrice ? { 'price': productPrice.toFixed(2) } : {}),
+        ...(hasStockState ? { 'availability': product.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
+        'itemCondition': 'https://schema.org/NewCondition',
+        'seller': {
+          '@type': 'Organization',
+          '@id': `${baseUrl}/#localbusiness`,
+          'name': brandSettings.businessName
+        }
+      } : undefined;
       productSchema = {
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -717,27 +741,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
           '@type': 'Brand',
           'name': brandName
         },
-        'offers': {
-          '@type': 'Offer',
-          'url': `${baseUrl}/store?product=${product.id}`,
-          'priceCurrency': product.currency || brandSettings.currency || 'SAR',
-          'price': (Number(product.salePrice || product.price) || 0).toFixed(2),
-          'availability': product.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          'itemCondition': 'https://schema.org/NewCondition',
-          'seller': {
-            '@type': 'Organization',
-            '@id': `${baseUrl}/#localbusiness`,
-            'name': brandSettings.businessName
-          }
-        },
-        // Ratings appear only when real customer reviews exist.
-        'aggregateRating': Number(product.rating) > 0 && Array.isArray(product.reviews) && product.reviews.length > 0 ? {
-          '@type': 'AggregateRating',
-          'ratingValue': Number(product.rating).toFixed(1),
-          'reviewCount': product.reviews.length,
-          'bestRating': '5',
-          'worstRating': '1'
-        } : undefined
+        'offers': productOffers
       };
 
       breadcrumbs.push({
@@ -774,10 +778,14 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Store', 'item': `${baseUrl}/store` });
     }
   } else if (isCategoryPage) {
-    let catId = query.category || '';
+    let catId = String(query.category || '');
     if (!catId && normalizedPath.includes('/category/')) {
-      catId = normalizedPath.split('/category/')[1]?.split('?')[0];
+      catId = normalizedPath.split('/category/')[1]?.split('?')[0] || '';
     }
+    try { catId = decodeURIComponent(catId); } catch {}
+    catId = catId.trim().toLowerCase();
+    canonicalPath = '/store';
+    resolvedCategoryId = catId;
     const info = lang === 'ar'
       ? (ARABIC_CATEGORY_SEO_INFO[catId] || {
           title: 'تسوق حسب القسم | متجر زول',
@@ -789,7 +797,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
           desc: 'Browse ZOAL categories: specialty coffee, fresh bakery, heritage market, fashion, and luxury thobes in Al Hofuf.',
           keywords: 'zoal categories, shop by category, saudi store'
         });
-    seoTitle = lang === 'ar' ? info.title : `${info.title} | ${brandSettings.businessName}`;
+    seoTitle = info.title;
     seoDesc = info.desc;
     seoKeywords = `${info.keywords}, ${seoKeywords}`;
 
@@ -806,6 +814,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     if (!collectionName && normalizedPath.includes('/collection/')) {
       collectionName = decodeURIComponent(normalizedPath.split('/collection/')[1]?.split('?')[0]);
     }
+    canonicalPath = '/store';
+    resolvedCollectionName = collectionName;
     const info = lang === 'ar'
       ? (ARABIC_COLLECTION_SEO_INFO[collectionName] || {
           title: `${collectionName} | مجموعة مختارة من زول`,
@@ -927,8 +937,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     switch (normalizedPath) {
       case '/':
       case '/home':
-        seoTitle = `${brandName} Al Hofuf | Saudi Couture, Specialty Coffee & Homeware`;
-        seoDesc = `Explore ZOAL in Al Hofuf: traditional thobes and abayas, specialty coffee, fresh bakery, market essentials and sandstone homeware, all with Saudi hospitality.`;
+        seoTitle = `${brandName} Al Hofuf | Specialty Coffee, Bakery, Thobes & Fashion`;
+        seoDesc = `Visit ZOAL in Al Hofuf for specialty coffee, fresh bakery and snacks, Sudanese thobes, abayas, fashion and grocery essentials. Find our flagship lounge.`;
         break;
       case '/cart':
         seoTitle = `Shopping Cart | ${brandName}`;
@@ -1049,11 +1059,30 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       seoTitle = arabicStatic.title;
       seoDesc = arabicStatic.description;
     }
+
+    // Unknown paths must be real 404s, not indexable copies of the home page.
+    const knownStaticPaths = new Set([
+      '/', '/home', '/store', '/portfolio', '/about', '/branches', '/blog', '/contact', '/faq',
+      '/privacy-policy', '/terms-and-conditions', '/shipping-policy', '/return-refund-policy',
+      '/cookie-policy', '/data-deletion', '/track-order', '/dashboard', '/admin', '/login',
+      '/register', '/404', '/cart', '/checkout', '/wishlist', '/payment-simulate', '/map-selection'
+    ]);
+    if (!knownStaticPaths.has(normalizedPath)) {
+      status = 404;
+      robots = 'noindex, nofollow';
+      seoTitle = lang === 'ar' ? 'الصفحة غير موجودة | زول' : 'Page Not Found | ZOAL';
+      seoDesc = lang === 'ar'
+        ? 'الصفحة المطلوبة غير متاحة. عُد إلى الصفحة الرئيسية لزول أو تصفّح المتجر.'
+        : 'The page you requested is not available. Return to the ZOAL home page or browse the store.';
+    }
   }
 
   // Canonical follows the language that was actually rendered, and keeps listing filters.
-  const canonicalParams = ['product', 'category', 'collection']
-    .flatMap((key) => query[key] ? [`${key}=${encodeURIComponent(String(query[key]))}`] : []);
+  const canonicalParams = [
+    (query.product || resolvedProductId) ? `product=${encodeURIComponent(String(query.product || resolvedProductId))}` : null,
+    (query.category || resolvedCategoryId) ? `category=${encodeURIComponent(String(query.category || resolvedCategoryId))}` : null,
+    (query.collection || resolvedCollectionName) ? `collection=${encodeURIComponent(String(query.collection || resolvedCollectionName))}` : null
+  ].filter(Boolean) as string[];
   const canonicalQuery = canonicalParams.length ? `?${canonicalParams.join('&')}` : '';
   const canonicalBase = `${baseUrl}${localizedPath(canonicalPath, lang)}${canonicalQuery}`;
   const canonical = canonicalBase;
@@ -1132,9 +1161,8 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
   // 1. One clean URL per language: /page and /ar/page. Article paths use
   // their resolved slug so legacy query links point to the right alternates.
   const normalizedPath = seo.basePath || stripLanguagePrefix(pathUrl) || '/';
-  const altParams = ['product', 'category', 'collection']
-    .flatMap((key) => req.query?.[key] ? [`${key}=${encodeURIComponent(String(req.query[key]))}`] : []);
-  const cleanQuery = altParams.length ? `?${altParams.join('&')}` : '';
+  const canonicalQueryIndex = seo.canonical.indexOf('?');
+  const cleanQuery = canonicalQueryIndex >= 0 ? seo.canonical.slice(canonicalQueryIndex) : '';
   const altLangEn = `${base}${localizedPath(normalizedPath, 'en')}${cleanQuery}`;
   const altLangAr = `${base}${localizedPath(normalizedPath, 'ar')}${cleanQuery}`;
 
@@ -1156,17 +1184,18 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     : `${base}${seo.brandSettings.businessLogo}`;
   const postalAddress = {
     '@type': 'PostalAddress',
-    'streetAddress': seo.brandSettings.address || ZOAL_BRANCH.address,
-    'addressLocality': 'Al Hofuf',
-    'addressRegion': 'Eastern Province',
-    'addressCountry': 'SA'
+    'streetAddress': ZOAL_BRANCH.streetAddress,
+    'addressLocality': ZOAL_BRANCH.addressLocality,
+    'addressRegion': ZOAL_BRANCH.addressRegion,
+    'postalCode': ZOAL_BRANCH.postalCode,
+    'addressCountry': ZOAL_BRANCH.addressCountry
   };
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': ['Organization', 'Store'],
     '@id': `${base}/#organization`,
     'name': seo.brandSettings.businessName,
-    'url': seo.brandSettings.website || base,
+    'url': base,
     'logo': {
       '@type': 'ImageObject',
       'url': businessLogo
@@ -1185,10 +1214,11 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
   };
   const localBusinessSchema = {
     '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
+    '@type': ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore'],
     '@id': `${base}/#localbusiness`,
-    'name': seo.brandSettings.businessName,
-    'url': seo.brandSettings.website || base,
+    'name': seo.brandSettings.businessName || 'AL ZOAL Enterprise',
+    'alternateName': ['ZOAL', 'زول'],
+    'url': base,
     'image': businessLogo,
     'logo': { '@type': 'ImageObject', 'url': businessLogo },
     'telephone': seo.brandSettings.phone || undefined,

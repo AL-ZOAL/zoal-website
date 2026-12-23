@@ -13,10 +13,15 @@ export const BRANDING = {
 
 /** Fixed physical location of the ZOAL flagship store in Al Hofuf. Map pins must never move it. */
 export const ZOAL_BRANCH = {
-  name: 'ZOAL Flagship Store',
+  name: 'ZOAL Al Hofuf Flagship Lounge',
   address: 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia',
-  lat: 25.36791195179952,
-  lng: 49.57307052488341,
+  streetAddress: 'Abu Bakr As Siddiq Rd, Almuallimeen',
+  addressLocality: 'Al Hofuf',
+  addressRegion: 'Eastern Province',
+  postalCode: '36361',
+  addressCountry: 'SA',
+  lat: 25.367976,
+  lng: 49.573064,
 } as const;
 
 /** Public social profiles used for business schema sameAs and footer links. */

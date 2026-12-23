@@ -19,6 +19,7 @@ const Tiktok = ({ className }: { className?: string }) => (
 
 import { useBranding } from './BrandingContext';
 import { BRANDING } from '../constants';
+import { localizedPath } from '../lib/languageUrls';
 
 interface FooterProps {
   setCurrentPage: (page: string) => void;
@@ -44,7 +45,14 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
       setSelectedCategoryFilter(categoryVal);
     }
     handleNavClick('store');
+    try {
+      const lang = i18n.language === 'ar' ? 'ar' : 'en';
+      window.history.replaceState(null, '', localizedPath(`/store?category=${encodeURIComponent(categoryVal)}`, lang));
+    } catch (_) {}
   };
+
+  const categoryHref = (categoryVal: string) =>
+    localizedPath(`/store?category=${encodeURIComponent(categoryVal)}`, i18n.language === 'ar' ? 'ar' : 'en');
 
   return (
     <footer dir={i18n.language === 'ar' ? 'rtl' : 'ltr'} className="bg-black border-t border-white/5 py-16 text-xs text-zinc-500 font-sans">
@@ -99,11 +107,16 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
           <div className="md:col-span-3 space-y-4">
             <h4 className="text-white text-[10px] uppercase font-display tracking-widest font-semibold">{t('footer.businesses')}</h4>
             <nav className="grid grid-cols-1 gap-y-2.5 text-zinc-400" aria-label={t('footer.businesses_aria', { defaultValue: 'Business Categories' })}>
-              <button onClick={() => handleCategoryClick('coffee')} className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono">{t('store.category.coffee')}</button>
-              <button onClick={() => handleCategoryClick('bakery')} className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono">{t('store.category.bakery')}</button>
-              <button onClick={() => handleCategoryClick('market')} className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono">{t('store.category.market')}</button>
-              <button onClick={() => handleCategoryClick('fashion')} className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono">{t('store.category.fashion')}</button>
-              <button onClick={() => handleCategoryClick('thobes')} className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono">{t('store.category.thobes')}</button>
+              {(['coffee', 'bakery', 'market', 'fashion', 'thobes'] as const).map((categoryId) => (
+                <a
+                  key={categoryId}
+                  href={categoryHref(categoryId)}
+                  onClick={(e) => { e.preventDefault(); handleCategoryClick(categoryId); }}
+                  className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono"
+                >
+                  {t(`store.category.${categoryId}`)}
+                </a>
+              ))}
             </nav>
           </div>
 

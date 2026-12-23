@@ -50,7 +50,7 @@ import {
 
 import { PRODUCTS } from './src/data.ts';
 import { friendlyToUUID } from './src/lib/uuidMapper.ts';
-import { legacyLanguageRedirect } from './src/lib/languageUrls.ts';
+import { legacyLanguageRedirect, localizedPath } from './src/lib/languageUrls.ts';
 import { injectServerSEO, warmSeoData } from './backend/seo.ts';
 import { getCachedJson, invalidateCachePrefix, invalidateCachedJson, queryRead } from './backend/db.ts';
 import { pgSslOptions } from './backend/pg_tls.ts';
@@ -245,6 +245,18 @@ app.use((req, res, next) => {
   if (legacyTarget) return res.redirect(301, legacyTarget);
   if (req.path === '/ar/') {
     return res.redirect(301, `/ar${search ? `?${search}` : ''}`);
+  }
+  // The old /home alias is the same page as the localized home page.
+  if (req.path === '/home') return res.redirect(301, '/');
+  if (req.path === '/ar/home') return res.redirect(301, '/ar');
+  // Entity URLs that the storefront never had as pages go to their single store URL.
+  const entityMatch = /^(\/ar)?\/(product|category|collection)\/(.+?)\/?$/.exec(req.path);
+  if (entityMatch) {
+    const [, arPrefix, kind, rawId] = entityMatch;
+    let id = rawId;
+    try { id = decodeURIComponent(rawId); } catch {}
+    const target = localizedPath(`/store?${kind}=${encodeURIComponent(id)}`, arPrefix ? 'ar' : 'en');
+    return res.redirect(301, target);
   }
   return next();
 });

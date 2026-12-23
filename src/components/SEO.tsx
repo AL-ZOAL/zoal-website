@@ -20,6 +20,8 @@ interface SEOProps {
   contentIssue?: ContentIssue | null;
   /** Keep a page out of the index when its main data failed to load. */
   forceNoindex?: boolean;
+  /** Active store category filter, so category landing metadata refreshes with navigation. */
+  categoryFilter?: string;
 }
 
 type Lang = 'en' | 'ar';
@@ -39,12 +41,12 @@ const PAGE_SEO: Record<string, PageSeo> = {
   home: {
     path: '/',
     title: {
-      en: 'ZOAL Al Hofuf | Saudi Couture, Specialty Coffee & Homeware',
-      ar: 'زول الهفوف | أزياء سعودية وقهوة مختصة وأدوات منزلية'
+      en: 'ZOAL Al Hofuf | Specialty Coffee, Bakery, Thobes & Fashion',
+      ar: 'زول الهفوف | قهوة مختصة ومخبوزات وثياب وأزياء'
     },
     description: {
-      en: 'Explore ZOAL in Al Hofuf: traditional thobes and abayas, specialty coffee, fresh bakery, market essentials and sandstone homeware, all with Saudi hospitality.',
-      ar: 'اكتشف زول في الهفوف: الثياب والعبايات، القهوة المختصة، المخبوزات الطازجة، احتياجات السوق، وأدوات منزلية من الحجر الرملي بروح الضيافة السعودية.'
+      en: 'Visit ZOAL in Al Hofuf for specialty coffee, fresh bakery and snacks, Sudanese thobes, abayas, fashion and grocery essentials. Find our flagship lounge.',
+      ar: 'زر زول في الهفوف للقهوة المختصة والمخبوزات الطازجة والثياب السودانية والعبايات والأزياء والبقالة. تعرّف على موقع الفرع وأوقات العمل والاتجاهات.'
     },
     label: { en: 'Home', ar: 'الرئيسية' },
     indexable: true
@@ -266,6 +268,54 @@ const PAGE_SEO: Record<string, PageSeo> = {
   }
 };
 
+// Category landing pages use the product-category query on the store URL.
+const CATEGORY_SEO: Record<string, {
+  title: Copy;
+  description: Copy;
+  label: Copy;
+}> = {
+  coffee: {
+    title: { en: 'Specialty Coffee in Al Hofuf | ZOAL Coffee House', ar: 'قهوة مختصة في الهفوف | بيت القهوة زول' },
+    description: {
+      en: 'Enjoy specialty Arabica coffee in Al Hofuf: Royal Saffron Gold Latte, cold brew, Taif rose saffron tea and fresh café drinks at the ZOAL flagship lounge.',
+      ar: 'استمتع بقهوة أرابيكا مختارة بعناية، ولاتيه الزعفران، والقهوة الباردة، ومشروبات الشاي المحضّرة في فرع زول بالهفوف.'
+    },
+    label: { en: 'Coffee House', ar: 'بيت القهوة' }
+  },
+  bakery: {
+    title: { en: 'Sudanese Bakery & Snacks in Al Hofuf | ZOAL', ar: 'مخبوزات ووجبات خفيفة سودانية في الهفوف | زول' },
+    description: {
+      en: 'Fresh Sudanese bakery in Al Hofuf: traditional Hoboz bread, saffron Ghoriba biscuits and spiced Sambuxas baked daily at the ZOAL flagship lounge.',
+      ar: 'تعرّف على مخبوزات زول الطازجة: خبز الهبوز السوداني التقليدي، والغريبة بالزعفران، والسمبوكس المحمّص، المخبوزة يومياً في الهفوف.'
+    },
+    label: { en: 'Bakery & Snacks', ar: 'المخبوزات والوجبات الخفيفة' }
+  },
+  market: {
+    title: { en: 'Grocery & Sudanese Market in Al Hofuf | ZOAL', ar: 'بقالة وسوق سوداني في الهفوف | زول' },
+    description: {
+      en: 'Shop Sudanese grocery essentials in Al Hofuf: Kordofan hibiscus (Karkadeh), raw Hashab gum Arabic and traditional pantry products at ZOAL.',
+      ar: 'تسوق من زول الكركديه العضوي، والصمغ العربي الخام، ومنتجات السودان التراثية المختارة بعناية من فرعنا في الهفوف.'
+    },
+    label: { en: 'Grocery & Market', ar: 'البقالة والسوق' }
+  },
+  fashion: {
+    title: { en: 'Abayas & Sudanese Fashion in Al Hofuf | ZOAL', ar: 'عبايات وأزياء سودانية في الهفوف | زول' },
+    description: {
+      en: 'Discover women’s fashion in Al Hofuf: imported Sudanese Toob dresses, embroidered silk abayas and accessories selected at the ZOAL flagship lounge.',
+      ar: 'اكتشف أزياء زول النسائية: الثوب السوداني المستورد والعبايات المطرزة بخيوط الذهب، مع اختيارات للمناسبات والاستخدام اليومي.'
+    },
+    label: { en: 'Abayas & Fashion', ar: 'العبايات والأزياء' }
+  },
+  thobes: {
+    title: { en: 'Sudanese Thobes & Men\'s Wear in Al Hofuf | ZOAL', ar: 'ثياب سودانية وملابس رجالية في الهفوف | زول' },
+    description: {
+      en: 'Shop Sudanese thobes and men’s traditional wear in Al Hofuf: white thobes, ghutras and modern heritage tailoring at the ZOAL flagship lounge.',
+      ar: 'تسوق الثياب السودانية البيضاء الفاخرة والغتر والتصاميم التراثية العصرية المفصّلة بعناية من متجر زول في الهفوف.'
+    },
+    label: { en: 'Thobes & Men\'s Wear', ar: 'الثياب والملابس الرجالية' }
+  }
+};
+
 const FALLBACK_PAGE: PageSeo = {
   path: '/',
   title: { en: 'ZOAL', ar: 'زول' },
@@ -286,7 +336,7 @@ function absoluteUrl(value?: string | null): string {
   return `${window.location.origin}${value.startsWith('/') ? '' : '/'}${value}`;
 }
 
-export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView, products = [], contentIssue = null, forceNoindex = false }: SEOProps) {
+export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView, products = [], contentIssue = null, forceNoindex = false, categoryFilter = 'all' }: SEOProps) {
   const { settings } = useBranding();
   const { i18n } = useTranslation();
   const lang: Lang = i18n.language === 'ar' ? 'ar' : 'en';
@@ -305,6 +355,17 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let label = page.label[lang];
     let indexable = page.indexable;
     let ogType: string = page.ogType || 'website';
+    // A category filter on the store URL is a real landing page with its own metadata.
+    const queryCategory = (new URLSearchParams(window.location.search).get('category') || '').trim().toLowerCase();
+    const activeCategory = queryCategory || (categoryFilter && categoryFilter !== 'all' ? categoryFilter.trim().toLowerCase() : '');
+    const categoryParam = currentPage === 'store' && !selectedProduct ? activeCategory : '';
+    const categorySeo = categoryParam ? CATEGORY_SEO[categoryParam] : null;
+    if (categorySeo) {
+      title = categorySeo.title[lang];
+      description = trimDescription(categorySeo.description[lang]);
+      path = `/store?category=${encodeURIComponent(categoryParam)}`;
+      label = categorySeo.label[lang];
+    }
     const defaultSocialImage = `${origin}${BRANDING.SOCIAL_IMAGE}`;
     const isDefaultBrandLogo = !!settings.businessLogo && (settings.businessLogo === BRANDING.LOGO || settings.businessLogo.endsWith(BRANDING.LOGO));
     let image = (settings.businessLogo && !isDefaultBrandLogo ? absoluteUrl(settings.businessLogo) : '') || defaultSocialImage;
@@ -469,10 +530,11 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     const businessLogoUrl = absoluteUrl(settings.businessLogo || settings.favicon) || defaultSocialImage;
     const postalAddress = {
       '@type': 'PostalAddress',
-      streetAddress: settings.address || ZOAL_BRANCH.address,
-      addressLocality: 'Al Hofuf',
-      addressRegion: 'Eastern Province',
-      addressCountry: 'SA'
+      streetAddress: ZOAL_BRANCH.streetAddress,
+      addressLocality: ZOAL_BRANCH.addressLocality,
+      addressRegion: ZOAL_BRANCH.addressRegion,
+      postalCode: ZOAL_BRANCH.postalCode,
+      addressCountry: ZOAL_BRANCH.addressCountry
     };
     const sameAs = [...new Set([...ZOAL_SOCIAL_PROFILES, settings.instagram, settings.twitter].filter(Boolean))];
     const orgSchema = {
@@ -480,7 +542,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       '@type': ['Organization', 'Store'],
       '@id': `${origin}/#organization`,
       name: settings.businessName,
-      url: settings.website || origin,
+      url: origin,
       logo: { '@type': 'ImageObject', url: absoluteUrl(settings.favicon || settings.businessLogo) },
       email: settings.email || undefined,
       telephone: settings.phone || undefined,
@@ -498,10 +560,11 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
 
     const localBusinessSchema = {
       '@context': 'https://schema.org',
-      '@type': 'LocalBusiness',
+      '@type': ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore'],
       '@id': `${origin}/#localbusiness`,
-      name: settings.businessName,
-      url: settings.website || origin,
+      name: settings.businessName || 'AL ZOAL Enterprise',
+      alternateName: ['ZOAL', 'زول'],
+      url: origin,
       image: businessLogoUrl,
       logo: { '@type': 'ImageObject', url: businessLogoUrl },
       telephone: settings.phone || undefined,
@@ -548,6 +611,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         item: toUrl('/store', lang)
       });
       crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: pageUrl });
+    } else if (categorySeo) {
+      crumbs.push({ '@type': 'ListItem', position: 2, name: isAr ? 'المتجر' : 'Store', item: toUrl('/store', lang) });
+      crumbs.push({ '@type': 'ListItem', position: 3, name: label, item: pageUrl });
     } else if (page.path !== '/') {
       crumbs.push({ '@type': 'ListItem', position: 2, name: label, item: pageUrl });
     }
@@ -585,7 +651,19 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
 
     if (selectedProduct) {
       const price = Number(selectedProduct.salePrice || selectedProduct.price || 0);
-      const reviews = Array.isArray(selectedProduct.reviews) ? selectedProduct.reviews : [];
+      const hasRealPrice = price > 0;
+      const hasStockState = typeof selectedProduct.inventory === 'number' && Number.isFinite(selectedProduct.inventory);
+      // Price and stock are published only when they are real values. Ratings from
+      // seeded demo reviews are not published as structured data.
+      const offers: Record<string, any> | undefined = hasRealPrice || hasStockState ? {
+        '@type': 'Offer',
+        url: pageUrl,
+        priceCurrency: selectedProduct.currency || 'SAR',
+        ...(hasRealPrice ? { price: price.toFixed(2) } : {}),
+        ...(hasStockState ? { availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@id': `${origin}/#localbusiness`, name: settings.businessName }
+      } : undefined;
       const productSchema: Record<string, any> = {
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -602,29 +680,8 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         ),
         sku: selectedProduct.sku || `ZOAL-${selectedProduct.id.slice(0, 8).toUpperCase()}`,
         brand: { '@type': 'Brand', name: productBrand },
-        offers: {
-          '@type': 'Offer',
-          url: pageUrl,
-          priceCurrency: selectedProduct.currency || 'SAR',
-          price: price.toFixed(2),
-          availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          itemCondition: 'https://schema.org/NewCondition',
-          seller: { '@id': `${origin}/#localbusiness`, name: settings.businessName }
-        }
+        offers
       };
-      if (selectedProduct.inventory <= 0) {
-        productSchema.offers.availability = 'https://schema.org/OutOfStock';
-      }
-      // Ratings are published only when real customer reviews exist.
-      if (selectedProduct.rating > 0 && reviews.length > 0) {
-        productSchema.aggregateRating = {
-          '@type': 'AggregateRating',
-          ratingValue: Number(selectedProduct.rating).toFixed(1),
-          reviewCount: reviews.length,
-          bestRating: '5',
-          worstRating: '1'
-        };
-      }
       injectJsonLd('schema-product', productSchema);
     } else {
       document.getElementById('schema-product')?.remove();
@@ -661,7 +718,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     }
 
     // FAQPage schema is owned by the FAQ view so its questions match the visible accordion.
-  }, [currentPage, selectedProduct, selectedPost, lang, isAr, settings, products, authModalOpen, authModalView, contentIssue, forceNoindex]);
+  }, [currentPage, selectedProduct, selectedPost, lang, isAr, settings, products, authModalOpen, authModalView, contentIssue, forceNoindex, categoryFilter]);
 
   return null;
 }

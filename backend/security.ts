@@ -299,6 +299,11 @@ export function serveSitemapXml(req: Request, res: Response) {
   { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.3' },
   { path: '/cookie-policy', changefreq: 'yearly', priority: '0.3' },
   { path: '/data-deletion', changefreq: 'yearly', priority: '0.2' },
+  ...['coffee', 'bakery', 'market', 'fashion', 'thobes'].map((category) => ({
+   path: `/store?category=${category}`,
+   changefreq: 'weekly',
+   priority: '0.8'
+  })),
   ...PRODUCTS.map((product) => ({
    path: `/store?product=${encodeURIComponent(product.id)}`,
    changefreq: 'weekly',
