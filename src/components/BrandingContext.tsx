@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { BRANDING } from '../constants';
+import { resolveBrandingFavicon, resolveBrandingLogo } from '../lib/branding';
 
 export interface GlobalSettings {
   businessName: string;
@@ -39,29 +40,8 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   companyDescription: 'Al Zoal Luxury Boutique - Sovereign Enterprise Class Boutique and Media Management Platform', theme: 'dark'
 };
 
-const LEGACY_LOGO_PATHS = [
-  'logo.svg', 'logo-dark.svg', 'logo-light.svg',
-  'zoal-logo.jpg', 'zoal-logo-4.jpg', 'zoal-logo-4.png',
-  'zoal-main-logo.jpg', 'favicon.jpg',
-  'zoal_logo_transparent.png', 'zoal_logo_1780833068149.png',
-  'zoal_logo_fixed_1780848794781.png', 'zoal-main-logo.jpg.jpeg',
-  'zoal logo,4-1.jpeg', 'zoal%20logo,4-1.jpeg',
-  'zoal%20logo.4.jpeg', 'zoal logo.4.jpeg',
-  'zoallogo-favicon.png', 'zoallogo-transparent.png'
-];
-
-const getValidLogo = (logoPath: any, fallback: string = BRANDING.LOGO): string => {
-  if (typeof logoPath === 'string' && logoPath.trim() !== '' && !LEGACY_LOGO_PATHS.some((legacy) => logoPath.includes(legacy))) return logoPath;
-  return fallback;
-};
-
-const getValidFavicon = (faviconPath: any): string => {
-  if (typeof faviconPath !== 'string' || faviconPath.trim() === '') return BRANDING.FAVICON;
-  const cleaned = faviconPath.trim();
-  const isFullSizeLogo = cleaned === BRANDING.LOGO || cleaned.endsWith(BRANDING.LOGO);
-  if (isFullSizeLogo || LEGACY_LOGO_PATHS.some((legacy) => cleaned.includes(legacy))) return BRANDING.FAVICON;
-  return cleaned;
-};
+export const getValidLogo = resolveBrandingLogo;
+export const getValidFavicon = resolveBrandingFavicon;
 
 export const sanitizeSettingsForClient = (raw: any): GlobalSettings => {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
