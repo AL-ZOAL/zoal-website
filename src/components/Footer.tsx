@@ -118,6 +118,26 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
                 </a>
               ))}
             </nav>
+            <div className="pt-3 mt-1 border-t border-white/5 space-y-2.5">
+              <h4 className="text-white text-[10px] uppercase font-display tracking-widest font-semibold">
+                {i18n.language === 'ar' ? 'مناطق الخدمة' : 'Service Areas'}
+              </h4>
+              <nav className="grid grid-cols-1 gap-y-2.5 text-zinc-400" aria-label={i18n.language === 'ar' ? 'روابط مناطق الخدمة' : 'Service Area Links'}>
+                {[
+                  { path: '/locations/al-hofuf', en: 'Al Hofuf Store', ar: 'متجر الهفوف' },
+                  { path: '/delivery/al-ahsa', en: 'Al Ahsa Delivery', ar: 'التوصيل إلى الأحساء' },
+                  { path: '/delivery/dammam', en: 'Dammam Delivery', ar: 'التوصيل إلى الدمام' }
+                ].map((link) => (
+                  <a
+                    key={link.path}
+                    href={localizedPath(link.path, i18n.language === 'ar' ? 'ar' : 'en')}
+                    className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono"
+                  >
+                    {i18n.language === 'ar' ? link.ar : link.en}
+                  </a>
+                ))}
+              </nav>
+            </div>
           </div>
 
           {/* Column 3: COMPANY Navigation (columns 7 to 8) */}

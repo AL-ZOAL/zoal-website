@@ -93,6 +93,7 @@ const Cart = lazyWithRetry(() => import('./components/Cart'));
 const Contact = lazyWithRetry(() => import('./components/Contact'));
 const About = lazyWithRetry(() => import('./components/About'));
 const Branches = lazyWithRetry(() => import('./components/Branches'));
+const RegionalCoverage = lazyWithRetry(() => import('./components/RegionalCoverage'));
 const Blog = lazyWithRetry(() => import('./components/Blog'));
 const FAQ = lazyWithRetry(() => import('./components/FAQ'));
 const Portfolio = lazyWithRetry(() => import('./components/Portfolio'));
@@ -883,6 +884,12 @@ function AppContent() {
         return 'about';
       case '/branches':
         return 'branches';
+      case '/locations/al-hofuf':
+        return 'location-hofuf';
+      case '/delivery/al-ahsa':
+        return 'delivery-ahsa';
+      case '/delivery/dammam':
+        return 'delivery-dammam';
       case '/blog':
         return 'blog';
       case '/contact':
@@ -931,6 +938,9 @@ function AppContent() {
       case 'portfolio': return '/portfolio';
       case 'about': return '/about';
       case 'branches': return '/branches';
+      case 'location-hofuf': return '/locations/al-hofuf';
+      case 'delivery-ahsa': return '/delivery/al-ahsa';
+      case 'delivery-dammam': return '/delivery/dammam';
       case 'blog': return '/blog';
       case 'contact': return '/contact';
       case 'faq': return '/faq';
@@ -1687,6 +1697,17 @@ function AppContent() {
           {currentPage === 'branches' && (
             <div className="overflow-x-hidden max-w-full min-w-0">
               <Branches />
+            </div>
+          )}
+
+          {/* REGIONAL SERVICE AREA VIEWS */}
+          {(currentPage === 'location-hofuf' || currentPage === 'delivery-ahsa' || currentPage === 'delivery-dammam') && (
+            <div className="overflow-x-hidden max-w-full min-w-0">
+              <RegionalCoverage
+                regionId={
+                  currentPage === 'location-hofuf' ? 'al-hofuf' : currentPage === 'delivery-ahsa' ? 'al-ahsa' : 'dammam'
+                }
+              />
             </div>
           )}
 

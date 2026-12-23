@@ -22,13 +22,10 @@ export const PRODUCTS: Product[] = [
       'Dairy Variant': 'Organic fresh grass-fed pasture milk'
     },
     story: 'Meticulously crafted to redefine beverage luxury, our Royal Saffron Latte marries intense single-origin coffee with rich, aromatic saffron oils prized across traditional hospitality. A sensory masterpiece designed for those who appreciate refined thermal excellence.',
-    rating: 4.9,
+    rating: 0,
     inventory: 90,
     popular: true,
-    reviews: [
-      { id: 'r1', reviewerName: 'Hisham A. (Branch B)', rating: 5, date: '2026-05-18', comment: 'An absolute masterpiece. The saffron is incredibly delicate.' },
-      { id: 'r2', reviewerName: 'Sara Al-Khobar', rating: 5, date: '2026-05-30', comment: 'Perfect balance. The gold standard for specialty beverages.' }
-    ]
+    reviews: []
   },
   {
     id: 'c2',
@@ -47,7 +44,7 @@ export const PRODUCTS: Product[] = [
       'Serving Bowl': 'Handblown dual-walled crystal glass'
     },
     story: 'Crafted as a slow-tempered sensory sanctuary, our Obsidian Velvet Cold brew is extracted trickle-by-trickle to lock in pure chocolatey polyphenols with none of the carbon bitterness found in conventional cold drinks.',
-    rating: 4.8,
+    rating: 0,
     inventory: 50,
     popular: false,
     reviews: []
@@ -69,7 +66,7 @@ export const PRODUCTS: Product[] = [
       'Format': 'Loose leaf in sealed hermetic tins'
     },
     story: 'This botanical elixir represents our tribute to traditional Arabic tea rituals. The floral top notes of Taif rose pair wonderfully with the deep, earthy richness of genuine saffron.',
-    rating: 5.0,
+    rating: 0,
     inventory: 120,
     popular: false,
     reviews: []
@@ -94,12 +91,10 @@ export const PRODUCTS: Product[] = [
       'Allergens': 'Gluten, Sesame'
     },
     story: 'No kitchen table is complete without authentic Hoboz. Our master bakers hand-knead the premium flour with natural culture starters, reproducing the timeless Sudanese home texture—elastic, fragrant, and perfectly blistered.',
-    rating: 4.9,
+    rating: 0,
     inventory: 200,
     popular: true,
-    reviews: [
-      { id: 'r3', reviewerName: 'Hassan M.', rating: 5, date: '2026-06-05', comment: 'Brings back childhood memories immediately. Hot, fluffy, and completely fresh!' }
-    ]
+    reviews: []
   },
   {
     id: 'b2',
@@ -118,7 +113,7 @@ export const PRODUCTS: Product[] = [
       'Garnish': 'Shelled sweet cardamoms & gold foil crown'
     },
     story: 'The ultimate luxury Sudanese sweet. We bake these delicate Ghoriba cookies according to a grandmother’s secret recipe in small, temperature-tuned convection ovens to preserve their pearlescent white crust.',
-    rating: 4.8,
+    rating: 0,
     inventory: 80,
     popular: false,
     reviews: []
@@ -140,7 +135,7 @@ export const PRODUCTS: Product[] = [
       'Crispness': 'Double-flash-fired to achieve complete air pockets'
     },
     story: 'Stuffed with fresh, highly aromatic leafy greens and pristine quality meats, our Sudanese fried snacks provide an explosive savory crunch that perfectly primes the palate for specialized meals.',
-    rating: 4.7,
+    rating: 0,
     inventory: 90,
     popular: false,
     reviews: []
@@ -164,12 +159,10 @@ export const PRODUCTS: Product[] = [
       'Purity Index': '100% Organic, zero additives'
     },
     story: 'Karkadeh is the soul of Sudanese hospitality. Brew it slow as an iced beverage during high-temperature afternoons, or serve it hot and spiced to experience an incredible sweet-and-sour refreshing burst.',
-    rating: 5.0,
+    rating: 0,
     inventory: 150,
     popular: true,
-    reviews: [
-      { id: 'r4', reviewerName: 'Al-Anoud Al Saud', rating: 5, date: '2026-05-24', comment: 'The ruby red color is gorgeous. It is incredibly clean and pure. Deep, elegant flavor.' }
-    ]
+    reviews: []
   },
   {
     id: 'm2',
@@ -188,7 +181,7 @@ export const PRODUCTS: Product[] = [
       'Treatment': 'Air-cleansed of natural tree debris'
     },
     story: 'Sourced from the Sudanese Gum Arabic Belt, our Hashab represents the apex of organic saps. Sifted by hand and preserved in sealed containers to ensure complete bio-activity and pristine cleanliness.',
-    rating: 4.9,
+    rating: 0,
     inventory: 100,
     popular: false,
     reviews: []
@@ -213,12 +206,10 @@ export const PRODUCTS: Product[] = [
       'Care': 'Premium dry laundering only'
     },
     story: 'The traditional Toob represents Sudanese design identity. We import these exquisite drapes directly from the finest artisans in Sudan where they are woven over two weeks, blending soft cotton fiber with reflective golden threads to catch the evening lights spectacularly.',
-    rating: 5.0,
+    rating: 0,
     inventory: 10,
     popular: true,
-    reviews: [
-      { id: 'r5', reviewerName: 'Fatma Al-Nile', rating: 5, date: '2026-06-01', comment: 'Astonishing fabric work. The drape has an outstanding weight and beautiful golden reflection.' }
-    ]
+    reviews: []
   },
   {
     id: 'f2',
@@ -237,7 +228,7 @@ export const PRODUCTS: Product[] = [
       'Included Accessories': 'Mulberry silk veil & gold satin dustbag'
     },
     story: 'Imported directly from specialized artisans, this Abaya features woven traditional Arabic calligraphy geometries into structured silk panels, representing the intersection of classical modesty with ultra-modern architectural symmetry.',
-    rating: 4.9,
+    rating: 0,
     inventory: 15,
     popular: false,
     reviews: []
@@ -261,12 +252,10 @@ export const PRODUCTS: Product[] = [
       'Length': 'Customizable measurements'
     },
     story: 'Designed to embody the pinnacle of Sudanese traditional menswear, this Thobe blends heritage craft with unparalleled luxury fabrics, offering both immaculate presentation and complete daytime comfort.',
-    rating: 5.0,
+    rating: 0,
     inventory: 20,
     popular: true,
-    reviews: [
-      { id: 'r6', reviewerName: 'Norah Branch B', rating: 5, date: '2026-05-27', comment: 'Extremely soft and feels exceptionally premium.' }
-    ]
+    reviews: []
   },
   {
     id: 'p2',
@@ -285,7 +274,7 @@ export const PRODUCTS: Product[] = [
       'Weight': 'Lightweight'
     },
     story: 'Woven for elegance, this modern iteration pays homage to ancestral lines while introducing subtle structural enhancements suitable for today\'s formal occasions.',
-    rating: 4.8,
+    rating: 0,
     inventory: 25,
     popular: false,
     reviews: []

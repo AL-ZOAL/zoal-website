@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { BlogPost } from '../types/blog';
 import { resolveProductImage } from '../imageRegistry';
 import { localizedPath } from '../lib/languageUrls';
+import { CATEGORY_CONTENT } from '../lib/categoryContent';
+import { getRegionPage } from '../lib/regionalAvailability';
 import type { ContentIssue } from '../lib/contentIssue';
 
 interface SEOProps {
@@ -55,8 +57,8 @@ const PAGE_SEO: Record<string, PageSeo> = {
     path: '/store',
     title: { en: 'Shop All Collections in Al Hofuf | ZOAL Store', ar: 'تسوق جميع المجموعات | متجر زول بالهفوف' },
     description: {
-      en: 'Shop ZOAL thobes, abayas, specialty coffee, bakery and homeware. Filter by category, sort by price, and see live availability and prices in SAR.',
-      ar: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات والأدوات المنزلية. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
+      en: 'Shop ZOAL thobes, abayas, specialty coffee, bakery and Sudanese market essentials. Filter by category, sort by price, and see live availability and prices in SAR.',
+      ar: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات ومنتجات السوق السوداني. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
     },
     label: { en: 'Store', ar: 'المتجر' },
     indexable: true
@@ -65,8 +67,8 @@ const PAGE_SEO: Record<string, PageSeo> = {
     path: '/portfolio',
     title: { en: 'Lookbook & Collections | ZOAL', ar: 'المعرض والمجموعات | زول' },
     description: {
-      en: 'See the ZOAL lookbook: gold-thread zari work, tailored thobes, silk abayas and the collections photographed at our Al Hofuf atelier.',
-      ar: 'شاهد معرض زول: تطريز بخيوط الذهب، الثياب المفصّلة، العبايات الحريرية، ومجموعات مصوّرة في مشغلنا بالهفوف.'
+      en: 'See the ZOAL lookbook: gold-thread tailoring, Sudanese thobes, silk abayas and the collections photographed at our Al Hofuf flagship lounge.',
+      ar: 'شاهد معرض زول: تطريز بخيوط الذهب، الثياب السودانية، العبايات الحريرية، ومجموعات مصوّرة في صالتنا الرئيسية بالهفوف.'
     },
     label: { en: 'Portfolio', ar: 'المعرض' },
     indexable: true
@@ -75,8 +77,8 @@ const PAGE_SEO: Record<string, PageSeo> = {
     path: '/about',
     title: { en: 'Our Story & Heritage | ZOAL', ar: 'قصتنا وإرثنا | زول' },
     description: {
-      en: 'Learn how ZOAL brings Al-Ahsa tailoring heritage together with specialty coffee, bakery and homeware under one Saudi house.',
-      ar: 'تعرّف على كيف يجمع زول بين إرث الخياطة في الأحساء والقهوة المختصة والمخبوزات والأدوات المنزلية تحت بيت سعودي واحد.'
+      en: 'Learn how ZOAL brings Sudanese tailoring together with specialty coffee, bakery and market essentials under one Saudi house in Al Hofuf.',
+      ar: 'تعرّف على كيف يجمع زول الخياطة السودانية مع القهوة المختصة والمخبوزات ومنتجات السوق تحت بيت سعودي واحد في الهفوف.'
     },
     label: { en: 'About Us', ar: 'عن زول' },
     indexable: true
@@ -95,8 +97,8 @@ const PAGE_SEO: Record<string, PageSeo> = {
     path: '/blog',
     title: { en: 'Journal: Coffee, Craft & Heritage | ZOAL', ar: 'المدونة: القهوة والحرفة والإرث | زول' },
     description: {
-      en: 'Read ZOAL stories on Saudi coffee rituals, zari embroidery, Al-Ahsa architecture and seasonal collection launches.',
-      ar: 'اقرأ قصص زول عن تقاليد القهوة السعودية، تطريز الزري، عمارة الأحساء، وإصدارات المجموعات الموسمية.'
+      en: 'Read ZOAL stories on saffron coffee rituals, wood-fired Hoboz bread and the craft of the Sudanese Toob.',
+      ar: 'اقرأ قصص زول عن تقاليد القهوة بالزعفران، وخبز الهبوز، وحرفة الثوب السوداني.'
     },
     label: { en: 'Blog', ar: 'المدونة' },
     indexable: true
@@ -309,8 +311,8 @@ const CATEGORY_SEO: Record<string, {
   thobes: {
     title: { en: 'Sudanese Thobes & Men\'s Wear in Al Hofuf | ZOAL', ar: 'ثياب سودانية وملابس رجالية في الهفوف | زول' },
     description: {
-      en: 'Shop Sudanese thobes and men’s traditional wear in Al Hofuf: white thobes, ghutras and modern heritage tailoring at the ZOAL flagship lounge.',
-      ar: 'تسوق الثياب السودانية البيضاء الفاخرة والغتر والتصاميم التراثية العصرية المفصّلة بعناية من متجر زول في الهفوف.'
+      en: 'Shop Sudanese thobes in Al Hofuf: the Luxury Sudanese White Thobe and the Modern Heritage Men’s Thobe at the ZOAL flagship lounge.',
+      ar: 'تسوق الثياب السودانية في الهفوف: الثوب السوداني الأبيض الفاخر وثوب التراث العصري للرجال من متجر زول في الهفوف.'
     },
     label: { en: 'Thobes & Men\'s Wear', ar: 'الثياب والملابس الرجالية' }
   }
@@ -344,7 +346,16 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
   const origin = window.location.origin;
 
   useEffect(() => {
-    const page = PAGE_SEO[currentPage] || FALLBACK_PAGE;
+    const regionPage = getRegionPage(currentPage);
+    const page: PageSeo = regionPage
+      ? {
+          path: regionPage.path,
+          title: regionPage.title,
+          description: regionPage.description,
+          label: regionPage.label,
+          indexable: true
+        }
+      : (PAGE_SEO[currentPage] || FALLBACK_PAGE);
     document.documentElement.lang = lang;
     document.documentElement.dir = isAr ? 'rtl' : 'ltr';
 
@@ -359,7 +370,12 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     const queryCategory = (new URLSearchParams(window.location.search).get('category') || '').trim().toLowerCase();
     const activeCategory = queryCategory || (categoryFilter && categoryFilter !== 'all' ? categoryFilter.trim().toLowerCase() : '');
     const categoryParam = currentPage === 'store' && !selectedProduct ? activeCategory : '';
-    const categorySeo = categoryParam ? CATEGORY_SEO[categoryParam] : null;
+    const categoryContent = categoryParam && categoryParam in CATEGORY_CONTENT
+      ? CATEGORY_CONTENT[categoryParam as keyof typeof CATEGORY_CONTENT]
+      : null;
+    const categorySeo = categoryContent
+      ? { title: categoryContent.title, description: categoryContent.description, label: categoryContent.label }
+      : null;
     if (categorySeo) {
       title = categorySeo.title[lang];
       description = trimDescription(categorySeo.description[lang]);
@@ -558,6 +574,17 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     };
     injectJsonLd('schema-organization', orgSchema);
 
+    injectJsonLd('schema-website', {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      name: settings.businessName || 'ZOAL',
+      alternateName: ['ZOAL', 'زول'],
+      url: origin,
+      inLanguage: ['en', 'ar'],
+      publisher: { '@id': `${origin}/#organization` }
+    });
+
     const localBusinessSchema = {
       '@context': 'https://schema.org',
       '@type': ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore'],
@@ -589,6 +616,29 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       parentOrganization: { '@id': `${origin}/#organization` }
     };
     injectJsonLd('schema-localbusiness', localBusinessSchema);
+
+    if (regionPage) {
+      injectJsonLd('schema-webpage', {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        '@id': `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: title,
+        description,
+        inLanguage: isAr ? 'ar-SA' : 'en',
+        isPartOf: { '@id': `${origin}/#website` },
+        publisher: { '@id': `${origin}/#organization` },
+        about: regionPage.hasPhysicalStore
+          ? { '@type': 'Store', '@id': `${origin}/#localbusiness`, name: settings.businessName }
+          : {
+              '@type': 'City',
+              name: regionPage.cityName[lang],
+              containedInPlace: { '@type': 'Country', name: 'Saudi Arabia' }
+            }
+      });
+    } else {
+      document.getElementById('schema-webpage')?.remove();
+    }
 
     const crumbs: any[] = [
       { '@type': 'ListItem', position: 1, name: isAr ? 'الرئيسية' : 'Home', item: toUrl('/', lang) }
@@ -626,18 +676,21 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     }
 
     // Store collection page: list only the products that are visible in the catalog.
-    if (currentPage === 'store' && !selectedProduct && products.length > 0) {
+    const collectionProducts = categoryParam
+      ? products.filter((item) => String(item.category || '').toLowerCase() === categoryParam)
+      : products;
+    if (currentPage === 'store' && !selectedProduct && collectionProducts.length > 0) {
       injectJsonLd('schema-collection', {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: page.title[lang],
+        name: title,
         description,
         url: canonical,
-        isPartOf: { '@id': `${origin}/#organization` },
+        isPartOf: { '@id': `${origin}/#website` },
         mainEntity: {
           '@type': 'ItemList',
-          numberOfItems: Math.min(products.length, 24),
-          itemListElement: products.slice(0, 24).map((item, index) => ({
+          numberOfItems: Math.min(collectionProducts.length, 24),
+          itemListElement: collectionProducts.slice(0, 24).map((item, index) => ({
             '@type': 'ListItem',
             position: index + 1,
             url: toUrl(`/store?product=${encodeURIComponent(item.id)}`, lang),

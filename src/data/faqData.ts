@@ -209,8 +209,8 @@ export const faqData: FAQItem[] = [
       ar: 'ما هي المدن التي تقومون بالتوصيل إليها؟'
     },
     answer: {
-      en: 'We provide local delivery inside Al Hofuf (Al-Ahsa), and priority courier shipping to all major cities across the Kingdom of Saudi Arabia, including Riyadh, Jeddah, Dammam, Mecca, and Medina.',
-      ar: 'نوفر خدمة التوصيل المحلي السريع داخل الهفوف (الأحساء)، وشحناً فائق الأولوية لجميع المدن الرئيسية في المملكة العربية السعودية، بما في ذلك الرياض، جدة، الدمام، مكة المكرمة، والمدينة المنورة.'
+      en: 'Local delivery is available inside Al Hofuf for eligible items such as coffee and bakery. Market, fashion and thobes are marked nationwide in our catalog. Delivery to Al Ahsa and Dammam is pending carrier confirmation, so please contact ZOAL support before placing an order for those cities. The checkout shows whether delivery is available for your address.',
+      ar: 'يتوفر التوصيل المحلي داخل الهفوف للمنتجات المؤهلة مثل القهوة والمخبوزات. منتجات السوق والأزياء والثياب مسجلة للشحن الوطني في الكتالوج. التوصيل إلى الأحساء والدمام بانتظار تأكيد الناقل، لذا يرجى التواصل مع دعم زول قبل الطلب لتلك المدن. يوضح إتمام الطلب ما إذا كان التوصيل متاحاً لعنوانك.'
     }
   },
   {
@@ -221,8 +221,8 @@ export const faqData: FAQItem[] = [
       ar: 'كم يستغرق التوصيل؟'
     },
     answer: {
-      en: 'Local deliveries within Al Hofuf are fulfilled within same-day or next-day. Regional deliveries across Saudi Arabia via priority courier generally take 2 to 4 business days.',
-      ar: 'يتم تسليم الطلبات المحلية داخل الهفوف في نفس اليوم أو اليوم التالي. أما الشحن الإقليمي لجميع مدن المملكة فيستغرق عادةً من يومين إلى 4 أيام عمل.'
+      en: 'Delivery timing depends on the item category and the delivery option available for your address at checkout. For local Al Hofuf delivery, time slots are coordinated with our team. For other cities, contact support to confirm timing before you order.',
+      ar: 'يعتمد موعد التوصيل على فئة المنتج وخيار التوصيل المتاح لعنوانك عند إتمام الطلب. للتوصيل المحلي داخل الهفوف، يتم تنسيق الوقت مع فريقنا. وللمدن الأخرى، تواصل مع الدعم لتأكيد الموعد قبل الطلب.'
     }
   },
   {
@@ -233,8 +233,8 @@ export const faqData: FAQItem[] = [
       ar: 'هل تتوفر خدمة التوصيل في نفس اليوم؟'
     },
     answer: {
-      en: 'Yes, same-day delivery is available for orders placed within Al Hofuf before 4:00 PM.',
-      ar: 'نعم، تتوفر خدمة التوصيل في نفس اليوم للطلبات المقدمة داخل الهفوف قبل الساعة 4:00 مساءً.'
+      en: 'Same-day delivery is not guaranteed for every order or category. If a same-day option is available for your address, it will appear at checkout; otherwise, contact support to check availability before ordering.',
+      ar: 'خدمة التوصيل في نفس اليوم غير مضمونة لكل طلب أو فئة. إذا كان خيار نفس اليوم متاحاً لعنوانك فسيظهر عند إتمام الطلب؛ وإلا تواصل مع الدعم للتحقق من التوفر قبل الطلب.'
     }
   },
   {
@@ -245,8 +245,8 @@ export const faqData: FAQItem[] = [
       ar: 'كم تبلغ تكلفة الشحن والتوصيل؟'
     },
     answer: {
-      en: 'Shipping and local delivery are completely FREE for all orders above 150 SAR. For orders below 150 SAR, a flat delivery fee of 15 SAR is applied.',
-      ar: 'الشحن والتوصيل مجاني تمامًا لجميع الطلبات التي تتجاوز قيمتها 150 ريال سعودي. بالنسبة للطلبات الأقل من 150 ريالاً، يتم تطبيق رسوم توصيل موحدة بقيمة 15 ريالاً سعودياً.'
+      en: 'The delivery fee is calculated at checkout based on your city, the items in your bag and the eligible delivery option. Any free-delivery threshold or fee that applies is shown in your order summary before you pay.',
+      ar: 'تُحتسب رسوم التوصيل عند إتمام الطلب بحسب مدينتك والمنتجات في سلتك وخيار التوصيل المؤهل. أي حد للتوصيل المجاني أو رسوم مطبقة يظهر في ملخص طلبك قبل الدفع.'
     }
   },
   {
@@ -257,8 +257,8 @@ export const faqData: FAQItem[] = [
       ar: 'هل يمكنني جدولة موعد التوصيل؟'
     },
     answer: {
-      en: 'Yes, local delivery orders within Al Hofuf can be scheduled. After placing your order, please coordinate with our delivery dispatcher via WhatsApp to choose your preferred time slot.',
-      ar: 'نعم، يمكن جدولة مواعيد التوصيل المحلي داخل الهفوف. بعد إتمام طلبك، يرجى التنسيق مع مسؤول التوصيل لدينا عبر الواتساب لاختيار الفترة الزمنية المفضلة لديك.'
+      en: 'Scheduling depends on the delivery option available for your order. For local Al Hofuf delivery, you can message our team on WhatsApp after ordering to request a suitable time; any requested slot is confirmed by the team.',
+      ar: 'يعتمد جدولة الموعد على خيار التوصيل المتاح لطلبك. للتوصيل المحلي داخل الهفوف، يمكنك مراسلة فريقنا عبر واتساب بعد الطلب لطلب الوقت المناسب؛ ويتم تأكيد الموعد من الفريق.'
     }
   },
 

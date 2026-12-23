@@ -13,5 +13,6 @@ Disallow: /register
 Disallow: /payment-simulate
 Disallow: /map-selection
 Disallow: /api/
+Disallow: /404
 
 Sitemap: https://www.alzoal.sa/sitemap.xml

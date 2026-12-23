@@ -247,7 +247,8 @@ const PRIVATE_ROUTES = [
  '/register',
  '/payment-simulate',
  '/map-selection',
- '/api/'
+ '/api/',
+ '/404'
 ];
 
 function requestProtocol(req: Request): string {
@@ -290,6 +291,9 @@ export function serveSitemapXml(req: Request, res: Response) {
   { path: '/portfolio', changefreq: 'weekly', priority: '0.8' },
   { path: '/about', changefreq: 'monthly', priority: '0.7' },
   { path: '/branches', changefreq: 'monthly', priority: '0.7' },
+  { path: '/locations/al-hofuf', changefreq: 'monthly', priority: '0.8' },
+  { path: '/delivery/al-ahsa', changefreq: 'monthly', priority: '0.6' },
+  { path: '/delivery/dammam', changefreq: 'monthly', priority: '0.6' },
   { path: '/blog', changefreq: 'weekly', priority: '0.6' },
   { path: '/contact', changefreq: 'monthly', priority: '0.5' },
   { path: '/faq', changefreq: 'monthly', priority: '0.4' },

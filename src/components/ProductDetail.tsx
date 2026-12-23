@@ -100,7 +100,10 @@ export default function ProductDetail({
   const [newReviewer, setNewReviewer] = useState('');
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
-  const [localReviews, setLocalReviews] = useState<Review[]>(product.reviews);
+  const [localReviews, setLocalReviews] = useState<Review[]>(product.reviews || []);
+  const averageRating = localReviews.length > 0
+    ? localReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / localReviews.length
+    : 0;
   const [showReviewForm, setShowReviewForm] = useState(false);
   
   // Refined Review States
@@ -584,16 +587,22 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
               </span>
               <h1 className="text-2xl sm:text-5xl font-semibold tracking-wide uppercase font-display text-white leading-tight line-clamp-2">{i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}</h1>
               
-              <div className="flex items-center space-x-2">
-                <div className="flex items-center space-x-1">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < Math.round(product.rating) ? 'text-gold-pure fill-current' : 'text-zinc-700'}`} />
-                  ))}
+              {localReviews.length > 0 ? (
+                <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-1">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < Math.round(averageRating) ? 'text-gold-pure fill-current' : 'text-zinc-700'}`} />
+                    ))}
+                  </div>
+                  <span className="text-[11px] sm:text-xs text-zinc-400 font-sans pl-2 tabular-nums-fix">
+                    {averageRating.toFixed(1)} / 5.0  •  {localReviews.length} {t('product_detail.reviews_label')}
+                  </span>
                 </div>
-                <span className="text-[11px] sm:text-xs text-zinc-400 font-sans pl-2 tabular-nums-fix">
-                  {product.rating} / 5.0  •  {localReviews.length} {t('product_detail.reviews_label')}
-                </span>
-              </div>
+              ) : (
+                <p className="text-[11px] sm:text-xs text-zinc-500 font-sans uppercase tracking-wider">
+                  {t('product_detail.no_reviews_yet', { defaultValue: 'NO REVIEWS YET' })}
+                </p>
+              )}
             </div>
 
             {/* Price tag */}
@@ -849,11 +858,11 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
                   <>
                     <div className="flex space-x-1">
                       {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className={`w-5 h-5 ${i < Math.round(product.rating) ? 'text-gold-pure fill-current' : 'text-zinc-700'}`} />
+                        <Star key={i} className={`w-5 h-5 ${i < Math.round(averageRating) ? 'text-gold-pure fill-current' : 'text-zinc-700'}`} />
                       ))}
                     </div>
                     <div className="text-sm font-sans tracking-wide">
-                      <span className="text-white font-medium">{product.rating.toFixed(1)}/5.0</span>
+                      <span className="text-white font-medium">{averageRating.toFixed(1)}/5.0</span>
                       <span className="text-zinc-500 ml-2">{t('product_detail.based_on_reviews', { count: localReviews.length })}</span>
                     </div>
                   </>

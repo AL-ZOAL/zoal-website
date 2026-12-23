@@ -3,6 +3,8 @@ import { PRODUCTS, ARTICLES } from '../src/data.ts';
 import { ZOAL_BRANCH, ZOAL_SOCIAL_PROFILES } from '../src/constants.ts';
 import { friendlyToUUID } from '../src/lib/uuidMapper.ts';
 import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from '../src/lib/languageUrls.ts';
+import { CATEGORY_CONTENT } from '../src/lib/categoryContent.ts';
+import { getRegionPageByPath } from '../src/lib/regionalAvailability.ts';
 import { pgSslOptions } from './pg_tls.ts';
 
 // Rendered SEO output is cached per host, path and query for a short time.
@@ -434,15 +436,15 @@ const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> 
   },
   '/store': {
     title: 'تسوق جميع المجموعات | متجر زول بالهفوف',
-    description: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات والأدوات المنزلية. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
+    description: 'تسوق من زول الثياب والعبايات والقهوة المختصة والمخبوزات ومنتجات السوق السوداني. تابع الفئات والأسعار والتوفر مباشرة بالريال السعودي.'
   },
   '/portfolio': {
     title: 'المعرض والمجموعات | زول',
-    description: 'شاهد معرض زول: تطريز بخيوط الذهب، الثياب المفصّلة، العبايات الحريرية، ومجموعات مصوّرة في مشغلنا بالهفوف.'
+    description: 'شاهد معرض زول: تطريز بخيوط الذهب، الثياب السودانية، العبايات الحريرية، ومجموعات مصوّرة في صالتنا الرئيسية بالهفوف.'
   },
   '/about': {
     title: 'قصتنا وإرثنا | زول',
-    description: 'تعرّف على كيف يجمع زول بين إرث الخياطة في الأحساء والقهوة المختصة والمخبوزات والأدوات المنزلية تحت بيت سعودي واحد.'
+    description: 'تعرّف على كيف يجمع زول الخياطة السودانية مع القهوة المختصة والمخبوزات ومنتجات السوق تحت بيت سعودي واحد في الهفوف.'
   },
   '/branches': {
     title: 'فروعنا ومواقع المتاجر | زول',
@@ -450,7 +452,7 @@ const ARABIC_STATIC_SEO: Record<string, { title: string; description: string }> 
   },
   '/blog': {
     title: 'المدونة: القهوة والحرفة والإرث | زول',
-    description: 'اقرأ قصص زول عن تقاليد القهوة السعودية، تطريز الزري، عمارة الأحساء، وإصدارات المجموعات الموسمية.'
+    description: 'اقرأ قصص زول عن تقاليد القهوة بالزعفران، وخبز الهبوز، وحرفة الثوب السوداني.'
   },
   '/contact': {
     title: 'تواصل مع زول بالهفوف | الاستفسارات والدعم',
@@ -595,6 +597,9 @@ const ARABIC_BREADCRUMB_LABELS: Record<string, string> = {
   'Privacy Policy': 'سياسة الخصوصية',
   'Terms & Conditions': 'الشروط والأحكام',
   'Shipping Policy': 'سياسة الشحن',
+  'Al Hofuf Store': 'متجر الهفوف',
+  'Delivery to Al Ahsa': 'التوصيل إلى الأحساء',
+  'Delivery to Dammam': 'التوصيل إلى الدمام',
   'Return Policy': 'سياسة الاسترجاع',
   'Cookie Policy': 'سياسة الكوكيز',
   'Track Order': 'تتبع الطلب'
@@ -636,8 +641,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   };
 
   // Default values
-  let seoTitle = `${brandSettings.businessName} | Premium Coffee, Pastry, Couture, & Sandstone Accessories`;
-  let seoDesc = `${brandSettings.businessName} is a premium Saudi brand based in Al Hofuf, offering curated specialty coffee, exquisite couture (Royal Sovereign Bisht Thobes), custom Al-Ula ghutras, and luxury sandstone homeware accessories.`;
+  let seoTitle = `${brandName} Al Hofuf | Specialty Coffee, Bakery, Thobes & Fashion`;
+  let seoDesc = `${brandName} is a Saudi brand based in Al Hofuf, offering specialty coffee, fresh bakery, Sudanese thobes, abayas and market essentials.`;
   let seoKeywords = `${brandName.toLowerCase()}, luxury saudi fashion, specialty coffee hofuf, royal bisht, saudi couture, sandstone accessories, al-ahsa fashion`;
   let ogType = 'website';
   let ogImage = resolveSocialImage(brandSettings.businessLogo);
@@ -648,6 +653,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   }
   let productSchema: any = null;
   let articleSchema: any = null;
+  let webPageSchema: any = null;
+  let regionPage: ReturnType<typeof getRegionPageByPath> = null;
   let canonicalPath = normalizedPath;
   let resolvedProductId = '';
   let resolvedCategoryId = '';
@@ -786,17 +793,26 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     catId = catId.trim().toLowerCase();
     canonicalPath = '/store';
     resolvedCategoryId = catId;
-    const info = lang === 'ar'
-      ? (ARABIC_CATEGORY_SEO_INFO[catId] || {
-          title: 'تسوق حسب القسم | متجر زول',
-          desc: 'تصفّح أقسام متجر زول: القهوة المختصة، المخبوزات، السوق التراثي، الأزياء الراقية، والثياب الفاخرة.',
-          keywords: 'أقسام متجر زول, تسوق, زول'
-        })
-      : (CATEGORY_SEO_INFO[catId] || {
-          title: 'Shop by Category | ZOAL Store',
-          desc: 'Browse ZOAL categories: specialty coffee, fresh bakery, heritage market, fashion, and luxury thobes in Al Hofuf.',
-          keywords: 'zoal categories, shop by category, saudi store'
-        });
+    const categoryContent = catId in CATEGORY_CONTENT
+      ? CATEGORY_CONTENT[catId as keyof typeof CATEGORY_CONTENT]
+      : null;
+    const info = categoryContent
+      ? {
+          title: categoryContent.title[lang],
+          desc: categoryContent.description[lang],
+          keywords: categoryContent.keywords[lang]
+        }
+      : lang === 'ar'
+        ? (ARABIC_CATEGORY_SEO_INFO[catId] || {
+            title: 'تسوق حسب القسم | متجر زول',
+            desc: 'تصفّح أقسام متجر زول: القهوة المختصة، المخبوزات، السوق التراثي، الأزياء الراقية، والثياب الفاخرة.',
+            keywords: 'أقسام متجر زول, تسوق, زول'
+          })
+        : (CATEGORY_SEO_INFO[catId] || {
+            title: 'Shop by Category | ZOAL Store',
+            desc: 'Browse ZOAL categories: specialty coffee, fresh bakery, heritage market, fashion, and luxury thobes in Al Hofuf.',
+            keywords: 'zoal categories, shop by category, saudi store'
+          });
     seoTitle = info.title;
     seoDesc = info.desc;
     seoKeywords = `${info.keywords}, ${seoKeywords}`;
@@ -806,7 +822,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     breadcrumbs.push({
       '@type': 'ListItem',
       'position': 2,
-      'name': catId.toUpperCase(),
+      'name': categoryContent ? categoryContent.label[lang] : catId.toUpperCase(),
       'item': `${baseUrl}/store?category=${catId}`
     });
   } else if (isCollectionPage) {
@@ -976,18 +992,18 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
         break;
       case '/store':
         seoTitle = `Shop All Collections in Al Hofuf | ZOAL Store`;
-        seoDesc = 'Shop ZOAL thobes, abayas, specialty coffee, bakery and homeware. Filter by category, sort by price, and see live availability and prices in SAR.';
+        seoDesc = 'Shop ZOAL thobes, abayas, specialty coffee, bakery and Sudanese market essentials. Filter by category, sort by price, and see live availability and prices in SAR.';
         seoKeywords = `zoal store, saudi thobe, luxury abaya, specialty coffee, sandstone homeware`;
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Store', 'item': `${baseUrl}/store` });
         break;
       case '/portfolio':
         seoTitle = `Lookbook & Collections | ZOAL`;
-        seoDesc = 'See the ZOAL lookbook: gold-thread zari work, tailored thobes, silk abayas and the collections photographed at our Al Hofuf atelier.';
+        seoDesc = 'See the ZOAL lookbook: gold-thread tailoring, Sudanese thobes, silk abayas and the collections photographed at our Al Hofuf flagship lounge.';
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Portfolio', 'item': `${baseUrl}/portfolio` });
         break;
       case '/about':
         seoTitle = `Our Story & Heritage | ZOAL`;
-        seoDesc = 'Learn how ZOAL brings Al-Ahsa tailoring heritage together with specialty coffee, bakery and homeware under one Saudi house.';
+        seoDesc = 'Learn how ZOAL brings Sudanese tailoring together with specialty coffee, bakery and market essentials under one Saudi house in Al Hofuf.';
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'About Us', 'item': `${baseUrl}/about` });
         break;
       case '/branches':
@@ -997,7 +1013,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
         break;
       case '/blog':
         seoTitle = `Journal: Coffee, Craft & Heritage | ZOAL`;
-        seoDesc = 'Read ZOAL stories on Saudi coffee rituals, zari embroidery, Al-Ahsa architecture and seasonal collection launches.';
+        seoDesc = 'Read ZOAL stories on saffron coffee rituals, wood-fired Hoboz bread and the craft of the Sudanese Toob.';
         breadcrumbs.push({ '@type': 'ListItem', 'position': 2, 'name': 'Blog', 'item': `${baseUrl}/blog` });
         break;
       case '/contact':
@@ -1060,12 +1076,27 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
       seoDesc = arabicStatic.description;
     }
 
+    // Regional service pages use shared availability facts and metadata.
+    regionPage = getRegionPageByPath(normalizedPath);
+    if (regionPage) {
+      seoTitle = regionPage.title[lang];
+      seoDesc = regionPage.description[lang];
+      seoKeywords = regionPage.keywords[lang];
+      breadcrumbs.push({
+        '@type': 'ListItem',
+        'position': 2,
+        'name': regionPage.breadcrumb.en,
+        'item': `${baseUrl}${regionPage.path}`
+      });
+    }
+
     // Unknown paths must be real 404s, not indexable copies of the home page.
     const knownStaticPaths = new Set([
       '/', '/home', '/store', '/portfolio', '/about', '/branches', '/blog', '/contact', '/faq',
       '/privacy-policy', '/terms-and-conditions', '/shipping-policy', '/return-refund-policy',
       '/cookie-policy', '/data-deletion', '/track-order', '/dashboard', '/admin', '/login',
-      '/register', '/404', '/cart', '/checkout', '/wishlist', '/payment-simulate', '/map-selection'
+      '/register', '/404', '/cart', '/checkout', '/wishlist', '/payment-simulate', '/map-selection',
+      '/locations/al-hofuf', '/delivery/al-ahsa', '/delivery/dammam'
     ]);
     if (!knownStaticPaths.has(normalizedPath)) {
       status = 404;
@@ -1077,11 +1108,13 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     }
   }
 
-  // Canonical follows the language that was actually rendered, and keeps listing filters.
+  // A product has one canonical URL. Category and collection filters are dropped
+  // when a product is open, so the same product never has two canonical URLs.
+  const productCanonicalId = resolvedProductId || (query.product ? String(query.product) : '');
   const canonicalParams = [
-    (query.product || resolvedProductId) ? `product=${encodeURIComponent(String(query.product || resolvedProductId))}` : null,
-    (query.category || resolvedCategoryId) ? `category=${encodeURIComponent(String(query.category || resolvedCategoryId))}` : null,
-    (query.collection || resolvedCollectionName) ? `collection=${encodeURIComponent(String(query.collection || resolvedCollectionName))}` : null
+    productCanonicalId ? `product=${encodeURIComponent(productCanonicalId)}` : null,
+    !productCanonicalId && (query.category || resolvedCategoryId) ? `category=${encodeURIComponent(String(query.category || resolvedCategoryId))}` : null,
+    !productCanonicalId && (query.collection || resolvedCollectionName) ? `collection=${encodeURIComponent(String(query.collection || resolvedCollectionName))}` : null
   ].filter(Boolean) as string[];
   const canonicalQuery = canonicalParams.length ? `?${canonicalParams.join('&')}` : '';
   const canonicalBase = `${baseUrl}${localizedPath(canonicalPath, lang)}${canonicalQuery}`;
@@ -1096,6 +1129,28 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     articleSchema['@id'] = `${canonical}#article`;
     articleSchema['url'] = canonical;
     articleSchema['mainEntityOfPage'] = { '@type': 'WebPage', '@id': canonical };
+  }
+
+  // City landing pages describe a WebPage and a City, never a second store branch.
+  if (regionPage) {
+    webPageSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${canonical}#webpage`,
+      'url': canonical,
+      'name': seoTitle,
+      'description': seoDesc,
+      'inLanguage': lang === 'ar' ? 'ar-SA' : 'en',
+      'isPartOf': { '@id': `${baseUrl}/#website` },
+      'publisher': { '@id': `${baseUrl}/#organization` },
+      'about': regionPage.hasPhysicalStore
+        ? { '@type': 'Store', '@id': `${baseUrl}/#localbusiness`, 'name': brandSettings.businessName }
+        : {
+            '@type': 'City',
+            'name': regionPage.cityName[lang],
+            'containedInPlace': { '@type': 'Country', 'name': 'Saudi Arabia' }
+          }
+    };
   }
 
   const localizedBreadcrumbs = breadcrumbs.map((crumb: any) => ({
@@ -1117,6 +1172,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     breadcrumbs: localizedBreadcrumbs,
     productSchema: productSchema,
     articleSchema: articleSchema,
+    webPageSchema: webPageSchema,
     basePath: canonicalPath,
     brandSettings: brandSettings,
     lang: lang,
@@ -1190,6 +1246,16 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     'postalCode': ZOAL_BRANCH.postalCode,
     'addressCountry': ZOAL_BRANCH.addressCountry
   };
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${base}/#website`,
+    'name': seo.brandSettings.businessName || 'ZOAL',
+    'alternateName': ['ZOAL', 'زول'],
+    'url': base,
+    'inLanguage': ['en', 'ar'],
+    'publisher': { '@id': `${base}/#organization` }
+  };
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': ['Organization', 'Store'],
@@ -1250,9 +1316,11 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
 
   // Stable ids let the client replace these blocks instead of adding a second copy.
   const jsonLdScripts = `
+    <script type="application/ld+json" id="schema-website">${serializeJsonLd(websiteSchema)}</script>
     <script type="application/ld+json" id="schema-organization">${serializeJsonLd(organizationSchema)}</script>
     <script type="application/ld+json" id="schema-localbusiness">${serializeJsonLd(localBusinessSchema)}</script>
     <script type="application/ld+json" id="schema-breadcrumb">${serializeJsonLd(breadcrumbSchema)}</script>
+    ${seo.webPageSchema ? `<script type="application/ld+json" id="schema-webpage">${serializeJsonLd(seo.webPageSchema)}</script>` : ''}
     ${seo.productSchema ? `<script type="application/ld+json" id="schema-product">${serializeJsonLd(seo.productSchema)}</script>` : ''}
     ${seo.articleSchema ? `<script type="application/ld+json" id="schema-article">${serializeJsonLd(seo.articleSchema)}</script>` : ''}
   `;

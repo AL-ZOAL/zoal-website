@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { SafeImage, useGlobalProductsWithStatus, useGlobalImages, resolveProductImage, normalizeCategory } from '../imageRegistry';
 import { formatCurrency, arabicProductDescription } from '../utils';
 import { categoryApi } from '../lib/categoryApi';
+import { CATEGORY_CONTENT } from '../lib/categoryContent';
+import { localizedPath } from '../lib/languageUrls';
 
 interface StoreProps {
   onProductSelect: (product: Product) => void;
@@ -303,8 +305,18 @@ export default React.memo(function Store({
       }
     };
 
+    const categoryContent = activeCategory in CATEGORY_CONTENT
+      ? CATEGORY_CONTENT[activeCategory as keyof typeof CATEGORY_CONTENT]
+      : null;
+    const categoryLang = isAr ? 'ar' : 'en';
+    const fallbackDetails = detailsMap[activeCategory] || { title: activeCategory.toUpperCase(), subtitle: activeCategory.toUpperCase(), desc: '' };
+
     return {
-      ...(detailsMap[activeCategory] || { title: activeCategory.toUpperCase(), subtitle: activeCategory.toUpperCase(), desc: '' }),
+      ...fallbackDetails,
+      desc: categoryContent ? categoryContent.description[categoryLang] : fallbackDetails.desc,
+      intro: categoryContent ? categoryContent.intro[categoryLang] : '',
+      deliveryNote: categoryContent ? categoryContent.deliveryNote[categoryLang] : '',
+      categoryId: categoryContent ? activeCategory : null,
       img: imgUrl
     };
   }, [activeCategory, serverCategories, isAr, t]);
@@ -511,6 +523,35 @@ export default React.memo(function Store({
           </div>
         )}
 
+        {categoryHeaderDetails && (categoryHeaderDetails.intro || categoryHeaderDetails.deliveryNote) && (
+          <section className="mb-4 md:mb-8 border border-white/5 bg-zinc-950/40 rounded-sm p-4 sm:p-5 space-y-3">
+            <p className="text-zinc-300 text-[11px] sm:text-sm leading-relaxed">{categoryHeaderDetails.intro}</p>
+            <p className="text-gold-pure/90 text-[10.5px] sm:text-xs leading-relaxed">{categoryHeaderDetails.deliveryNote}</p>
+            {categoryHeaderDetails.categoryId && (
+              <div className="flex flex-wrap gap-2 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider">
+                <a
+                  href={localizedPath('/locations/al-hofuf', isAr ? 'ar' : 'en')}
+                  className="border border-white/10 hover:border-gold-pure/40 hover:text-gold-pure text-zinc-400 px-2.5 py-1.5 rounded-xs transition-colors"
+                >
+                  {isAr ? 'متجر الهفوف والاستلام' : 'Al Hofuf store & pickup'}
+                </a>
+                <a
+                  href={localizedPath('/delivery/al-ahsa', isAr ? 'ar' : 'en')}
+                  className="border border-white/10 hover:border-gold-pure/40 hover:text-gold-pure text-zinc-400 px-2.5 py-1.5 rounded-xs transition-colors"
+                >
+                  {isAr ? 'حالة التوصيل إلى الأحساء' : 'Al Ahsa delivery status'}
+                </a>
+                <a
+                  href={localizedPath('/delivery/dammam', isAr ? 'ar' : 'en')}
+                  className="border border-white/10 hover:border-gold-pure/40 hover:text-gold-pure text-zinc-400 px-2.5 py-1.5 rounded-xs transition-colors"
+                >
+                  {isAr ? 'حالة التوصيل إلى الدمام' : 'Dammam delivery status'}
+                </a>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Dynamic products list grid */}
         {productsLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-1 sm:gap-4 mt-2">
@@ -686,9 +727,11 @@ export default React.memo(function Store({
                       <span className="text-gold-pure font-sans font-medium text-[8.5px] sm:text-[11px] tracking-wide leading-none tabular-nums-fix">
                         {formatCurrency(product.price)} <span className="text-[6.5px] sm:text-[11px]">{t('app.sar')}</span>
                       </span>
-                      <div className="flex items-center space-x-1 leading-none">
-                        <span className="text-[7.5px] sm:text-[10px] text-zinc-400 font-sans tabular-nums-fix">★ {product.rating}</span>
-                      </div>
+                      {product.rating > 0 && (
+                        <div className="flex items-center space-x-1 leading-none">
+                          <span className="text-[7.5px] sm:text-[10px] text-zinc-400 font-sans tabular-nums-fix">★ {product.rating}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

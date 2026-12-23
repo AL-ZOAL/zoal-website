@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   getLanguageFromPath,
   legacyLanguageRedirect,
@@ -126,7 +127,7 @@ test('English and Arabic pages get matching hreflang alternates', async () => {
     ['/ar/about', {}, `${ORIGIN}/about`, `${ORIGIN}/ar/about`],
     ['/ar/store', { product: 'c1' }, `${ORIGIN}/store?product=c1`, `${ORIGIN}/ar/store?product=c1`],
     ['/store', { category: 'coffee' }, `${ORIGIN}/store?category=coffee`, `${ORIGIN}/ar/store?category=coffee`],
-    ['/store', { product: 'c1', category: 'coffee' }, `${ORIGIN}/store?product=c1&category=coffee`, `${ORIGIN}/ar/store?product=c1&category=coffee`],
+    ['/store', { product: 'c1', category: 'coffee' }, `${ORIGIN}/store?product=c1`, `${ORIGIN}/ar/store?product=c1`],
     ['/store', { collection: 'Sudan Bakery Heritage' }, `${ORIGIN}/store?collection=Sudan%20Bakery%20Heritage`, `${ORIGIN}/ar/store?collection=Sudan%20Bakery%20Heritage`]
   ]) {
     const { html, status } = await injectServerSEO(TEMPLATE, request(path, query));
@@ -259,7 +260,19 @@ test('sitemap lists English and Arabic product and article URLs', () => {
       assert.ok(xml.includes(`<loc>${ORIGIN}${path}</loc>`), `missing category URL ${path}`);
     }
   }
-  const expectedUrls = (14 + 5 + PRODUCTS.length + ARTICLES.length) * 2;
+  for (const regionPath of ['/locations/al-hofuf', '/delivery/al-ahsa', '/delivery/dammam']) {
+    for (const path of [regionPath, `/ar${regionPath}`]) {
+      assert.ok(xml.includes(`<loc>${ORIGIN}${path}</loc>`), `missing regional URL ${path}`);
+    }
+  }
+  for (const privatePath of ['/admin', '/checkout', '/cart', '/login', '/track-order']) {
+    assert.ok(!xml.includes(`${ORIGIN}${privatePath}<`), `private URL in sitemap: ${privatePath}`);
+  }
+  const expectedUrls = (14 + 3 + 5 + PRODUCTS.length + ARTICLES.length) * 2;
   assert.equal((xml.match(/<url>/g) || []).length, expectedUrls);
   assert.doesNotMatch(xml, /<lastmod>/);
+
+  const staticSitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+  const locations = (value) => [...value.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual(locations(staticSitemap), locations(xml));
 });
