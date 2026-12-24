@@ -342,5 +342,9 @@
   {
     "name": "076_use_transparent_branding_logo.sql",
     "sha256": "b76aedc5fb0f63e262f235a1091b7e8591b1445d9ba605e2d0047757a7f380f1"
+  },
+  {
+    "name": "077_use_zoallogo_crest_branding.sql",
+    "sha256": "9da3e76c6e67ce3218af2c07d204ed3058a68e65641ebe672da2a1eeafa7e715"
   }
 ]
