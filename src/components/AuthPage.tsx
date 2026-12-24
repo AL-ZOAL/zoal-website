@@ -24,14 +24,15 @@ import { BRANDING } from '../constants';
 const AlZoalLogo = () => {
   const { settings } = useBranding();
   return (
-    <div className="w-24 h-24 sm:w-28 sm:h-28 mb-6 rounded-full overflow-hidden flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(212,175,55,0.15)] ring-1 ring-gold-pure/20 bg-black mx-auto">
+    <div className="w-24 h-24 sm:w-28 sm:h-28 mb-6 flex items-center justify-center shrink-0 mx-auto">
       <img
         src={settings.businessLogo || BRANDING.LOGO}
         alt={settings.businessName}
         onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO;
+          const img = e.currentTarget as HTMLImageElement;
+          if (!img.src.endsWith(BRANDING.LOGO)) img.src = BRANDING.LOGO;
         }}
-        className="w-full h-full object-cover select-none pointer-events-none shrink-0"
+        className="w-full h-full object-contain select-none pointer-events-none shrink-0"
       />
     </div>
   );

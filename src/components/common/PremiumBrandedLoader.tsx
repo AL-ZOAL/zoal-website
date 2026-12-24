@@ -37,7 +37,11 @@ export const PremiumBrandedLoader: React.FC<PremiumBrandedLoaderProps> = ({
           <img
             src={BRANDING.LOGO}
             alt="AL ZOAL"
-            className="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-contain"
+            onError={(e) => {
+              const img = e.currentTarget as HTMLImageElement;
+              if (!img.src.endsWith(BRANDING.FAVICON)) img.src = BRANDING.FAVICON;
+            }}
+            className="h-10 w-10 sm:h-12 sm:w-12 object-contain"
           />
         </div>
       </div>
