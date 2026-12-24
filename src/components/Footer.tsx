@@ -68,14 +68,15 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
               className="flex items-center cursor-pointer text-left group"
             >
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 flex items-center justify-center">
-                <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-black transition-transform duration-500 ease-out group-hover:scale-105">
+                <div className="w-full h-full flex items-center justify-center transition-transform duration-500 ease-out group-hover:scale-105">
                   <img
                     src={settings.businessLogo || BRANDING.LOGO}
                     alt={settings.businessName}
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = BRANDING.LOGO;
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (!img.src.endsWith(BRANDING.LOGO)) img.src = BRANDING.LOGO;
                     }}
-                    className="w-full h-full object-cover select-none pointer-events-none shrink-0"
+                    className="w-full h-full object-contain select-none pointer-events-none shrink-0"
                   />
                 </div>
               </div>

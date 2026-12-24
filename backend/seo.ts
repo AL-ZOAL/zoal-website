@@ -47,38 +47,12 @@ function trimDescription(value: unknown, max = 165): string {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-const DEFAULT_BRANDING_LOGO = '/images/branding/zoallogo.jpg';
-const DEFAULT_BRANDING_FAVICON = '/images/branding/zoallogo.jpg';
-const DEFAULT_SOCIAL_IMAGE = '/images/branding/zoallogo.jpg';
-const LEGACY_BRANDING_LOGOS = new Set([
-  '/images/branding/zoal%20logo.4.jpeg',
-  '/images/branding/zoal logo.4.jpeg',
-  '/images/branding/zoal-logo.jpg',
-  '/images/branding/zoal-logo-4.jpg',
-  '/images/branding/zoal-logo-4.png',
-  '/images/zoal-logo-4.jpg',
-  '/images/zoal_logo_transparent.png',
-  '/images/branding/zoal%20logo,4-1.jpeg',
-  '/assets/branding/zoal-main-logo.jpg',
-  '/assets/branding/favicon.jpg',
-  '/images/branding/zoallogo-favicon.png',
-  '/images/branding/zoallogo-transparent.png'
-]);
-const resolveBrandingLogo = (value: unknown): string => {
-  if (typeof value !== 'string' || !value.trim()) return DEFAULT_BRANDING_LOGO;
-  const cleaned = value.trim();
-  return LEGACY_BRANDING_LOGOS.has(cleaned) ? DEFAULT_BRANDING_LOGO : cleaned;
-};
-const resolveBrandingFavicon = (value: unknown): string => {
-  const cleaned = typeof value === 'string' ? value.trim() : '';
-  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || cleaned === DEFAULT_BRANDING_FAVICON || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_BRANDING_FAVICON;
-  return cleaned;
-};
-const resolveSocialImage = (value: unknown): string => {
-  const cleaned = typeof value === 'string' ? value.trim() : '';
-  if (!cleaned || cleaned === DEFAULT_BRANDING_LOGO || cleaned === DEFAULT_SOCIAL_IMAGE || LEGACY_BRANDING_LOGOS.has(cleaned)) return DEFAULT_SOCIAL_IMAGE;
-  return cleaned;
-};
+import { BRANDING } from '../src/constants.ts';
+import { resolveBrandingLogo, resolveBrandingFavicon, resolveSocialImage } from '../src/lib/branding.ts';
+
+const DEFAULT_BRANDING_LOGO = BRANDING.LOGO;
+const DEFAULT_BRANDING_FAVICON = BRANDING.FAVICON;
+const DEFAULT_SOCIAL_IMAGE = BRANDING.SOCIAL_IMAGE;
 
 // Branding and catalog data change rarely. A short TTL keeps crawl responses fast
 // without serving stale prices for long.
@@ -1238,6 +1212,9 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
   const businessLogo = seo.brandSettings.businessLogo.startsWith('http')
     ? seo.brandSettings.businessLogo
     : `${base}${seo.brandSettings.businessLogo}`;
+  const faviconHref = seo.brandSettings.favicon.startsWith('http')
+    ? seo.brandSettings.favicon
+    : `${base}${seo.brandSettings.favicon}`;
   const postalAddress = {
     '@type': 'PostalAddress',
     'streetAddress': ZOAL_BRANCH.streetAddress,
@@ -1352,6 +1329,10 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     <meta name="twitter:image" content="${escapeHtmlAttribute(seo.ogImage)}" />
     <meta name="twitter:image:alt" content="${escapeHtmlAttribute(seo.title)}" />
 
+    <!-- Browser icons -->
+    <link rel="icon" href="${escapeHtmlAttribute(faviconHref)}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="${base}${BRANDING.APPLE_TOUCH_ICON}" />
+
     <!-- JSON-LD -->
     ${jsonLdScripts}
   `;
@@ -1365,6 +1346,7 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
   cleanedHtml = cleanedHtml.replace(/<meta[^>]*?name=["']robots["'][^>]*?>/gi, '');
   cleanedHtml = cleanedHtml.replace(/<link[^>]*?rel=["']canonical["'][^>]*?>/gi, '');
   cleanedHtml = cleanedHtml.replace(/<link[^>]*?rel=["']alternate["'][^>]*?>/gi, '');
+  cleanedHtml = cleanedHtml.replace(/<link[^>]*?rel=["'](?:shortcut icon|apple-touch-icon|icon)["'][^>]*?>/gi, '');
   cleanedHtml = cleanedHtml.replace(/<meta[^>]*?property=["']og:[^>]*?["'][^>]*?>/gi, '');
   // The template wrote Twitter tags with property=, so match either attribute.
   cleanedHtml = cleanedHtml.replace(/<meta[^>]*?(?:name|property)=["']twitter:[^>]*?>/gi, '');

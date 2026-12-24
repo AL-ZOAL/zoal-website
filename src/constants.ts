@@ -4,11 +4,14 @@
  */
 
 export const BRANDING = {
-  LOGO: '/images/branding/zoallogo.jpg',
-  LOGO_DARK: '/images/branding/zoallogo.jpg',
-  LOGO_LIGHT: '/images/branding/zoallogo.jpg',
-  FAVICON: '/images/branding/zoallogo.jpg',
-  SOCIAL_IMAGE: '/images/branding/zoallogo.jpg'
+  /** Bright gold crest with transparency, for the dark site theme. */
+  LOGO: '/images/branding/zoallogo-crest.png',
+  LOGO_DARK: '/images/branding/zoallogo-crest.png',
+  /** Dark-on-light transparent crest, kept for light surfaces only. */
+  LOGO_LIGHT: '/images/branding/zoallogo-transparent.png',
+  FAVICON: '/images/branding/zoallogo-favicon.png',
+  APPLE_TOUCH_ICON: '/images/branding/zoallogo-apple-touch-icon.png',
+  SOCIAL_IMAGE: '/images/branding/zoallogo-og.jpg'
 };
 
 /** Fixed physical location of the ZOAL flagship store in Al Hofuf. Map pins must never move it. */
