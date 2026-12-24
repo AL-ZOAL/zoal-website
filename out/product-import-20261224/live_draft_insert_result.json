@@ -1,0 +1,117 @@
+{
+  "inserted_at": "2026-12-24T10:31:32.423Z",
+  "batch_id": "zoal-zip-20261224-sample",
+  "count": 10,
+  "rows": [
+    {
+      "id": "79af4d07-318c-5f9f-b175-31d3262fbc9f",
+      "friendly_id": "zoal-draft-20261224-01",
+      "name": "Al-Nuaim Sandaliyah Nua'im Attar Roll-On 6 ml",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/al-nuaim-sandaliyah-nuaim-attar-6ml/IMG_20260614_214011.webp"
+    },
+    {
+      "id": "d61c5b94-4112-50a0-9bf6-688af744ab5c",
+      "friendly_id": "zoal-draft-20261224-02",
+      "name": "Paris Collection Cactus Hair Cream",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 8,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/paris-collection-cactus-hair-cream/IMG_20260615_194050.webp"
+    },
+    {
+      "id": "10044b65-8fe8-5bb5-8148-5bc581b0af1d",
+      "friendly_id": "zoal-draft-20261224-03",
+      "name": "Palmer's Hair Food Formula 250 g",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/palmers-hair-food-formula-250g/IMG_20260615_193907.webp"
+    },
+    {
+      "id": "db5453f2-e317-5c16-b4d9-0bec7801c1da",
+      "friendly_id": "zoal-draft-20261224-04",
+      "name": "Two-Tone Quartz Wristwatch with Gold-Tone Dial",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 19,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/two-tone-quartz-wristwatch/IMG_20260615_210530.webp"
+    },
+    {
+      "id": "e15262c3-f56f-584b-a587-3ec7026dc59b",
+      "friendly_id": "zoal-draft-20261224-05",
+      "name": "LISBO Black Square-Toe Slide Sandals with Gold-Tone Trim",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/lisbo-black-square-toe-slide-sandals/IMG_20260615_204350.webp"
+    },
+    {
+      "id": "f9b18f50-0398-582c-a08d-e92ed382b458",
+      "friendly_id": "zoal-draft-20261224-06",
+      "name": "5G TIME Beige Slide Sandals with Wide Straps",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 10,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/5g-time-beige-slide-sandals/IMG_20260615_214716.webp"
+    },
+    {
+      "id": "f65f3e21-79c2-5ae1-9281-c8f95deeb819",
+      "friendly_id": "zoal-draft-20261224-07",
+      "name": "in sole Black Double-Buckle Slide Sandals",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 16,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/in-sole-black-double-buckle-slide-sandals/IMG_20260617_161624.webp"
+    },
+    {
+      "id": "48769bbe-6f93-5f42-be8e-e420ee53cad6",
+      "friendly_id": "zoal-draft-20261224-08",
+      "name": "Sage Green Long-Sleeve Polo Shirt",
+      "category": "thobes",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/sage-green-long-sleeve-polo-shirt/IMG_20260617_172346.webp"
+    },
+    {
+      "id": "6ff5258f-b728-52f7-b058-29eb78bfce97",
+      "friendly_id": "zoal-draft-20261224-09",
+      "name": "Runwin Beige Long-Sleeve Slim-Fit Shirt 3XL",
+      "category": "thobes",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/runwin-beige-slim-fit-shirt-3xl/IMG_20260617_172947.webp"
+    },
+    {
+      "id": "bb5e2e77-f738-5cb3-b215-7b8599844a5f",
+      "friendly_id": "zoal-draft-20261224-10",
+      "name": "Veetgold Snail White Skincare Bottle 7 Days",
+      "category": "fashion",
+      "price": null,
+      "is_active": false,
+      "status": "Draft",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/veetgold-snail-white-skincare-bottle/IMG_20260614_214312.webp"
+    }
+  ]
+}
