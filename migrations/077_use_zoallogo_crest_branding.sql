@@ -89,7 +89,6 @@ SET
         '/assets/branding/favicon.jpg'
       ) THEN '/images/branding/zoallogo-favicon.png'
     ELSE favicon
-    ELSE favicon
   END,
   updated_at = NOW()
 FROM target_defaults d
