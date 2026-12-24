@@ -29,7 +29,8 @@ import {
 
 import { PRODUCTS } from './src/data.ts';
 import { friendlyToUUID } from './src/lib/uuidMapper.ts';
-import { legacyLanguageRedirect } from './src/lib/languageUrls.ts';
+import { isProductStatusActive, isProductRowPublic, canViewNonPublicProducts } from './src/lib/productVisibility.ts';
+import { legacyLanguageRedirect, localizedPath } from './src/lib/languageUrls.ts';
 import { injectServerSEO, warmSeoData } from './backend/seo.ts';
 import { getCachedJson, invalidateCachePrefix, invalidateCachedJson, queryRead } from './backend/db.ts';
 import { pgSslOptions } from './backend/pg_tls.ts';
@@ -1912,7 +1913,10 @@ async function getProductPriceAndDetails(productId: string): Promise<{ price: nu
   // Read-only lookup on the shared pool. Checkout writes keep their own dedicated
   // connections so no transaction state can leak between requests.
   const rows = await queryRead<any>(
-    'SELECT price, name, data FROM zoal_supabase_products WHERE id = $1 OR friendly_id = $2',
+    `SELECT price, name, data FROM zoal_supabase_products
+     WHERE (id = $1 OR friendly_id = $2)
+       AND COALESCE(is_active, TRUE) = TRUE
+       AND LOWER(COALESCE(data->>'status', 'Published')) NOT IN ('draft', 'hidden', 'archived', 'scheduled')`,
     [productId, productId]
   );
   if (rows && rows.length > 0) {
@@ -4051,7 +4055,7 @@ async function handleProductMutation(req: express.Request, res: express.Response
         prod.name || 'Product',
         prod.category || 'Coffee',
         Number(prod.price) || 0,
-        prod.status !== 'Hidden' && prod.status !== 'Archived',
+        isProductStatusActive(prod.status),
         JSON.stringify({ ...prod, updated_at: newUpdatedAt }),
         newUpdatedAt
       ]);
@@ -4096,7 +4100,7 @@ async function handleProductMutation(req: express.Request, res: express.Response
       mergedData.name,
       mergedData.category || 'Coffee',
       Number(mergedData.price) || 0,
-      mergedData.status !== 'Hidden' && mergedData.status !== 'Archived',
+      isProductStatusActive(mergedData.status),
       JSON.stringify(mergedData),
       newUpdatedAt,
       expectedUpdatedAt
@@ -4146,6 +4150,7 @@ const handleGetProducts = async (req: any, res: any) => {
     ? String(req.query.sort) 
     : 'created_at';
   const ascending = String(req.query.order).toUpperCase() === 'ASC';
+  const includeNonPublic = canViewNonPublicProducts(req.user);
 
   try {
     let query = supabase
@@ -4160,7 +4165,10 @@ const handleGetProducts = async (req: any, res: any) => {
       query = query.eq('category', category);
     }
 
-    query = query.order(sortField, { ascending }).range(offset, offset + limit - 1);
+    query = query.order(sortField, { ascending });
+    if (includeNonPublic) {
+      query = query.range(offset, offset + limit - 1);
+    }
 
     const { data: rows, count, error } = await query;
 
@@ -4169,7 +4177,15 @@ const handleGetProducts = async (req: any, res: any) => {
       return res.status(503).json({ error: 'Catalog temporarily unavailable.' });
     }
 
-    let products = (rows || []).map(row => ({ ...row.data, updated_at: row.updated_at, updatedAt: row.updated_at }));
+    let visibleRows = rows || [];
+    let publicTotal: number | null = null;
+    if (!includeNonPublic) {
+      visibleRows = visibleRows.filter(isProductRowPublic);
+      publicTotal = visibleRows.length;
+      visibleRows = visibleRows.slice(offset, offset + limit);
+    }
+
+    let products = visibleRows.map(row => ({ ...row.data, updated_at: row.updated_at, updatedAt: row.updated_at }));
 
     // Auto-seed table if empty (Development Only)
     if (products.length === 0 && !search && !category && offset === 0 && process.env.NODE_ENV !== 'production') {
@@ -4247,7 +4263,9 @@ const handleGetProducts = async (req: any, res: any) => {
       console.warn('⚠️ Could not enrich products with zoal_inventory:', invErr);
     }
 
-    const total = count !== null ? count : products.length;
+    const total = includeNonPublic
+      ? (count !== null ? count : products.length)
+      : (publicTotal !== null ? publicTotal : products.length);
 
     return res.json({ 
       products,
@@ -4267,7 +4285,7 @@ const handleGetProducts = async (req: any, res: any) => {
 
 // Public catalog route with a short cache. Filtered, paginated and authenticated
 // requests always hit the database so admin and search results stay exact.
-app.get('/api/products', async (req, res) => {
+app.get('/api/products', optionalAuthenticate, async (req, res) => {
   const q = req.query as any;
   const cacheable = !q.search && !q.category && (Number(q.offset) || 0) === 0 && !req.headers.authorization;
   if (!cacheable) {

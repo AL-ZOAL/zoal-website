@@ -278,7 +278,13 @@ async function performProductFetch(forceUpdate: boolean): Promise<Product[] | nu
     if (typeof window === 'undefined') return null;
     console.log('[Cache] Fetching fresh product data from Supabase DB (Source of Truth)...');
     // A forced refresh must bypass the browser cache. Normal reads may use it.
-    const fetchOptions: RequestInit = forceUpdate ? { cache: 'no-store' } : { cache: 'default' };
+    // Authenticated staff/admin requests may include Draft rows in the admin panel.
+    const token = await getAuthToken();
+    const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    const fetchOptions: RequestInit = {
+      ...(forceUpdate ? { cache: 'no-store' } : { cache: 'default' }),
+      headers: authHeaders
+    };
     const res = await fetch('/api/products?page=1&limit=100', fetchOptions);
     if (!res.ok) throw new Error('API returned status ' + res.status);
 

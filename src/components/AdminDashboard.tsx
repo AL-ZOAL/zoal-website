@@ -1391,16 +1391,16 @@ export default function AdminDashboard({
       ingredients: p.ingredients || '',
       directions: p.directions || '',
       warnings: p.warnings || '',
-      price: (p.price || '').toString(),
-      salePrice: (p.salePrice || '').toString(),
+      price: p.price === null || p.price === undefined ? '' : p.price.toString(),
+      salePrice: p.salePrice === null || p.salePrice === undefined ? '' : p.salePrice.toString(),
       discountStart: p.discountStart || '',
       discountEnd: p.discountEnd || '',
-      costPrice: (p.costPrice || '').toString(),
+      costPrice: p.costPrice === null || p.costPrice === undefined ? '' : p.costPrice.toString(),
       taxClass: p.taxClass || 'Standard 15%',
       currency: p.currency || 'SAR',
       category: p.category || 'coffee',
       subcategory: p.subcategory || '',
-      brand: p.brand || 'AL ZOAL Specialty Roasters',
+      brand: p.brand || '',
       collection: p.collection || '',
       tags: Array.isArray(p.tags) ? p.tags.join(', ') : (p.tags || ''),
       labels: Array.isArray(p.labels) ? p.labels.join(', ') : (p.labels || ''),
@@ -1411,12 +1411,12 @@ export default function AdminDashboard({
       isRecommended: !!p.isRecommended,
       sku: p.sku || '',
       barcode: p.barcode || '',
-      inventory: (p.inventory || '0').toString(),
-      minStock: (p.minStock || '5').toString(),
-      maxStock: (p.maxStock || '500').toString(),
+      inventory: p.inventory === null || p.inventory === undefined ? '' : p.inventory.toString(),
+      minStock: p.minStock === null || p.minStock === undefined ? '' : p.minStock.toString(),
+      maxStock: p.maxStock === null || p.maxStock === undefined ? '' : p.maxStock.toString(),
       warehouseLocation: p.warehouseLocation || '',
-      lowStockThreshold: (p.lowStockThreshold || '5').toString(),
-      reservedStock: (p.reservedStock || '0').toString(),
+      lowStockThreshold: p.lowStockThreshold === null || p.lowStockThreshold === undefined ? '' : p.lowStockThreshold.toString(),
+      reservedStock: p.reservedStock === null || p.reservedStock === undefined ? '' : p.reservedStock.toString(),
       status: p.status || 'Published',
       visibility: p.visibility || 'Public',
       seoMetaTitle: p.seoMetaTitle || '',
@@ -1487,9 +1487,17 @@ export default function AdminDashboard({
     // Role-based validation
     const isStaffOnly = currentUser?.role === 'staff';
     const id = isEditing && editingProduct ? editingProduct.id : `custom-prod-${Date.now()}`;
-    const parsedPrice = parseFloat(formState.price) || 0;
-    const parsedSalePrice = formState.salePrice ? parseFloat(formState.salePrice) : undefined;
-    const parsedCostPrice = parseFloat(formState.costPrice) || 0;
+    const priceInput = String(formState.price ?? '').trim();
+    const salePriceInput = String(formState.salePrice ?? '').trim();
+    const costPriceInput = String(formState.costPrice ?? '').trim();
+    const existingPrice = isEditing && editingProduct ? (editingProduct.price ?? null) : null;
+    const parsedPrice: number | null = priceInput === '' ? existingPrice : parseFloat(priceInput);
+    const parsedSalePrice: number | undefined = salePriceInput === '' ? undefined : parseFloat(salePriceInput);
+    const parsedCostPrice: number | null = costPriceInput === ''
+      ? (isEditing && editingProduct ? (editingProduct.costPrice ?? null) : null)
+      : parseFloat(costPriceInput);
+    const numericPrice = Number(parsedPrice) || 0;
+    const numericCostPrice = Number(parsedCostPrice) || 0;
 
     // Uniqueness & Validation Enforcement
     const targetSku = formState.sku?.trim();
@@ -1510,26 +1518,33 @@ export default function AdminDashboard({
       }
     }
 
-    if (parsedPrice < 0) {
+    if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
       alert('Validation Error: Product Price cannot be negative.');
       return;
     }
-    if (parsedCostPrice < 0) {
+    if (parsedCostPrice !== null && (!Number.isFinite(parsedCostPrice) || parsedCostPrice < 0)) {
       alert('Validation Error: Product Cost Price cannot be negative.');
       return;
     }
-    if (parsedSalePrice !== undefined && parsedSalePrice < 0) {
+    if (parsedSalePrice !== undefined && (!Number.isFinite(parsedSalePrice) || parsedSalePrice < 0)) {
       alert('Validation Error: Product Sale Price cannot be negative.');
       return;
     }
-    if (parsedSalePrice !== undefined && parsedSalePrice > parsedPrice) {
+    if (parsedSalePrice !== undefined && parsedPrice !== null && parsedSalePrice > parsedPrice) {
       alert('Validation Error: Product Sale Price cannot exceed the original Price.');
+      return;
+    }
+
+    const nextStatus = formState.status || 'Published';
+    const wasDraft = isEditing && String(editingProduct?.status || '').toLowerCase() === 'draft';
+    if (wasDraft && nextStatus === 'Published' && (parsedPrice === null || Number(parsedPrice) <= 0)) {
+      alert('Validation Error: Enter a price before publishing this Draft.');
       return;
     }
     
     try {
-      const computedProfitMargin = parsedPrice > 0 ? ((parsedPrice - parsedCostPrice) / parsedPrice) * 100 : 0;
-      const computedDiscountPercent = parsedSalePrice ? Math.round((1 - (parsedSalePrice / parsedPrice)) * 100) : 0;
+      const computedProfitMargin = numericPrice > 0 ? ((numericPrice - numericCostPrice) / numericPrice) * 100 : 0;
+      const computedDiscountPercent = parsedSalePrice && numericPrice > 0 ? Math.round((1 - (parsedSalePrice / numericPrice)) * 100) : 0;
 
       // Extract existing product images for strict preservation
       const existingProductImgList = isEditing && editingProduct ? getExistingProductImages(editingProduct) : [];
@@ -1569,14 +1584,22 @@ export default function AdminDashboard({
         discountStart: formState.discountStart || '',
         discountEnd: formState.discountEnd || '',
         category: formState.category,
-        brand: formState.brand || 'AL ZOAL Specialty Roasters',
-        sku: formState.sku || `ZL-SKU-${Date.now().toString().slice(-6)}`,
-        barcode: formState.barcode || `628${Date.now().toString().slice(-10)}`,
-        inventory: parseInt(formState.inventory) || 0,
-        minStock: parseInt(formState.minStock) || 5,
-        maxStock: parseInt(formState.maxStock) || 500,
-        warehouseLocation: formState.warehouseLocation || 'Al Hofuf Central',
-        lowStockThreshold: parseInt(formState.lowStockThreshold) || 5,
+        brand: formState.brand?.trim() || (isEditing && editingProduct ? (editingProduct.brand || '') : ''),
+        sku: formState.sku?.trim() || (isEditing && editingProduct ? (editingProduct.sku || '') : ''),
+        barcode: formState.barcode?.trim() || (isEditing && editingProduct ? (editingProduct.barcode || '') : ''),
+        inventory: String(formState.inventory ?? '').trim() === ''
+          ? (isEditing && editingProduct ? (editingProduct.inventory ?? null) : null)
+          : parseInt(formState.inventory, 10),
+        minStock: String(formState.minStock ?? '').trim() === ''
+          ? (isEditing && editingProduct ? (editingProduct.minStock ?? null) : null)
+          : parseInt(formState.minStock, 10),
+        maxStock: String(formState.maxStock ?? '').trim() === ''
+          ? (isEditing && editingProduct ? (editingProduct.maxStock ?? null) : null)
+          : parseInt(formState.maxStock, 10),
+        warehouseLocation: formState.warehouseLocation?.trim() || (isEditing && editingProduct ? (editingProduct.warehouseLocation || '') : ''),
+        lowStockThreshold: String(formState.lowStockThreshold ?? '').trim() === ''
+          ? (isEditing && editingProduct ? (editingProduct.lowStockThreshold ?? null) : null)
+          : parseInt(formState.lowStockThreshold, 10),
         images: finalImages,
         image_urls: finalImages,
         image: primaryImage,
