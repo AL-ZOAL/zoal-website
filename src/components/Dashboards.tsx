@@ -204,6 +204,32 @@ export default function Dashboards({
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'Pending' | 'Preparing' | 'Shipped' | 'Completed' | 'Cancelled'>('all');
   const [wishlistSearch, setWishlistSearch] = useState('');
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('zoal_recently_viewed');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const trackRecentlyViewed = React.useCallback((productId: string) => {
+    if (!productId) return;
+    setRecentlyViewedIds((prev) => {
+      const next = [productId, ...prev.filter((id) => id !== productId)].slice(0, 8);
+      try {
+        localStorage.setItem('zoal_recently_viewed', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSelectProductWrapped = React.useCallback((product: Product) => {
+    if (product?.id) trackRecentlyViewed(product.id);
+    if (onSelectProduct) onSelectProduct(product);
+  }, [onSelectProduct, trackRecentlyViewed]);
   const [wishlistAddingId, setWishlistAddingId] = useState<string | null>(null);
   const [wishlistActionError, setWishlistActionError] = useState<string | null>(null);
   const [stockNotifyIds, setStockNotifyIds] = useState<string[]>(() => {
@@ -1156,6 +1182,39 @@ export default function Dashboards({
                           </div>
                         </div>
                       </div>
+
+                      {/* Recently viewed rail */}
+                      {(() => {
+                        const recentProducts = recentlyViewedIds
+                          .map((id) => allProducts.find((p: any) => p?.id === id))
+                          .filter((p: any) => p && p.status !== 'Draft' && p.is_active !== false && p.isActive !== false);
+                        if (recentProducts.length === 0) return null;
+                        return (
+                          <div className="mt-6 bg-[#0b0a09]/50 border border-white/5 rounded-xs p-5 space-y-3">
+                            <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-wider flex items-center gap-2 border-b border-white/5 pb-2">
+                              <Clock3 className="w-4 h-4 text-[#D4AF37]" /> {isAr ? 'شوهد مؤخراً' : 'Recently viewed'}
+                            </h3>
+                            <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+                              {recentProducts.map((product: any) => (
+                                <button
+                                  key={product.id}
+                                  onClick={() => handleSelectProductWrapped(product)}
+                                  className="shrink-0 w-32 snap-start text-start bg-black border border-white/5 rounded-xs p-2 hover:border-[#D4AF37]/30 transition-colors"
+                                >
+                                  <SafeImage
+                                    product={product}
+                                    alt={product.name}
+                                    className="w-full h-24 object-cover rounded-xs bg-zinc-900"
+                                    containerClassName="w-full h-24 relative rounded-xs overflow-hidden"
+                                  />
+                                  <p className="text-[10px] text-white font-medium truncate mt-2">{product.name}</p>
+                                  <p className="text-[9px] text-[#D4AF37] font-semibold tabular-nums mt-0.5">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</p>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </motion.div>
                   )}
 
