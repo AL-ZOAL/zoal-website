@@ -1171,7 +1171,7 @@ export default function Dashboards({
                                         className="w-12 h-12 object-cover bg-zinc-900 border border-white/5 rounded-xs shrink-0"
                                         containerClassName="w-12 h-12 relative rounded-xs overflow-hidden shrink-0"
                                       />
-                                      <div className="flex-1 min-w-0 text-left">
+                                      <div className="flex-1 min-w-0 text-start">
                                         <h4 className="text-white text-xs font-semibold truncate">{it.name}</h4>
                                         <p className="text-[9px] text-zinc-500 font-mono mt-0.5">
                                           Quantity: {it.quantity} • Option: {it.selectedOption || 'Standard'}
@@ -1425,17 +1425,17 @@ export default function Dashboards({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4 text-left"
+                      className="space-y-4 text-start"
                     >
                       <div className="bg-[#0b0a09]/40 border border-white/5 rounded-xs p-4 flex gap-4 items-center justify-between mb-2">
                         <div className="relative w-full max-w-sm">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                           <input
                             type="text"
                             placeholder={isAr ? 'البحث في العناصر المحفوظة...' : 'Search saved items...'}
                             value={wishlistSearch}
                             onChange={(e) => setWishlistSearch(e.target.value)}
-                            className="w-full bg-black border border-white/10 rounded-xs py-2 pl-10 pr-4 text-xs text-white focus:outline-none focus:border-[#D4AF37]/35 font-sans"
+                            className="w-full bg-black border border-white/10 rounded-xs py-2 ps-10 pe-4 text-xs text-white focus:outline-none focus:border-[#D4AF37]/35 font-sans"
                           />
                         </div>
                         <span className="text-zinc-400 text-[11px] whitespace-nowrap">{wishlist.length} {isAr ? 'قطعة' : 'items'}</span>
@@ -1465,7 +1465,7 @@ export default function Dashboards({
                                   className="w-16 h-16 object-cover bg-zinc-900 border border-white/5 rounded-xs shrink-0"
                                   containerClassName="w-16 h-16 relative rounded-xs overflow-hidden shrink-0"
                                 />
-                                <div className="flex-1 min-w-0 text-left">
+                                <div className="flex-1 min-w-0 text-start">
                                   <span className="text-[10px] tracking-wide text-[#D4AF37]/90">{product.category}</span>
                                   <h4 className="text-white text-[13px] font-medium truncate mt-0.5">{product.name}</h4>
                                   <span className="text-zinc-300 font-semibold text-[12px] mt-1 block tabular-nums">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</span>
