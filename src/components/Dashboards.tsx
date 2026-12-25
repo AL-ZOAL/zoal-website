@@ -277,7 +277,7 @@ export default function Dashboards({
             shipping: Number(row.shipping_cost || 0),
             discount: Number(row.discount_amount || 0),
             total: Number(row.total_amount || 0),
-            status: statusMap[rawStatus] || 'Pending',
+            status: (statusMap[rawStatus] || (rawStatus ? rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).replace(/_/g, ' ') : 'Unknown')) as Order['status'],
             customerName: user.name || 'Customer',
             email: user.email || '',
             phone: user.phone || '',
