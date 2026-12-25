@@ -1130,11 +1130,13 @@ export default function Dashboards({
 
                   {/* TAB 2: MY ORDERS & ORDER DETAILS */}
                   {customerSubTab === 'orders' && (
-                    <EnterpriseOrderManagement
-                      currentUser={currentUser}
-                      orders={orders}
-                      setOrders={setOrders}
-                    />
+                    <div dir={isAr ? 'rtl' : 'ltr'} aria-label={isAr ? 'طلباتي' : 'My Orders'} className="text-start">
+                      <EnterpriseOrderManagement
+                        currentUser={currentUser}
+                        orders={orders}
+                        setOrders={setOrders}
+                      />
+                    </div>
                   )}
 
                   {/* DEPRECATED OLD ORDER VIEW */}
