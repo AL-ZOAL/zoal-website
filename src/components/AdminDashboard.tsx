@@ -4300,6 +4300,11 @@ export default function AdminDashboard({
                                     </span>
                                     {p.nameEn && p.nameEn !== p.name && <span className="text-[9px] text-zinc-400 block">{p.nameEn}</span>}
                                     {p.nameAr && p.nameAr !== p.name && <span className="text-[9.5px] text-zinc-500 font-sans block mt-0.5">{p.nameAr}</span>}
+                                    {!(p.nameAr || p.name_ar || p.title_ar) && (
+                                      <span className="text-[8.5px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 mt-1 inline-block rounded-xs bg-amber-950/40 text-amber-400 border border-amber-500/30">
+                                        Arabic translation pending
+                                      </span>
+                                    )}
                                     {p.shortDescription && (
                                       <span className="text-[9.5px] text-zinc-500 italic block mt-0.5 line-clamp-1">
                                         "{p.shortDescription}"
