@@ -32,12 +32,12 @@ export default function OverviewSection() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4 sm:space-y-3.5 text-left"
+                      className="space-y-4 sm:space-y-3.5 text-start"
                     >
                       {/* Welcome Banner Card */}
                       <div className="relative overflow-hidden bg-gradient-to-br from-zinc-950 via-zinc-900 to-black border border-[#D4AF37]/20 rounded-xs p-1.5 xs:p-2 sm:p-6 md:py-3 md:px-4 shadow-2xl md:-mt-5 lg:-mt-5">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37] opacity-5 blur-2xl rounded-full pointer-events-none"></div>
-                        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 relative z-10 text-center sm:text-left">
+                        <div className="absolute top-0 end-0 w-32 h-32 bg-[#D4AF37] opacity-5 blur-2xl rounded-full pointer-events-none"></div>
+                        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 relative z-10 text-center sm:text-start">
                           
                           {/* Avatar Display */}
                           <div className="hidden md:flex w-10 h-10 sm:w-16 sm:h-16 rounded-full border-2 border-[#D4AF37] overflow-hidden bg-zinc-950 items-center justify-center text-base sm:text-xl font-bold text-[#D4AF37] shadow-[0_0_15px_rgba(212,175,55,0.15)] shrink-0 relative group">
@@ -201,7 +201,7 @@ export default function OverviewSection() {
                               <button
                                 key={i}
                                 onClick={act.action}
-                                className="w-full text-left p-2.5 bg-black hover:bg-[#D4AF37]/5 border border-white/5 hover:border-[#D4AF37]/25 rounded-xs duration-200 flex justify-between items-center group cursor-pointer"
+                                className="w-full text-start p-2.5 bg-black hover:bg-[#D4AF37]/5 border border-white/5 hover:border-[#D4AF37]/25 rounded-xs duration-200 flex justify-between items-center group cursor-pointer"
                                 dir={isAr ? 'rtl' : 'ltr'}
                               >
                                 <div>

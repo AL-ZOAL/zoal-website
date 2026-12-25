@@ -25,7 +25,7 @@ export default function ReviewsSection() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left animate-fade-in"
+                      className="space-y-6 text-start animate-fade-in"
                     >
                       {/* Page Header */}
                       <div className="space-y-1">
@@ -326,7 +326,7 @@ export default function ReviewsSection() {
                         ) : (
                           <div className="space-y-4">
                             {customerReviews.map((rev) => (
-                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-left ltr:text-left rtl:text-right">
+                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-start ltr:text-start rtl:text-end">
                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                   <div className="flex items-center gap-3">
                                     <img 
