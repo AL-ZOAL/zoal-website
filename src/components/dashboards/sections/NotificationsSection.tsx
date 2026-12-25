@@ -20,7 +20,7 @@ export default function NotificationsSection() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left"
+                      className="space-y-6 text-start"
                     >
                       <div className="space-y-1">
                         <h3 className="text-white text-base font-display font-bold uppercase tracking-wider flex items-center gap-2">
@@ -77,7 +77,7 @@ export default function NotificationsSection() {
                                   !notif.read ? 'bg-[#D4AF37]/[0.03] border-l-2 border-[#D4AF37]' : 'opacity-60'
                                 }`}
                               >
-                                <div className="space-y-1 text-left">
+                                <div className="space-y-1 text-start">
                                   <div className="flex items-center gap-2">
                                     {!notif.read && <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />}
                                     <h4 className="text-white font-semibold text-xs font-sans uppercase tracking-wide">{notif.title}</h4>

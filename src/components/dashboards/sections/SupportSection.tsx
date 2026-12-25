@@ -11,7 +11,7 @@ export default function SupportSection() {
   isAr,
 } = ctx;
   return (
-                    <motion.div key="support-tab" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6 text-left">
+                    <motion.div key="support-tab" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6 text-start">
                       <CustomerSupport currentUser={currentUser} isAr={isAr} />
                     </motion.div>
   );
