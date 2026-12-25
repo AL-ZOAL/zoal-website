@@ -200,6 +200,15 @@ export default function Dashboards({
 
   // --- CUSTOMER DASHBOARD INTEGRATIONS ---
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'Pending' | 'Preparing' | 'Shipped' | 'Completed' | 'Cancelled'>('all');
@@ -868,7 +877,7 @@ export default function Dashboards({
                                 setSelectedOrder(null);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className={`w-full text-start py-2.5 px-3 flex items-center gap-3 text-[12px] font-sans tracking-normal transition-all rounded-sm cursor-pointer ${
+                              className={`w-full text-start py-2.5 px-3 flex items-center gap-3 text-[12px] font-sans tracking-normal transition-all rounded-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                                 customerSubTab === item.id 
                                   ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-semibold border border-[#D4AF37]/25' 
                                   : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
