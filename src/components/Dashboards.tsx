@@ -520,7 +520,7 @@ export default function Dashboards({
 
   return (
     <div className={`bg-black text-white min-h-screen mt-[10px] md:mt-0 pb-10 md:pb-20 ${activeDashboardTab === 'admin' ? 'pt-1.5 lg:pt-10' : 'pt-4 md:pt-10'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         
         {/* Dynamic Multi-Dashboard Tab Switcher (Apple/Rolex inspired) */}
         <div className={`hidden md:flex flex-col md:flex-row items-center justify-between border-b border-white/5 gap-1.5 md:gap-6 ${activeDashboardTab === 'customer' && customerSubTab === 'overview' && userRole !== 'admin' && userRole !== 'staff' ? 'hidden' : ''} ${
