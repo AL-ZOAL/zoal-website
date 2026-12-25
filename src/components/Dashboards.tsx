@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
@@ -39,7 +38,7 @@ import { useNotificationEngine } from '../lib/notificationStore';
 import { dispatchNotification } from '../lib/notificationDispatcher';
 
 interface DashboardsProps {
-  currentUser: { name: string; email: string; phone: string; address: string; role?: string; addresses?: any[] } | null;
+  currentUser: { id?: string; name: string; email: string; phone: string; address: string; role?: string; addresses?: any[] } | null;
   orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
   onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
@@ -509,7 +508,6 @@ export default function Dashboards({
     return (allProducts || []).filter((p) => Array.isArray(wishlist) && p?.id && wishlist.includes(p.id));
   }, [allProducts, wishlist]);
 
-  if (!userRole) {
   const ctx = {
     SupabaseStoragePanel,
     activeDashboardTab,
@@ -627,12 +625,9 @@ export default function Dashboards({
     wishlistActionError,
     wishlistAddingId,
     wishlistSearch,
-    User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
-    MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
-    Clock, CreditCard, X, Gift, ClipboardList, Check, Mail, PackageCheck, LogOut,
-    Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
-    Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle,
   };
+
+  if (!userRole) {
 
 
     return (
@@ -1016,9 +1011,9 @@ export default function Dashboards({
                     
                     {/* Drawer Content */}
                     <motion.div
-                      initial={prefersReducedMotion ? false : { x: isAr ? '100%' : '-100%' }}
+                      initial={prefersReducedMotion ? undefined : { x: isAr ? '100%' : '-100%' }}
                       animate={{ x: 0 }}
-                      exit={prefersReducedMotion ? false : { x: isAr ? '100%' : '-100%' }}
+                      exit={prefersReducedMotion ? undefined : { x: isAr ? '100%' : '-100%' }}
                       transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 220 }}
                       id="customer-mobile-drawer"
                       role="dialog"
@@ -1098,10 +1093,10 @@ export default function Dashboards({
                 <AnimatePresence mode="wait">
                   
                   {/* TAB 1: OVERVIEW / DASHBOARD HOME */}
-                  <OverviewSection ctx={ctx} />
+                  <OverviewSection />
 
                   {/* TAB 2: MY ORDERS & ORDER DETAILS */}
-                  <OrdersSection ctx={ctx} />
+                  <OrdersSection />
 
                   {/* DEPRECATED OLD ORDER VIEW */}
                   {false && customerSubTab === 'orders' && (
@@ -1375,33 +1370,33 @@ export default function Dashboards({
                   )}
 
                   {/* TAB 3: TRACK ACTIVE SHIPMENTS */}
-                  <TrackSection ctx={ctx} />
+                  <TrackSection />
 
                   {/* TAB 4: WISHLIST VIEW */}
-                  <WishlistSection ctx={ctx} />
+                  <WishlistSection />
 
                   {/* TAB 5: SAVED ADDRESS COORD MANAGER */}
-                  <AddressesSection ctx={ctx} />
+                  <AddressesSection />
 
                   {/* TAB 6: PROFILE DETAILS */}
-                  <ProfileSection ctx={ctx} />
+                  <ProfileSection />
 
                   {/* TAB 8: PREMIUM ACCOUNT SETTINGS */}
-                  <SettingsSection ctx={ctx} />
+                  <SettingsSection />
 
                   {/* TAB 9: REMOVED DUPLICATE SECURITY (Preserved in Settings) */}
 
                   {/* TAB 14: NOTIFICATIONS */}
-                  <NotificationsSection ctx={ctx} />
+                  <NotificationsSection />
 
                   {/* TAB 9: CUSTOMER SUPPORT */}
-                  <SupportSection ctx={ctx} />
+                  <SupportSection />
 
                   {/* TAB 10: PRODUCT REVIEWS */}
-                  <ReviewsSection ctx={ctx} />
+                  <ReviewsSection />
 
                   {/* TAB 13: PREMIUM INVOICES TABLE RECORDS */}
-                  <InvoicesSection ctx={ctx} />
+                  <InvoicesSection />
 
                 </AnimatePresence>
 </DashboardProvider>
@@ -1441,9 +1436,7 @@ export default function Dashboards({
             notificationEngine={activeNotificationEngine}
             onOpenNotifications={onOpenNotifications}
             activeDashboardTab={activeDashboardTab}
-            setActiveDashboardTab={setActiveDashboardTab}
-            userRole={userRole}
-            t={t}
+            setActiveDashboardTab={(tab) => setActiveDashboardTab(tab as 'customer' | 'admin' | 'owner')}
           />
         )}
 
