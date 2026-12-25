@@ -859,11 +859,11 @@ export default function Dashboards({
                     
                     {/* Drawer Content */}
                     <motion.div
-                      initial={{ x: '-100%' }}
+                      initial={{ x: isAr ? '100%' : '-100%' }}
                       animate={{ x: 0 }}
-                      exit={{ x: '-100%' }}
+                      exit={{ x: isAr ? '100%' : '-100%' }}
                       transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                      className="fixed top-0 bottom-0 left-0 w-72 bg-zinc-950 border-r border-white/5 z-50 p-5 flex flex-col justify-between lg:hidden text-left overflow-y-auto"
+                      className={`fixed top-0 bottom-0 ${isAr ? 'right-0 border-l' : 'left-0 border-r'} w-72 bg-zinc-950 border-white/5 z-50 p-5 flex flex-col justify-between lg:hidden ${isAr ? 'text-right' : 'text-left'} overflow-y-auto`}
                     >
                       <div className="space-y-6">
                         {/* Drawer Header */}
@@ -919,7 +919,7 @@ export default function Dashboards({
                           onClick={() => {
                             onLogout();
                           }}
-                          className="w-full text-left py-3 px-3 flex items-center gap-3 text-[9px] font-display uppercase tracking-[0.15em] transition-all rounded-xs text-rose-500/80 hover:text-rose-400 hover:bg-rose-950/20 border-t border-white/5 cursor-pointer mt-6"
+                          className={`w-full ${isAr ? 'text-right' : 'text-left'} py-3 px-3 flex items-center gap-3 text-[9px] font-display uppercase tracking-[0.15em] transition-all rounded-xs text-rose-500/80 hover:text-rose-400 hover:bg-rose-950/20 border-t border-white/5 cursor-pointer mt-6`}
                         >
                           <LogOut className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                           <span>{isAr ? 'إنهاء الجلسة والخروج' : 'Log Out Session'}</span>
