@@ -1625,58 +1625,6 @@ app.post('/api/auth/update-profile', authenticateRequest, async (req: any, res) 
   }
 });
 
-// Back-in-stock notification subscriptions
-app.get('/api/stock-notifications', authenticateRequest, async (req: any, res) => {
-  try {
-    const supabase = getSupabaseClient();
-    if (!supabase) return res.status(500).json({ error: 'Supabase client not initialized.' });
-    const { data, error } = await supabase
-      .from('zoal_stock_notifications')
-      .select('product_id')
-      .eq('user_id', req.user.id);
-    if (error) throw error;
-    return res.json({ productIds: (data || []).map((r: any) => r.product_id) });
-  } catch (error: any) {
-    console.error('Stock notifications fetch error:', error);
-    return res.status(500).json({ error: error.message || 'Internal server error.' });
-  }
-});
-
-app.post('/api/stock-notifications', authenticateRequest, async (req: any, res) => {
-  try {
-    const { productId } = req.body || {};
-    if (!productId) return res.status(400).json({ error: 'productId is required.' });
-    const supabase = getSupabaseClient();
-    if (!supabase) return res.status(500).json({ error: 'Supabase client not initialized.' });
-    const { error } = await supabase
-      .from('zoal_stock_notifications')
-      .upsert({ user_id: req.user.id, product_id: productId, created_at: new Date().toISOString() }, { onConflict: 'user_id,product_id' });
-    if (error) throw error;
-    return res.json({ success: true });
-  } catch (error: any) {
-    console.error('Stock notification subscribe error:', error);
-    return res.status(500).json({ error: error.message || 'Internal server error.' });
-  }
-});
-
-app.delete('/api/stock-notifications/:productId', authenticateRequest, async (req: any, res) => {
-  try {
-    const { productId } = req.params;
-    const supabase = getSupabaseClient();
-    if (!supabase) return res.status(500).json({ error: 'Supabase client not initialized.' });
-    const { error } = await supabase
-      .from('zoal_stock_notifications')
-      .delete()
-      .eq('user_id', req.user.id)
-      .eq('product_id', productId);
-    if (error) throw error;
-    return res.json({ success: true });
-  } catch (error: any) {
-    console.error('Stock notification unsubscribe error:', error);
-    return res.status(500).json({ error: error.message || 'Internal server error.' });
-  }
-});
-
 // Fetch Activity Logs (Admin only)
 app.get('/api/auth/activity-logs', authenticateRequest, requireRole(['admin']), async (req: any, res) => {
   try {

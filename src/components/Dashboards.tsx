@@ -214,70 +214,8 @@ export default function Dashboards({
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'Pending' | 'Preparing' | 'Shipped' | 'Completed' | 'Cancelled'>('all');
   const [wishlistSearch, setWishlistSearch] = useState('');
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('zoal_recently_viewed');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const trackRecentlyViewed = React.useCallback((productId: string) => {
-    if (!productId) return;
-    setRecentlyViewedIds((prev) => {
-      const next = [productId, ...prev.filter((id) => id !== productId)].slice(0, 8);
-      try {
-        localStorage.setItem('zoal_recently_viewed', JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
-
-  const handleSelectProductWrapped = React.useCallback((product: Product) => {
-    if (product?.id) trackRecentlyViewed(product.id);
-    if (onSelectProduct) onSelectProduct(product);
-  }, [onSelectProduct, trackRecentlyViewed]);
-  const [wishlistAddingId, setWishlistAddingId] = useState<string | null>(null);
+    const [wishlistAddingId, setWishlistAddingId] = useState<string | null>(null);
   const [wishlistActionError, setWishlistActionError] = useState<string | null>(null);
-  const [stockNotifyIds, setStockNotifyIds] = useState<string[]>([]);
-
-  React.useEffect(() => {
-    const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
-    if (!token) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch('/api/stock-notifications', { headers: { Authorization: `Bearer ${token}` } });
-        const payload = await res.json().catch(() => null);
-        if (!cancelled && res.ok && Array.isArray(payload?.productIds)) {
-          setStockNotifyIds(payload.productIds);
-        }
-      } catch {
-        // keep empty on failure
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  const toggleStockNotify = async (productId: string) => {
-    const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
-    const isSubscribed = stockNotifyIds.includes(productId);
-    // optimistic update
-    setStockNotifyIds((prev) => isSubscribed ? prev.filter((id) => id !== productId) : [...prev, productId]);
-    try {
-      if (isSubscribed) {
-        await fetch(`/api/stock-notifications/${encodeURIComponent(productId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      } else {
-        await fetch('/api/stock-notifications', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ productId }) });
-      }
-    } catch {
-      // revert on failure
-      setStockNotifyIds((prev) => isSubscribed ? [...prev, productId] : prev.filter((id) => id !== productId));
-    }
-  };
 
   const [authoritativeCustomerOrders, setAuthoritativeCustomerOrders] = useState<Order[]>([]);
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(false);
@@ -1209,38 +1147,6 @@ export default function Dashboards({
                         </div>
                       </div>
 
-                      {/* Recently viewed rail */}
-                      {(() => {
-                        const recentProducts = recentlyViewedIds
-                          .map((id) => allProducts.find((p: any) => p?.id === id))
-                          .filter((p: any) => p && p.status !== 'Draft' && p.is_active !== false && p.isActive !== false);
-                        if (recentProducts.length === 0) return null;
-                        return (
-                          <div className="mt-6 bg-[#0b0a09]/50 border border-white/5 rounded-xs p-5 space-y-3">
-                            <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-wider flex items-center gap-2 border-b border-white/5 pb-2">
-                              <Clock3 className="w-4 h-4 text-[#D4AF37]" /> {isAr ? 'شوهد مؤخراً' : 'Recently viewed'}
-                            </h3>
-                            <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
-                              {recentProducts.map((product: any) => (
-                                <button
-                                  key={product.id}
-                                  onClick={() => handleSelectProductWrapped(product)}
-                                  className="shrink-0 w-32 snap-start text-start bg-black border border-white/5 rounded-xs p-2 hover:border-[#D4AF37]/30 transition-colors"
-                                >
-                                  <SafeImage
-                                    product={product}
-                                    alt={product.name}
-                                    className="w-full h-24 object-cover rounded-xs bg-zinc-900"
-                                    containerClassName="w-full h-24 relative rounded-xs overflow-hidden"
-                                  />
-                                  <p className="text-[10px] text-white font-medium truncate mt-2">{product.name}</p>
-                                  <p className="text-[9px] text-[#D4AF37] font-semibold tabular-nums mt-0.5">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</p>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })()}
                     </motion.div>
                   )}
 
@@ -1598,39 +1504,23 @@ export default function Dashboards({
                                   <span className="text-zinc-300 font-semibold text-[12px] mt-1 block tabular-nums">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</span>
                                   
                                   <div className="flex gap-2 mt-3 flex-wrap">
-                                    {(() => {
-                                      const outOfStock = product.inventory != null && Number(product.inventory) <= 0;
-                                      const notifying = stockNotifyIds.includes(product.id);
-                                      if (outOfStock) {
-                                        return (
-                                          <button
-                                            onClick={() => toggleStockNotify(product.id)}
-                                            className={`px-3 py-1.5 border rounded-xs text-[8.5px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${notifying ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/[0.07]' : 'border-white/10 text-zinc-300 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]'}`}
-                                          >
-                                            {notifying ? (isAr ? '✓ تم التسجيل' : '✓ Notified') : (isAr ? 'أعلمني عند التوفر' : 'Notify me')}
-                                          </button>
-                                        );
-                                      }
-                                      return (
-                                        <button
-                                          onClick={() => {
-                                            setWishlistAddingId(product.id);
-                                            try {
-                                              onAddToCart(product, 1);
-                                            } catch {
-                                              setWishlistActionError(isAr ? 'فشل إضافة المنتج للسلة.' : 'Failed to add to cart.');
-                                            } finally {
-                                              window.setTimeout(() => setWishlistAddingId(null), 600);
-                                            }
-                                          }}
-                                          disabled={wishlistAddingId === product.id}
-                                          className="px-3 py-1.5 bg-[#D4AF37] hover:bg-white text-black text-[8.5px] font-bold uppercase tracking-wider rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait flex items-center gap-1.5"
-                                        >
-                                          {wishlistAddingId === product.id && <Loader2 className="w-3 h-3 animate-spin" />}
-                                          {isAr ? 'إضافة للسلة' : 'Add to Cart'}
-                                        </button>
-                                      );
-                                    })()}
+                                    <button
+                                      onClick={() => {
+                                        setWishlistAddingId(product.id);
+                                        try {
+                                          onAddToCart(product, 1);
+                                        } catch {
+                                          setWishlistActionError(isAr ? 'فشل إضافة المنتج للسلة.' : 'Failed to add to cart.');
+                                        } finally {
+                                          window.setTimeout(() => setWishlistAddingId(null), 600);
+                                        }
+                                      }}
+                                      disabled={wishlistAddingId === product.id}
+                                      className="px-3 py-1.5 bg-[#D4AF37] hover:bg-white text-black text-[8.5px] font-bold uppercase tracking-wider rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait flex items-center gap-1.5"
+                                    >
+                                      {wishlistAddingId === product.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                                      {isAr ? 'إضافة للسلة' : 'Add to Cart'}
+                                    </button>
                                     <button
                                       onClick={() => {
                                         onToggleWishlist(product.id);
@@ -1771,23 +1661,6 @@ export default function Dashboards({
                             {isAr ? 'حدّث بياناتك الشخصية أو غيّر كلمة المرور بأمان.' : 'Update your personal details or change your password securely.'}
                           </p>
                         </div>
-                        {/* Notification preferences (channels not yet backed by API) */}
-                        <div className="bg-black/40 border border-white/[0.06] rounded-sm p-5 space-y-3">
-                          <h4 className="text-white text-sm font-display font-semibold tracking-wide">{isAr ? 'تفضيلات الإشعارات' : 'Notification preferences'}</h4>
-                          <p className="text-[11px] text-zinc-500 leading-relaxed">{isAr ? 'قريباً: تخصيص قنوات الإشعارات. هذه القنوات غير متاحة حالياً.' : 'Coming soon: choose your notification channels. These channels are not available yet.'}</p>
-                          <div className="space-y-2">
-                            {[
-                              { label: isAr ? 'البريد الإلكتروني' : 'Email', available: false },
-                              { label: isAr ? 'واتساب' : 'WhatsApp', available: false }
-                            ].map((ch) => (
-                              <div key={ch.label} className="flex items-center justify-between gap-3 p-3 border border-white/5 rounded-xs bg-black/30">
-                                <span className="text-[12px] text-zinc-300">{ch.label}</span>
-                                <span className="text-[9px] font-mono uppercase tracking-wider text-zinc-500 border border-white/10 px-2 py-0.5 rounded-xs">{isAr ? 'غير متاح' : 'Unavailable'}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
                         <AccountSettingsSection 
                           currentUser={currentUser} 
                           onUpdateCurrentUser={onUpdateCurrentUser} 
