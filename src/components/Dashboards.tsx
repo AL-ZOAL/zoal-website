@@ -204,6 +204,28 @@ export default function Dashboards({
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'Pending' | 'Preparing' | 'Shipped' | 'Completed' | 'Cancelled'>('all');
   const [wishlistSearch, setWishlistSearch] = useState('');
+  const [wishlistAddingId, setWishlistAddingId] = useState<string | null>(null);
+  const [wishlistActionError, setWishlistActionError] = useState<string | null>(null);
+  const [stockNotifyIds, setStockNotifyIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('zoal_stock_notify');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleStockNotify = (productId: string) => {
+    setStockNotifyIds((prev) => {
+      const next = prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId];
+      try {
+        localStorage.setItem('zoal_stock_notify', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const [authoritativeCustomerOrders, setAuthoritativeCustomerOrders] = useState<Order[]>([]);
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(false);
@@ -1490,15 +1512,40 @@ export default function Dashboards({
                                   <h4 className="text-white text-[13px] font-medium truncate mt-0.5">{product.name}</h4>
                                   <span className="text-zinc-300 font-semibold text-[12px] mt-1 block tabular-nums">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</span>
                                   
-                                  <div className="flex gap-2 mt-3">
-                                    <button
-                                      onClick={() => {
-                                        onAddToCart(product, 1);
-                                      }}
-                                      className="px-3 py-1.5 bg-[#D4AF37] hover:bg-white text-black text-[8.5px] font-bold uppercase tracking-wider rounded-xs cursor-pointer"
-                                    >
-                                      {isAr ? 'إضافة للسلة' : 'Add to Cart'}
-                                    </button>
+                                  <div className="flex gap-2 mt-3 flex-wrap">
+                                    {(() => {
+                                      const outOfStock = product.inventory != null && Number(product.inventory) <= 0;
+                                      const notifying = stockNotifyIds.includes(product.id);
+                                      if (outOfStock) {
+                                        return (
+                                          <button
+                                            onClick={() => toggleStockNotify(product.id)}
+                                            className={`px-3 py-1.5 border rounded-xs text-[8.5px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${notifying ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/[0.07]' : 'border-white/10 text-zinc-300 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]'}`}
+                                          >
+                                            {notifying ? (isAr ? '✓ تم التسجيل' : '✓ Notified') : (isAr ? 'أعلمني عند التوفر' : 'Notify me')}
+                                          </button>
+                                        );
+                                      }
+                                      return (
+                                        <button
+                                          onClick={() => {
+                                            setWishlistAddingId(product.id);
+                                            try {
+                                              onAddToCart(product, 1);
+                                            } catch {
+                                              setWishlistActionError(isAr ? 'فشل إضافة المنتج للسلة.' : 'Failed to add to cart.');
+                                            } finally {
+                                              window.setTimeout(() => setWishlistAddingId(null), 600);
+                                            }
+                                          }}
+                                          disabled={wishlistAddingId === product.id}
+                                          className="px-3 py-1.5 bg-[#D4AF37] hover:bg-white text-black text-[8.5px] font-bold uppercase tracking-wider rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait flex items-center gap-1.5"
+                                        >
+                                          {wishlistAddingId === product.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                                          {isAr ? 'إضافة للسلة' : 'Add to Cart'}
+                                        </button>
+                                      );
+                                    })()}
                                     <button
                                       onClick={() => {
                                         onToggleWishlist(product.id);
@@ -1508,6 +1555,9 @@ export default function Dashboards({
                                       {isAr ? 'إزالة' : 'Remove'}
                                     </button>
                                   </div>
+                                  {wishlistActionError && (
+                                    <p className="text-[9px] text-rose-400 mt-2">{wishlistActionError}</p>
+                                  )}
                                 </div>
                               </div>
                             ))}
