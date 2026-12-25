@@ -1745,6 +1745,23 @@ export default function Dashboards({
                             {isAr ? 'حدّث بياناتك الشخصية أو غيّر كلمة المرور بأمان.' : 'Update your personal details or change your password securely.'}
                           </p>
                         </div>
+                        {/* Notification preferences (channels not yet backed by API) */}
+                        <div className="bg-black/40 border border-white/[0.06] rounded-sm p-5 space-y-3">
+                          <h4 className="text-white text-sm font-display font-semibold tracking-wide">{isAr ? 'تفضيلات الإشعارات' : 'Notification preferences'}</h4>
+                          <p className="text-[11px] text-zinc-500 leading-relaxed">{isAr ? 'قريباً: تخصيص قنوات الإشعارات. هذه القنوات غير متاحة حالياً.' : 'Coming soon: choose your notification channels. These channels are not available yet.'}</p>
+                          <div className="space-y-2">
+                            {[
+                              { label: isAr ? 'البريد الإلكتروني' : 'Email', available: false },
+                              { label: isAr ? 'واتساب' : 'WhatsApp', available: false }
+                            ].map((ch) => (
+                              <div key={ch.label} className="flex items-center justify-between gap-3 p-3 border border-white/5 rounded-xs bg-black/30">
+                                <span className="text-[12px] text-zinc-300">{ch.label}</span>
+                                <span className="text-[9px] font-mono uppercase tracking-wider text-zinc-500 border border-white/10 px-2 py-0.5 rounded-xs">{isAr ? 'غير متاح' : 'Unavailable'}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
                         <AccountSettingsSection 
                           currentUser={currentUser} 
                           onUpdateCurrentUser={onUpdateCurrentUser} 
