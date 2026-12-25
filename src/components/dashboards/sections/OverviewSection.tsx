@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,

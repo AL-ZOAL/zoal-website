@@ -621,6 +621,11 @@ export default function Dashboards({
     wishlistActionError,
     wishlistAddingId,
     wishlistSearch,
+    User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
+    MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
+    Clock, CreditCard, X, Gift, ClipboardList, Check, Mail, PackageCheck, LogOut,
+    Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
+    Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle,
   };
 
 

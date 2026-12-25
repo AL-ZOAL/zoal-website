@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
@@ -8,7 +7,8 @@ import {
   Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
   Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle
 } from 'lucide-react';
-import { useDashboard } from '../DashboardContext';
+import { useDashboard } from '../DashboardContext'
+import EnterpriseOrderManagement from '../../EnterpriseOrderManagement';
 import { formatCurrency } from '../../../utils';
 import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
 
