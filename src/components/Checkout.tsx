@@ -75,6 +75,7 @@ export default function Checkout({
   const [email, setEmail] = useState(''); // Optional now
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
+  const [deliverySlot, setDeliverySlot] = useState('');
   const [region, setRegion] = useState('');
   const [address, setAddress] = useState('');
 
@@ -1224,7 +1225,8 @@ export default function Checkout({
       city: city || activeAddress.city,
       district: activeAddress.district || '',
       postalCode: '',
-      deliveryMethod: deliveryOption === 'local' ? 'Local Delivery' : 'Regional Delivery'
+      deliveryMethod: deliveryOption === 'local' ? 'Local Delivery' : 'Regional Delivery',
+      deliverySlot: deliverySlot || ''
     } as any; // Cast as any to pass expanded fields comfortably
 
     Promise.resolve(onOrderSuccess(newOrder)).finally(() => {
@@ -2848,6 +2850,41 @@ export default function Checkout({
                   )}
                 </span>
               </label>
+            </div>
+
+            {/* Optional delivery slot (gift/corporate orders) */}
+            <div className="border border-white/5 rounded-sm p-3 space-y-2 bg-black/30">
+              <label className="text-[10px] text-zinc-300 uppercase tracking-widest block font-semibold">
+                {i18n.language === 'ar' ? 'موعد التوصيل المفضل (اختياري)' : 'Preferred delivery slot (optional)'}
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  value={deliverySlot ? deliverySlot.split(' ')[0] : ''}
+                  onChange={(e) => {
+                    const date = e.target.value;
+                    const time = deliverySlot.includes(' ') ? deliverySlot.split(' ').slice(1).join(' ') : '';
+                    setDeliverySlot(date ? `${date}${time ? ' ' + time : ''}` : time);
+                  }}
+                  className="bg-black border border-white/10 rounded-xs p-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]/50"
+                />
+                <select
+                  value={deliverySlot.includes(' ') ? deliverySlot.split(' ').slice(1).join(' ') : ''}
+                  onChange={(e) => {
+                    const time = e.target.value;
+                    const date = deliverySlot ? deliverySlot.split(' ')[0] : '';
+                    setDeliverySlot(date && time ? `${date} ${time}` : time || date);
+                  }}
+                  className="bg-black border border-white/10 rounded-xs p-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]/50 font-sans"
+                >
+                  <option value="">{i18n.language === 'ar' ? 'أي وقت' : 'Any time'}</option>
+                  <option value="09:00-12:00">{i18n.language === 'ar' ? 'صباحاً (9-12)' : 'Morning (9-12)'}</option>
+                  <option value="12:00-15:00">{i18n.language === 'ar' ? 'ظهراً (12-3)' : 'Midday (12-3)'}</option>
+                  <option value="15:00-18:00">{i18n.language === 'ar' ? 'عصراً (3-6)' : 'Afternoon (3-6)'}</option>
+                  <option value="18:00-21:00">{i18n.language === 'ar' ? 'مساءً (6-9)' : 'Evening (6-9)'}</option>
+                </select>
+              </div>
+              <p className="text-[9px] text-zinc-500">{i18n.language === 'ar' ? 'سيتم بذل جهد لاحترام الموعد المفضل (غير مضمون).' : 'We will try to honour the preferred slot (not guaranteed).'}</p>
             </div>
 
             {/* Helper note shown while terms are not accepted */}
