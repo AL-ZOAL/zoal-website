@@ -7,7 +7,7 @@ import {
   Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
   Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar,
   PieChart, Pie, Cell
@@ -69,6 +69,20 @@ interface DashboardsProps {
   SupabaseStoragePanel?: React.ComponentType<any>;
 }
 
+import { DashboardProvider } from './dashboards/DashboardContext';
+import OverviewSection from './dashboards/sections/OverviewSection';
+import OrdersSection from './dashboards/sections/OrdersSection';
+import WishlistSection from './dashboards/sections/WishlistSection';
+import AddressesSection from './dashboards/sections/AddressesSection';
+import ProfileSection from './dashboards/sections/ProfileSection';
+import SettingsSection from './dashboards/sections/SettingsSection';
+
+import TrackSection from './dashboards/sections/TrackSection';
+import NotificationsSection from './dashboards/sections/NotificationsSection';
+import SupportSection from './dashboards/sections/SupportSection';
+import ReviewsSection from './dashboards/sections/ReviewsSection';
+import InvoicesSection from './dashboards/sections/InvoicesSection';
+
 export default function Dashboards({
   currentUser,
   orders,
@@ -105,6 +119,7 @@ export default function Dashboards({
   const brandName = 'ZOAL';
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
+  const prefersReducedMotion = useReducedMotion();
   const allProducts = useGlobalProducts();
   // Assume currentUser has a 'role' property: 'customer' | 'admin'
   const userRole = currentUser ? (currentUser as any).role || 'customer' : null;
@@ -200,14 +215,26 @@ export default function Dashboards({
 
   // --- CUSTOMER DASHBOARD INTEGRATIONS ---
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'Pending' | 'Preparing' | 'Shipped' | 'Completed' | 'Cancelled'>('all');
   const [wishlistSearch, setWishlistSearch] = useState('');
+    const [wishlistAddingId, setWishlistAddingId] = useState<string | null>(null);
+  const [wishlistActionError, setWishlistActionError] = useState<string | null>(null);
 
   const [authoritativeCustomerOrders, setAuthoritativeCustomerOrders] = useState<Order[]>([]);
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(false);
   const [customerOrdersError, setCustomerOrdersError] = useState<string | null>(null);
+  const [customerOrdersRetryKey, setCustomerOrdersRetryKey] = useState(0);
 
   // These refs keep the latest data without making the orders request re-run on every render.
   const allProductsRef = useRef<any[]>(allProducts || []);
@@ -277,7 +304,7 @@ export default function Dashboards({
             shipping: Number(row.shipping_cost || 0),
             discount: Number(row.discount_amount || 0),
             total: Number(row.total_amount || 0),
-            status: statusMap[rawStatus] || 'Pending',
+            status: (statusMap[rawStatus] || (rawStatus ? rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).replace(/_/g, ' ') : 'Unknown')) as Order['status'],
             customerName: user.name || 'Customer',
             email: user.email || '',
             phone: user.phone || '',
@@ -302,7 +329,7 @@ export default function Dashboards({
 
     void loadCustomerOrders();
     return () => { cancelled = true; };
-  }, [currentUser?.id, userRole]);
+  }, [currentUser?.id, userRole, customerOrdersRetryKey]);
 
   const customerOrders = useMemo(() => authoritativeCustomerOrders, [authoritativeCustomerOrders]);
   const customerOrdersStatus = customerOrdersLoading ? 'loading' : customerOrdersError ? 'error' : customerOrders.length === 0 ? 'empty' : 'success';
@@ -483,6 +510,131 @@ export default function Dashboards({
   }, [allProducts, wishlist]);
 
   if (!userRole) {
+  const ctx = {
+    SupabaseStoragePanel,
+    activeDashboardTab,
+    activeNotificationEngine,
+    allProducts,
+    authoritativeCustomerOrders,
+    brandName,
+    copiedSchema,
+    currentPage,
+    currentUser,
+    customerOrders,
+    customerOrdersError,
+    customerOrdersLoading,
+    customerOrdersRetryKey,
+    customerReviews,
+    customerStatusLabel,
+    customerSubTab,
+    deliveryZones,
+    editingReviewId,
+    fallbackNotificationEngine,
+    fetchSupabaseStatus,
+    fetchingStatus,
+    formatAccountDate,
+    formatCurrency,
+    formatMemberSince,
+    formatPhone,
+    groupMetrics,
+    handleCopySchema,
+    handleSyncData,
+    i18n,
+    initialSubTab,
+    inventoryStatusList,
+    isAr,
+    memberSinceFormatter,
+    notificationEngine,
+    onAddToCart,
+    onLogout,
+    onOpenNotifications,
+    onSelectProduct,
+    onToggleWishlist,
+    onUpdateCurrentUser,
+    onUpdateDeliveryZones,
+    onUpdateOrderStatus,
+    orderSearch,
+    orderStatusFilter,
+    orders,
+    prefersReducedMotion,
+    returnsConfig,
+    selectedBranchFilter,
+    selectedDetailedOrder,
+    selectedInvoice,
+    selectedOrder,
+    selectedStaffOrder,
+    setActiveDashboardTab,
+    setAuthModalOpen,
+    setAuthoritativeCustomerOrders,
+    setCurrentPage,
+    setCustomerOrdersError,
+    setCustomerOrdersLoading,
+    setCustomerOrdersRetryKey,
+    setCustomerReviews,
+    setCustomerSubTab,
+    setEditingReviewId,
+    setLocalReturnsConfig,
+    setLocalShippingConfig,
+    setOrderSearch,
+    setOrderStatusFilter,
+    setOrders,
+    setSelectedBranchFilter,
+    setSelectedDetailedOrder,
+    setSelectedInvoice,
+    setSelectedOrder,
+    setSelectedStaffOrder,
+    setSidebarOpen,
+    setStaffCustomerSearch,
+    setStaffDutyStatus,
+    setStaffInventoryFilter,
+    setStaffLogs,
+    setStaffNotificationFilter,
+    setStaffNotificationSearch,
+    setStaffOrderSearch,
+    setStaffOrderStatusFilter,
+    setStaffProductCategoryFilter,
+    setStaffProductSearch,
+    setStaffSidebarOpen,
+    setStaffSubTab,
+    setWishlistActionError,
+    setWishlistAddingId,
+    setWishlistSearch,
+    settings,
+    shippingConfig,
+    sidebarGroups,
+    sidebarOpen,
+    staffCustomerSearch,
+    staffDutyStatus,
+    staffInventoryFilter,
+    staffLogs,
+    staffNotificationFilter,
+    staffNotificationSearch,
+    staffOrderSearch,
+    staffOrderStatusFilter,
+    staffProductCategoryFilter,
+    staffProductSearch,
+    staffSidebarOpen,
+    staffSubTab,
+    supabaseStatus,
+    syncError,
+    syncResult,
+    syncingData,
+    t,
+    uniqueCustomers,
+    userRole,
+    userWishlistProducts,
+    wishlist,
+    wishlistActionError,
+    wishlistAddingId,
+    wishlistSearch,
+    User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
+    MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
+    Clock, CreditCard, X, Gift, ClipboardList, Check, Mail, PackageCheck, LogOut,
+    Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
+    Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle,
+  };
+
+
     return (
       <div className="bg-black text-white min-h-screen pt-[80px] sm:pt-[84px] md:pt-[88px] lg:pt-[92px] pb-20 flex items-center justify-center">
         <div className="text-center p-8 border border-white/5 rounded-sm max-w-md w-full mx-4 bg-zinc-950/40 backdrop-blur-md relative">
@@ -519,7 +671,7 @@ export default function Dashboards({
 
   return (
     <div className={`bg-black text-white min-h-screen mt-[10px] md:mt-0 pb-10 md:pb-20 ${activeDashboardTab === 'admin' ? 'pt-1.5 lg:pt-10' : 'pt-4 md:pt-10'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         
         {/* Dynamic Multi-Dashboard Tab Switcher (Apple/Rolex inspired) */}
         <div className={`hidden md:flex flex-col md:flex-row items-center justify-between border-b border-white/5 gap-1.5 md:gap-6 ${activeDashboardTab === 'customer' && customerSubTab === 'overview' && userRole !== 'admin' && userRole !== 'staff' ? 'hidden' : ''} ${
@@ -595,8 +747,10 @@ export default function Dashboards({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <button 
                     onClick={() => { setSidebarOpen(true); }}
-                    className="p-1 -ml-1 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none shrink-0"
+                    className="p-1 -ml-1 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] shrink-0"
                     aria-label="Open Sidebar Menu"
+                    aria-expanded={sidebarOpen}
+                    aria-controls="customer-mobile-drawer"
                   >
                     <Menu className="w-4 h-4" />
                   </button>
@@ -677,8 +831,10 @@ export default function Dashboards({
               <div className="flex items-center gap-4">
                 <button 
                   onClick={() => { setSidebarOpen(true); }}
-                  className="lg:hidden p-2 -ml-2 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none"
+                  className="lg:hidden p-2 -ml-2 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
                   aria-label="Open Sidebar Menu"
+                  aria-expanded={sidebarOpen}
+                  aria-controls="customer-mobile-drawer"
                 >
                   <Menu className="w-5 h-5" />
                 </button>
@@ -797,7 +953,7 @@ export default function Dashboards({
             <div className="flex flex-col lg:flex-row gap-8 items-start relative">
               
               {/* 1. DESKTOP SIDEBAR */}
-              <div className="hidden lg:block w-64 shrink-0 bg-zinc-950 border border-white/5 rounded-sm p-4 space-y-4">
+              <nav aria-label={isAr ? 'التنقل في لوحة التحكم' : 'Dashboard navigation'} className="hidden lg:block w-64 shrink-0 bg-zinc-950 border border-white/5 rounded-sm p-4 space-y-4">
                 <div>
                   <div className="space-y-4">
                     {sidebarGroups.map((group, groupIdx) => (
@@ -815,7 +971,7 @@ export default function Dashboards({
                                 setSelectedOrder(null);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className={`w-full text-start py-2.5 px-3 flex items-center gap-3 text-[12px] font-sans tracking-normal transition-all rounded-sm cursor-pointer ${
+                              className={`w-full text-start py-2.5 px-3 flex items-center gap-3 text-[12px] font-sans tracking-normal transition-all rounded-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                                 customerSubTab === item.id 
                                   ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-semibold border border-[#D4AF37]/25' 
                                   : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
@@ -842,7 +998,7 @@ export default function Dashboards({
                     <span>{isAr ? 'إنهاء الجلسة والخروج' : 'Log Out Session'}</span>
                   </button>
                 )}
-              </div>
+              </nav>
 
               {/* 2. MOBILE DRAWER SIDEBAR */}
               <AnimatePresence>
@@ -855,15 +1011,20 @@ export default function Dashboards({
                       exit={{ opacity: 0 }}
                       onClick={() => setSidebarOpen(false)}
                       className="fixed inset-0 bg-black z-50 lg:hidden"
+                      aria-hidden="true"
                     />
                     
                     {/* Drawer Content */}
                     <motion.div
-                      initial={{ x: '-100%' }}
+                      initial={prefersReducedMotion ? false : { x: isAr ? '100%' : '-100%' }}
                       animate={{ x: 0 }}
-                      exit={{ x: '-100%' }}
-                      transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                      className="fixed top-0 bottom-0 left-0 w-72 bg-zinc-950 border-r border-white/5 z-50 p-5 flex flex-col justify-between lg:hidden text-left overflow-y-auto"
+                      exit={prefersReducedMotion ? false : { x: isAr ? '100%' : '-100%' }}
+                      transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 220 }}
+                      id="customer-mobile-drawer"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={isAr ? 'قائمة التنقل' : 'Navigation menu'}
+                      className={`fixed top-0 bottom-0 ${isAr ? 'right-0 border-l' : 'left-0 border-r'} w-72 bg-zinc-950 border-white/5 z-50 p-5 flex flex-col justify-between lg:hidden ${isAr ? 'text-right' : 'text-left'} overflow-y-auto`}
                     >
                       <div className="space-y-6">
                         {/* Drawer Header */}
@@ -919,7 +1080,7 @@ export default function Dashboards({
                           onClick={() => {
                             onLogout();
                           }}
-                          className="w-full text-left py-3 px-3 flex items-center gap-3 text-[9px] font-display uppercase tracking-[0.15em] transition-all rounded-xs text-rose-500/80 hover:text-rose-400 hover:bg-rose-950/20 border-t border-white/5 cursor-pointer mt-6"
+                          className={`w-full ${isAr ? 'text-right' : 'text-left'} py-3 px-3 flex items-center gap-3 text-[9px] font-display uppercase tracking-[0.15em] transition-all rounded-xs text-rose-500/80 hover:text-rose-400 hover:bg-rose-950/20 border-t border-white/5 cursor-pointer mt-6`}
                         >
                           <LogOut className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                           <span>{isAr ? 'إنهاء الجلسة والخروج' : 'Log Out Session'}</span>
@@ -933,200 +1094,14 @@ export default function Dashboards({
               {/* 3. MAIN DASHBOARD CONTENT PANEL */}
               <div className="flex-1 w-full min-w-0 bg-zinc-950/40 border border-white/[0.06] rounded-sm p-4 sm:p-7 lg:p-8 min-h-[500px]">
                 
+<DashboardProvider value={ctx}>
                 <AnimatePresence mode="wait">
                   
                   {/* TAB 1: OVERVIEW / DASHBOARD HOME */}
-                  {customerSubTab === 'overview' && (
-                    <motion.div
-                      key="overview-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4 sm:space-y-3.5 text-left"
-                    >
-                      {/* Welcome Banner Card */}
-                      <div className="relative overflow-hidden bg-gradient-to-br from-zinc-950 via-zinc-900 to-black border border-[#D4AF37]/20 rounded-xs p-1.5 xs:p-2 sm:p-6 md:py-3 md:px-4 shadow-2xl md:-mt-5 lg:-mt-5">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37] opacity-5 blur-2xl rounded-full pointer-events-none"></div>
-                        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 relative z-10 text-center sm:text-left">
-                          
-                          {/* Avatar Display */}
-                          <div className="hidden md:flex w-10 h-10 sm:w-16 sm:h-16 rounded-full border-2 border-[#D4AF37] overflow-hidden bg-zinc-950 items-center justify-center text-base sm:text-xl font-bold text-[#D4AF37] shadow-[0_0_15px_rgba(212,175,55,0.15)] shrink-0 relative group">
-                            {currentUser?.name?.[0]?.toUpperCase() || 'U'}
-                            <div className="absolute inset-0 bg-black/60 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer" title={isAr ? 'تغيير الصورة' : 'Change Photo'}>
-                              <Camera className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-[#D4AF37]" />
-                            </div>
-                          </div>
-
-                          <div className="space-y-0.5 sm:space-y-1 w-full">
-                            <h2 className="text-white font-display uppercase font-bold text-[11px] sm:text-lg tracking-tight sm:tracking-wider leading-tight mb-0.5 sm:mb-1">
-                              <span className="md:hidden">
-                                {isAr ? (
-                                  <>أهلاً بك مجدداً، <span className="text-[#D4AF37]">{currentUser?.name || 'عميلنا العزيز'}</span></>
-                                ) : (
-                                  <>Welcome back, <span className="text-[#D4AF37]">{currentUser?.name || 'Customer'}</span></>
-                                )}
-                              </span>
-                              <span className="hidden md:inline">
-                                {isAr ? <>أهلاً بك مجدداً،<br /></> : 'Welcome back,' + '\n'}
-                                <span className="text-[#D4AF37]">{currentUser?.name || (isAr ? 'عميلنا العزيز' : 'Customer')}</span>
-                              </span>
-                            </h2>
-                            <p className="text-zinc-400 text-[8.5px] sm:text-xs leading-tight sm:leading-normal max-w-xl">
-                              {isAr 
-                                ? 'أدر طلباتك، وعناوين التوصيل، وقائمة المفضلة، وإعدادات الحساب من مكان واحد وبكل سهولة.' 
-                                : 'Manage your orders, addresses, wishlist and account from one place.'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Privilege Stats Widgets Grid */}
-                                              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                        {[
-                          { id: 'orders', label: isAr ? 'طلباتي' : 'Orders', value: customerOrders.length, desc: isAr ? 'عرض سجل الطلبات بالكامل' : 'View order history', icon: ClipboardList, color: 'text-[#D4AF37]' },
-                          { id: 'wishlist', label: isAr ? 'المفضلة' : t('nav.wishlist', { defaultValue: 'My Wishlist' }), value: wishlist.length, desc: isAr ? 'القطع المحفوظة لشرائها لاحقاً' : 'Your saved items', icon: Heart, color: 'text-rose-500' },
-                          { id: 'reviews', label: isAr ? 'التقييمات' : 'Reviews', value: customerReviews.length, desc: isAr ? 'آرائي حول المنتجات' : 'My product feedback', icon: Star, color: 'text-orange-400' },
-                          { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', value: activeNotificationEngine.unreadCount, desc: isAr ? 'تنبيهات وتحديثات الحساب' : 'Account alerts', icon: Bell, color: 'text-blue-500' },
-                        ].map((stat) => {
-                          const Icon = stat.icon;
-                          return (
-                            <button
-                              key={stat.id}
-                              onClick={() => {
-                                setCustomerSubTab(stat.id);
-                                setSelectedOrder(null);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className="bg-[#0b0a09] border border-white/[0.06] hover:border-[#D4AF37]/30 hover:bg-zinc-950 duration-300 p-3 sm:p-4 rounded-sm text-center relative group cursor-pointer flex flex-col justify-between gap-2 min-h-[96px] sm:min-h-[132px] focus:outline-none"
-                            >
-                              <div>
-                                <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 mx-auto mb-0.5 sm:mb-1 ${stat.color} group-hover:scale-115 duration-300`} />
-                                <span className="text-[11px] sm:text-xs font-semibold text-white block leading-snug">{stat.label}</span>
-                                <span className="text-[10px] text-zinc-500 block leading-snug mt-1 max-w-[130px] mx-auto font-sans font-normal hidden sm:block">{stat.desc}</span>
-                              </div>
-                              <span className="text-lg sm:text-2xl text-[#D4AF37] font-bold tracking-tight tabular-nums block">{stat.value}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Main Overview Split Layout */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        
-                        {/* Left Side: Recent Orders Summary */}
-                        <div className="lg:col-span-8 bg-[#0b0a09]/50 border border-white/5 rounded-xs p-5 space-y-4">
-                          <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                            <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-wider flex items-center gap-2">
-                              <ClipboardList className="w-4 h-4 text-[#D4AF37]" /> {isAr ? 'الطلبات الأخيرة' : 'Recent Orders'}
-                            </h3>
-                            <button
-                              onClick={() => setCustomerSubTab('orders')}
-                              className="text-[#D4AF37] hover:text-white text-[9px] uppercase tracking-widest font-mono duration-200"
-                            >
-                              {isAr ? 'عرض الكل' : 'See All'}
-                            </button>
-                          </div>
-
-                          <div className="space-y-3">
-                            {customerOrdersLoading ? (
-                              <div className="p-8 text-center border border-white/5 rounded-xs">
-                                <Loader2 className="w-5 h-5 text-[#D4AF37] animate-spin mx-auto mb-2" />
-                                <p className="text-[10px] text-zinc-500">{isAr ? 'جارٍ تحميل طلباتك...' : 'Loading your orders...'}</p>
-                              </div>
-                            ) : customerOrdersError ? (
-                              <div className="p-8 text-center border border-rose-500/10 rounded-xs bg-rose-500/[0.02]">
-                                <AlertCircle className="w-5 h-5 text-rose-400 mx-auto mb-2" />
-                                <p className="text-[10px] text-zinc-400">{isAr ? 'تعذر تحميل الطلبات.' : 'Unable to load your orders.'}</p>
-                                <button
-                                  onClick={() => window.location.reload()}
-                                  className="mt-3 px-4 py-1.5 border border-white/10 hover:border-[#D4AF37]/30 text-zinc-300 hover:text-white text-[8px] font-bold uppercase tracking-widest rounded-xs"
-                                >
-                                  {isAr ? 'إعادة المحاولة' : 'Retry'}
-                                </button>
-                              </div>
-                            ) : customerOrders.length === 0 ? (
-                              <div className="p-8 text-center border border-dashed border-white/5 rounded-xs">
-                                <p className="text-[10px] text-zinc-500">{isAr ? 'لا توجد طلبات حديثة بعد.' : 'No recent orders yet.'}</p>
-                                <p className="text-[9px] text-zinc-600 mt-1">{isAr ? 'ابدأ التسوق لتسجيل طلبك الأول معنا.' : 'Start shopping to place your first order.'}</p>
-                                <button
-                                  onClick={() => setCurrentPage('store')}
-                                  className="mt-3 px-4 py-1.5 bg-[#D4AF37] hover:bg-white text-black text-[8px] font-bold uppercase tracking-widest rounded-xs"
-                                >
-                                  {isAr ? 'تسوق الآن' : 'Shop Now'}
-                                </button>
-                              </div>
-                            ) : (
-                              customerOrders.slice(0, 2).map((order) => (
-                                <div key={order.id} className="p-3 bg-black border border-white/5 rounded-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#D4AF37]/20 duration-300" dir={isAr ? 'rtl' : 'ltr'}>
-                                  <div className="min-w-0">
-                                    <span className="text-white text-[11px] font-semibold block break-all">{isAr ? `طلب ${order.id}` : `Order ${order.id}`}</span>
-                                    <span className="text-[10px] text-zinc-500 block mt-0.5">
-                                      {formatAccountDate(order.date, isAr)} · {order.items.reduce((acc, item) => acc + item.quantity, 0)} {isAr ? 'قطعة' : 'items'}
-                                    </span>
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 justify-between sm:justify-end">
-                                    <span className="text-white text-xs font-semibold tabular-nums whitespace-nowrap">{formatCurrency(order.total)} {isAr ? 'ر.س' : 'SAR'}</span>
-                                    <span className={`px-2.5 py-1 border text-[10px] rounded-sm font-medium whitespace-nowrap ${
-                                      order.status === 'Completed' ? 'border-emerald-500/35 text-emerald-400 bg-emerald-500/5' :
-                                      order.status === 'Cancelled' ? 'border-rose-500/35 text-rose-400 bg-rose-500/5' :
-                                      'border-amber-500/35 text-amber-400 bg-amber-500/5'
-                                    }`}>
-                                      {customerStatusLabel(order.status, isAr)}
-                                    </span>
-                                    <button
-                                      onClick={() => { setSelectedOrder(order); setCustomerSubTab('orders'); }}
-                                      className="p-1 border border-white/10 hover:border-[#D4AF37]/30 text-zinc-400 hover:text-white rounded-xs duration-200"
-                                      title={isAr ? 'تفاصيل الطلب' : 'Review details'}
-                                    >
-                                      <ArrowUpRight className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Right Side: Quick Action Suite */}
-                        <div className="lg:col-span-4 bg-[#0b0a09]/50 border border-white/5 rounded-xs p-5 space-y-4">
-                          <h3 className="text-white text-[10px] uppercase font-display font-bold tracking-wider border-b border-white/5 pb-2 flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-[#D4AF37]" /> {isAr ? 'إجراءات سريعة' : 'Quick Actions'}
-                          </h3>
-                          <div className="grid grid-cols-1 gap-2.5">
-                            {[
-                              { label: isAr ? 'تسوق الآن' : 'Shop Now', action: () => setCurrentPage('store'), desc: isAr ? 'تصفح أحدث القطع والروائع الفاخرة' : 'Browse latest premium creations' },
-                              { label: isAr ? 'تتبع الطلبات' : 'Track an order', action: () => { setCustomerSubTab('track'); setSelectedOrder(null); }, desc: isAr ? 'تابع حالة الشحن والتوصيل' : 'Follow delivery and shipping status' },
-                              { label: isAr ? 'المفضلة' : 'My wishlist', action: () => { setCustomerSubTab('wishlist'); setSelectedOrder(null); }, desc: isAr ? 'راجع القطع التي حفظتها' : 'See the items you saved' },
-                              { label: isAr ? 'إضافة عنوان' : 'Add an address', action: () => { setCustomerSubTab('addresses'); setSelectedOrder(null); }, desc: isAr ? 'أضف عنوان توصيل أو عدّله' : 'Add or edit a delivery address' },
-                              { label: isAr ? 'كتابة تقييم' : 'Write a review', action: () => { setCustomerSubTab('reviews'); setSelectedOrder(null); }, desc: isAr ? 'أخبرنا برأيك في منتج اشتريته' : 'Tell us about a product you bought' }
-                            ].map((act, i) => (
-                              <button
-                                key={i}
-                                onClick={act.action}
-                                className="w-full text-left p-2.5 bg-black hover:bg-[#D4AF37]/5 border border-white/5 hover:border-[#D4AF37]/25 rounded-xs duration-200 flex justify-between items-center group cursor-pointer"
-                                dir={isAr ? 'rtl' : 'ltr'}
-                              >
-                                <div>
-                                  <span className="text-white font-display uppercase tracking-wider text-[9px] font-bold group-hover:text-[#D4AF37] transition-colors">{act.label}</span>
-                                  <span className="text-[10px] text-zinc-500 block leading-snug mt-0.5">{act.desc}</span>
-                                </div>
-                                <ChevronRight className={`w-3.5 h-3.5 text-zinc-600 group-hover:text-[#D4AF37] transition-all ${isAr ? 'group-hover:-translate-x-0.5 rotate-180' : 'group-hover:translate-x-0.5'}`} />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
+                  <OverviewSection ctx={ctx} />
 
                   {/* TAB 2: MY ORDERS & ORDER DETAILS */}
-                  {customerSubTab === 'orders' && (
-                    <EnterpriseOrderManagement
-                      currentUser={currentUser}
-                      orders={orders}
-                      setOrders={setOrders}
-                    />
-                  )}
+                  <OrdersSection ctx={ctx} />
 
                   {/* DEPRECATED OLD ORDER VIEW */}
                   {false && customerSubTab === 'orders' && (
@@ -1171,7 +1146,7 @@ export default function Dashboards({
                                         className="w-12 h-12 object-cover bg-zinc-900 border border-white/5 rounded-xs shrink-0"
                                         containerClassName="w-12 h-12 relative rounded-xs overflow-hidden shrink-0"
                                       />
-                                      <div className="flex-1 min-w-0 text-left">
+                                      <div className="flex-1 min-w-0 text-start">
                                         <h4 className="text-white text-xs font-semibold truncate">{it.name}</h4>
                                         <p className="text-[9px] text-zinc-500 font-mono mt-0.5">
                                           Quantity: {it.quantity} • Option: {it.selectedOption || 'Standard'}
@@ -1400,717 +1375,36 @@ export default function Dashboards({
                   )}
 
                   {/* TAB 3: TRACK ACTIVE SHIPMENTS */}
-                  {customerSubTab === 'track' && (
-                    <motion.div
-                      key="track-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4"
-                    >
-                      <div className="bg-[#0b0a09]/60 border border-white/[0.06] rounded-sm p-4 sm:p-6 text-start">
-                        <TrackOrder 
-                          orders={customerOrders} 
-                          setCurrentPage={setCurrentPage} 
-                          isEmbedded={true} 
-                        />
-                      </div>
-                    </motion.div>
-                  )}
+                  <TrackSection ctx={ctx} />
 
                   {/* TAB 4: WISHLIST VIEW */}
-                  {customerSubTab === 'wishlist' && (
-                    <motion.div
-                      key="wishlist-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4 text-left"
-                    >
-                      <div className="bg-[#0b0a09]/40 border border-white/5 rounded-xs p-4 flex gap-4 items-center justify-between mb-2">
-                        <div className="relative w-full max-w-sm">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                          <input
-                            type="text"
-                            placeholder={isAr ? 'البحث في العناصر المحفوظة...' : 'Search saved items...'}
-                            value={wishlistSearch}
-                            onChange={(e) => setWishlistSearch(e.target.value)}
-                            className="w-full bg-black border border-white/10 rounded-xs py-2 pl-10 pr-4 text-xs text-white focus:outline-none focus:border-[#D4AF37]/35 font-sans"
-                          />
-                        </div>
-                        <span className="text-zinc-400 text-[11px] whitespace-nowrap">{wishlist.length} {isAr ? 'قطعة' : 'items'}</span>
-                      </div>
-
-                      {wishlist.length === 0 ? (
-                        <div className="p-12 text-center border border-dashed border-white/5 bg-zinc-950/25 rounded-sm">
-                          <Bookmark className="w-8 h-8 text-zinc-500 mx-auto mb-3 opacity-20" />
-                          <h4 className="text-white text-xs font-display uppercase tracking-wider">{isAr ? 'قائمة المفضلة فارغة حالياً' : t('wishlist.empty', { defaultValue: 'Your Wishlist is Empty' })}</h4>
-                          <p className="text-zinc-500 text-[10px] mt-2 mb-4 max-w-[220px] mx-auto">{isAr ? 'احفظ القطع والروائع الفاخرة التي تنال إعجابك هنا للوصول إليها وشرائها لاحقاً.' : t('wishlist.empty_desc', { defaultValue: 'Save items you love here to easily find or purchase them later.' })}</p>
-                          <button
-                            onClick={() => setCurrentPage('store')}
-                            className="px-6 py-2.5 bg-[#D4AF37] hover:bg-white text-black text-[9px] font-bold uppercase tracking-widest rounded-xs transition-all duration-300 cursor-pointer"
-                          >
-                            {isAr ? 'تصفح واستكشف المنتجات' : t('wishlist.browse', { defaultValue: 'Explore Products' })}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {allProducts
-                            .filter((p) => wishlist.includes(p.id) && (p.name || '').toLowerCase().includes(wishlistSearch.toLowerCase()))
-                            .map((product) => (
-                              <div key={product.id} className="p-4 border border-white/5 bg-[#0b0a09] rounded-xs flex gap-4 hover:border-[#D4AF37]/20 duration-300 items-center">
-                                <SafeImage
-                                  product={product}
-                                  alt={product.name}
-                                  className="w-16 h-16 object-cover bg-zinc-900 border border-white/5 rounded-xs shrink-0"
-                                  containerClassName="w-16 h-16 relative rounded-xs overflow-hidden shrink-0"
-                                />
-                                <div className="flex-1 min-w-0 text-left">
-                                  <span className="text-[10px] tracking-wide text-[#D4AF37]/90">{product.category}</span>
-                                  <h4 className="text-white text-[13px] font-medium truncate mt-0.5">{product.name}</h4>
-                                  <span className="text-zinc-300 font-semibold text-[12px] mt-1 block tabular-nums">{formatCurrency(product.price)} {isAr ? 'ر.س' : 'SAR'}</span>
-                                  
-                                  <div className="flex gap-2 mt-3">
-                                    <button
-                                      onClick={() => {
-                                        onAddToCart(product, 1);
-                                      }}
-                                      className="px-3 py-1.5 bg-[#D4AF37] hover:bg-white text-black text-[8.5px] font-bold uppercase tracking-wider rounded-xs cursor-pointer"
-                                    >
-                                      {isAr ? 'إضافة للسلة' : 'Add to Cart'}
-                                    </button>
-                                    <button
-                                      onClick={() => {
-                                        onToggleWishlist(product.id);
-                                      }}
-                                      className="px-3 py-1.5 border border-white/5 hover:border-rose-500/30 text-zinc-400 hover:text-rose-400 text-[8.5px] font-bold uppercase tracking-wider rounded-xs cursor-pointer"
-                                    >
-                                      {isAr ? 'إزالة' : 'Remove'}
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
+                  <WishlistSection ctx={ctx} />
 
                   {/* TAB 5: SAVED ADDRESS COORD MANAGER */}
-                  {customerSubTab === 'addresses' && (
-                    <motion.div
-                      key="addresses-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4"
-                    >
-                      <AddressSection 
-                        currentUser={currentUser} 
-                        onUpdateCurrentUser={onUpdateCurrentUser} 
-                      />
-                    </motion.div>
-                  )}
+                  <AddressesSection ctx={ctx} />
 
                   {/* TAB 6: PROFILE DETAILS */}
-                  {customerSubTab === 'profile' && (
-                    <motion.div
-                      key="profile-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left"
-                    >
-                      {/* Profile Information */}
-                      <div className="space-y-1.5">
-                        <p className="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]/80 font-semibold">{isAr ? 'حسابي' : 'My Account'}</p>
-                        <h2 className="text-xl sm:text-2xl font-display font-semibold text-white tracking-wide">{isAr ? 'ملفي الشخصي' : 'My Profile'}</h2>
-                        <p className="text-xs sm:text-[13px] text-zinc-400 leading-relaxed max-w-xl">
-                          {isAr ? 'راجع بياناتك الشخصية وعنوان التوصيل الافتراضي وإعدادات حسابك.' : 'Review your personal details, default address and account preferences.'}
-                        </p>
-                      </div>
-
-                      <div className="bg-[#0b0a09] border border-white/[0.06] rounded-sm p-5 sm:p-7 space-y-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-white/[0.06]">
-                          {/* Profile Photo */}
-                          <div className="w-20 h-20 rounded-full border border-[#D4AF37]/60 ring-1 ring-white/5 overflow-hidden bg-zinc-950 flex items-center justify-center text-2xl shrink-0 relative select-none text-[#D4AF37] font-semibold">
-                            {currentUser?.name?.[0]?.toUpperCase() || 'U'}
-                          </div>
-
-                          <div className="min-w-0 flex-1 text-center sm:text-start space-y-1.5">
-                            <h3 className="text-white font-display font-semibold text-lg tracking-wide break-words">{currentUser?.name || (isAr ? 'عميل زول' : 'ZOAL Customer')}</h3>
-                            <p className="text-[12px] text-zinc-400 break-all" dir="ltr">{currentUser?.email}</p>
-                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10px] font-medium">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> {isAr ? 'حساب نشط' : 'Active account'}
-                              </span>
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={() => setCustomerSubTab('settings')}
-                            className="shrink-0 self-center sm:self-start px-4 py-2 border border-[#D4AF37]/50 hover:bg-[#D4AF37] hover:text-black text-[#D4AF37] text-[10px] font-semibold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
-                          >
-                            {isAr ? 'تعديل البيانات' : 'Edit details'}
-                          </button>
-                        </div>
-
-                        {/* Grid Fields */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-white/[0.06] border border-white/[0.06] rounded-sm overflow-hidden text-xs font-sans">
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'الاسم بالكامل' : 'Full name'}</span>
-                            <span className="text-white font-medium text-[13px] break-words">{currentUser?.name || (isAr ? 'غير متوفر' : 'Not provided')}</span>
-                          </div>
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5 min-w-0">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'البريد الإلكتروني' : 'Email address'}</span>
-                            <span className="text-zinc-200 text-[13px] break-all" dir="ltr">{currentUser?.email || '—'}</span>
-                          </div>
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'رقم الجوال' : 'Phone number'}</span>
-                            <span className="text-zinc-200 text-[13px] tabular-nums" dir="ltr">
-                              {formatPhone(currentUser?.phone) || (isAr ? 'لم يتم إضافة رقم' : 'No phone added')}
-                            </span>
-                          </div>
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'تاريخ الانضمام' : 'Member since'}</span>
-                            <span className="text-zinc-200 text-[13px]">{formatMemberSince((currentUser as any)?.created_at)}</span>
-                          </div>
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'اللغة المفضلة' : 'Preferred language'}</span>
-                            <span className="text-zinc-200 text-[13px]">{isAr ? 'العربية' : 'English'}</span>
-                          </div>
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-1.5">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'طلباتي حتى الآن' : 'Orders placed'}</span>
-                            <span className="text-zinc-200 text-[13px] tabular-nums">{customerOrdersLoading ? '—' : customerOrders.length}</span>
-                          </div>
-                          <div className="bg-[#0b0a09] p-4 sm:p-5 space-y-2 sm:col-span-2">
-                            <span className="text-zinc-500 block text-[10px] uppercase tracking-[0.12em]">{isAr ? 'عنوان التوصيل الافتراضي' : 'Default delivery address'}</span>
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                              <span className="text-zinc-300 text-[13px] leading-relaxed">
-                                {currentUser?.addresses?.find((a: any) => a.isDefault)?.addressLine || (isAr ? 'لم تحفظ عنواناً افتراضياً بعد.' : 'You have not saved a default address yet.')}
-                              </span>
-                              <button onClick={() => setCustomerSubTab('addresses')} className="self-start text-[11px] text-[#D4AF37] hover:underline font-medium whitespace-nowrap">{isAr ? 'إدارة العناوين' : 'Manage addresses'}</button>
-                            </div>
-                          </div>
-                        </div>
-
-                      </div>
-                    </motion.div>
-                  )}
+                  <ProfileSection ctx={ctx} />
 
                   {/* TAB 8: PREMIUM ACCOUNT SETTINGS */}
-                  {customerSubTab === 'settings' && (
-                    <motion.div
-                      key="settings-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4"
-                    >
-                      <div className="bg-[#0b0a09]/60 border border-white/[0.06] rounded-sm p-5 sm:p-6 space-y-6 text-start">
-                        <div className="space-y-1">
-                          <h3 className="text-white text-base sm:text-lg font-display font-semibold tracking-wide">{isAr ? 'إعدادات الحساب' : 'Account settings'}</h3>
-                          <p className="text-xs text-zinc-400 leading-relaxed">
-                            {isAr ? 'حدّث بياناتك الشخصية أو غيّر كلمة المرور بأمان.' : 'Update your personal details or change your password securely.'}
-                          </p>
-                        </div>
-                        <AccountSettingsSection 
-                          currentUser={currentUser} 
-                          onUpdateCurrentUser={onUpdateCurrentUser} 
-                        />
-
-                      </div>
-                    </motion.div>
-                  )}
+                  <SettingsSection ctx={ctx} />
 
                   {/* TAB 9: REMOVED DUPLICATE SECURITY (Preserved in Settings) */}
 
                   {/* TAB 14: NOTIFICATIONS */}
-                  {customerSubTab === 'notifications' && (
-                    <motion.div
-                      key="notifications-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left"
-                    >
-                      <div className="space-y-1">
-                        <h3 className="text-white text-base font-display font-bold uppercase tracking-wider flex items-center gap-2">
-                          <Bell className="w-5 h-5 text-[#D4AF37]" /> {isAr ? 'الإشعارات' : 'Notifications'}
-                        </h3>
-                        <p className="text-zinc-400 text-xs font-sans leading-relaxed">
-                          {isAr 
-                            ? 'تحقق من أحدث تحديثات الطلبات والعروض والتنبيهات هنا.' 
-                            : 'Check your latest order updates, offers, and alerts here.'}
-                        </p>
-                      </div>
-
-                      {activeNotificationEngine.notifications.length === 0 ? (
-                        <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-10 flex flex-col items-center justify-center text-center space-y-4 shadow-xl">
-                          <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center border border-white/5 mb-2">
-                            <Bell className="w-8 h-8 text-zinc-700" />
-                          </div>
-                          <div className="space-y-2">
-                            <h4 className="text-white text-sm font-display uppercase font-bold tracking-wider">
-                              {isAr ? 'لا توجد إشعارات حالياً' : 'No notifications yet.'}
-                            </h4>
-                            <p className="text-zinc-500 text-xs font-sans max-w-xs mx-auto">
-                              {isAr 
-                                ? 'سنقوم بإخطارك بأحدث المستجدات حول طلباتك وتحديثات حسابك فور حدوثها.' 
-                                : "We'll notify you about your orders and account updates as they happen."}
-                            </p>
-                          </div>
-                          <button
-                            onClick={() => setCurrentPage('home')}
-                            className="mt-4 px-8 py-3 bg-[#D4AF37] hover:bg-white text-black text-[10px] font-bold uppercase tracking-widest rounded-xs transition-all cursor-pointer font-sans shadow-lg shadow-gold-pure/5"
-                          >
-                            {isAr ? 'متابعة التسوق' : 'Continue Shopping'}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center pb-2 border-b border-white/10">
-                            <span className="text-[11px] text-zinc-400">
-                              {isAr ? `${activeNotificationEngine.notifications.length} إشعار` : `${activeNotificationEngine.notifications.length} notifications`}
-                            </span>
-                            <button
-                              onClick={() => activeNotificationEngine.markAllAsRead()}
-                              className="text-[11px] text-[#D4AF37] hover:text-white cursor-pointer"
-                            >
-                              {isAr ? 'تحديد الكل كمعروء' : 'Mark all as read'}
-                            </button>
-                          </div>
-                          <div className="divide-y divide-white/5 bg-[#0b0a09]/80 border border-white/10 rounded-sm">
-                            {activeNotificationEngine.notifications.map((notif: any) => (
-                              <div
-                                key={notif.id}
-                                onClick={() => activeNotificationEngine.markAsRead(notif.id)}
-                                className={`p-4 flex items-start justify-between gap-4 cursor-pointer transition-colors ${
-                                  !notif.read ? 'bg-[#D4AF37]/[0.03] border-l-2 border-[#D4AF37]' : 'opacity-60'
-                                }`}
-                              >
-                                <div className="space-y-1 text-left">
-                                  <div className="flex items-center gap-2">
-                                    {!notif.read && <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />}
-                                    <h4 className="text-white font-semibold text-xs font-sans uppercase tracking-wide">{notif.title}</h4>
-                                  </div>
-                                  <p className="text-zinc-400 leading-relaxed font-sans text-xs">{notif.message}</p>
-                                  <span className="text-zinc-500 text-[10px] block pt-1">
-                                    {formatAccountDate(notif.timestamp, isAr)}
-                                  </span>
-                                </div>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    activeNotificationEngine.deleteNotification(notif.id);
-                                  }}
-                                  className="text-zinc-600 hover:text-rose-400 p-1 text-[10px] font-mono"
-                                  title="Delete notification"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
+                  <NotificationsSection ctx={ctx} />
 
                   {/* TAB 9: CUSTOMER SUPPORT */}
-                  {customerSubTab === 'support' && (
-                    <motion.div key="support-tab" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6 text-left">
-                      <CustomerSupport currentUser={currentUser} isAr={isAr} />
-                    </motion.div>
-                  )}
+                  <SupportSection ctx={ctx} />
 
                   {/* TAB 10: PRODUCT REVIEWS */}
-                  {customerSubTab === 'reviews' && (
-                    <motion.div
-                      key="reviews-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left animate-fade-in"
-                    >
-                      {/* Page Header */}
-                      <div className="space-y-1">
-                        <h3 className="text-white text-base font-display font-bold uppercase tracking-wider flex items-center gap-2">
-                          <Star className="w-5 h-5 text-[#D4AF37]" /> {isAr ? 'تقييماتك وآراؤك' : 'Your Reviews & Feedback'}
-                        </h3>
-                        <p className="text-zinc-400 text-xs font-sans leading-relaxed">
-                          {isAr 
-                            ? 'شاركنا تجربتك لمساعدة العملاء الآخرين في اتخاذ أفضل القرارات أثناء التسوق.' 
-                            : 'Share your experience to help other customers make better shopping decisions.'}
-                        </p>
-                      </div>
-
-                      {/* Eligible Products List */}
-                      <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-5 space-y-4 shadow-xl">
-                        <h4 className="text-white text-xs uppercase font-display font-bold tracking-wider">
-                          {isAr ? 'المنتجات المؤهلة للتقييم' : 'Eligible Products'}
-                        </h4>
-                        {customerOrders.length === 0 ? (
-                          <div className="text-center py-6 text-zinc-400 text-xs leading-relaxed">
-                            {isAr ? 'لا توجد منتجات يمكنك تقييمها بعد. ستظهر هنا بعد إتمام أول طلب.' : 'You have no products to review yet. They appear here after you place an order.'}
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            {customerOrders.flatMap(o => o.items).map((item, idx) => (
-                              <div key={idx} className="bg-black border border-white/5 p-3 rounded-xs flex items-center gap-3">
-                                <img src={item.image || 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=200&auto=format&fit=crop&q=80'} alt={item.name} className="w-12 h-12 object-cover rounded-xs border border-white/10" />
-                                <div className="flex-1 min-w-0">
-                                  <h5 className="text-white font-semibold text-[11px] truncate">{item.name}</h5>
-                                  <span className="text-[9px] text-zinc-500 font-mono block">
-                                    {isAr ? 'من طلبك' : 'From your order'}
-                                  </span>
-                                  <button
-                                    onClick={() => {
-                                      const selProdEl = document.getElementById('reviewProductSelect') as HTMLSelectElement;
-                                      if (selProdEl) selProdEl.value = item.name;
-                                      window.scrollTo({ top: 350, behavior: 'smooth' });
-                                    }}
-                                    className="mt-1 text-[9px] text-[#D4AF37] hover:underline font-mono uppercase font-semibold cursor-pointer"
-                                  >
-                                    {isAr ? 'تقييم المنتج' : 'Review Product'}
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Submit / Edit New Review Section */}
-                      <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-6 space-y-5 shadow-xl">
-                        <div className="border-b border-white/5 pb-3">
-                          <h4 className="text-[#D4AF37] text-xs uppercase font-display font-bold tracking-wider">
-                            {editingReviewId 
-                              ? (isAr ? 'تعديل تقييمك' : 'Edit Your Review') 
-                              : (isAr ? 'اترك تقييمك' : 'Leave a Review')}
-                          </h4>
-                        </div>
-
-                        <form
-                          onSubmit={async (e) => {
-                            e.preventDefault();
-                            const pName = (e.currentTarget.elements.namedItem('reviewProduct') as HTMLSelectElement).value;
-                            const ratingVal = parseInt((e.currentTarget.elements.namedItem('reviewRating') as HTMLSelectElement).value, 10);
-                            const commentText = (e.currentTarget.elements.namedItem('reviewComment') as HTMLTextAreaElement).value;
-
-                            if (!commentText.trim()) {
-                              dispatchNotification({
-                                type: 'system',
-                                variant: 'toast',
-                                title: isAr ? 'تنبيه' : 'Alert',
-                                message: isAr ? '⚠️ يرجى مشاركتنا تجربتك قبل إرسال التقييم.' : '⚠️ Please share your experience before submitting.'
-                              });
-                              return;
-                            }
-
-                            const selectedProduct = allProducts.find((product: any) => product.name === pName || product.id === pName);
-                            if (!selectedProduct) {
-                              dispatchNotification({
-                                type: 'system',
-                                variant: 'toast',
-                                title: isAr ? 'تنبيه' : 'Alert',
-                                message: isAr ? 'المنتج المحدد غير متاح.' : 'The selected product is unavailable.'
-                              });
-                              return;
-                            }
-
-                            const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
-                            if (!token) {
-                              dispatchNotification({
-                                type: 'system',
-                                variant: 'toast',
-                                title: isAr ? 'تنبيه' : 'Alert',
-                                message: isAr ? 'يرجى تسجيل الدخول مرة أخرى.' : 'Please sign in again.'
-                              });
-                              return;
-                            }
-
-                            try {
-                              const endpoint = editingReviewId ? '/api/reviews' : '/api/reviews';
-                              const method = editingReviewId ? 'PUT' : 'POST';
-                              const body = editingReviewId
-                                ? { review_id: editingReviewId, product_id: selectedProduct.id, rating: ratingVal, comment: commentText.trim() }
-                                : { product_id: selectedProduct.id, rating: ratingVal, comment: commentText.trim() };
-
-                              const res = await fetch(endpoint, {
-                                method,
-                                headers: {
-                                  'Content-Type': 'application/json',
-                                  'Authorization': 'Bearer ' + token
-                                },
-                                body: JSON.stringify(body)
-                              });
-                              const result = await res.json().catch(() => null);
-
-                              if (!res.ok || !result?.success || !result?.data) {
-                                throw new Error(result?.error || 'Failed to save review');
-                              }
-
-                              const savedReview = result.data;
-                              const normalizedReview = {
-                                ...savedReview,
-                                productName: selectedProduct.name,
-                                date: savedReview.created_at ? new Date(savedReview.created_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
-                              };
-
-                              setCustomerReviews(prev =>
-                                editingReviewId
-                                  ? prev.map(review => review.id === editingReviewId ? normalizedReview : review)
-                                  : [normalizedReview, ...prev]
-                              );
-                              setEditingReviewId(null);
-                              dispatchNotification({
-                                type: 'system',
-                                variant: 'toast',
-                                title: isAr ? 'نجاح' : 'Success',
-                                message: editingReviewId
-                                  ? (isAr ? 'تم تعديل تقييمك وإرساله للمراجعة.' : 'Your review was updated and sent for moderation.')
-                                  : (isAr ? 'شكراً لك! تم إرسال تقييمك للمراجعة.' : 'Thank you! Your review was submitted for moderation.')
-                              });
-                              (e.target as HTMLFormElement).reset();
-                            } catch (error: any) {
-                              console.error('Failed to save customer review:', error);
-                              dispatchNotification({
-                                type: 'system',
-                                variant: 'toast',
-                                title: isAr ? 'خطأ' : 'Error',
-                                message: error?.message || (isAr ? 'تعذر حفظ التقييم.' : 'Unable to save the review.')
-                              });
-                            }
-                          }}
-                          className="space-y-4 font-sans text-xs"
-                        >
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                              <label className="text-[10px] text-zinc-300 uppercase tracking-widest block font-semibold">
-                                {isAr ? 'اختر المنتج' : 'Choose a Product'}
-                              </label>
-                              <select
-                                id="reviewProductSelect"
-                                name="reviewProduct"
-                                className="w-full bg-black border border-white/10 rounded-xs p-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]/50"
-                              >
-                                {allProducts.map((product: any) => (
-                                  <option key={product.id} value={product.id}>
-                                    {product.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label className="text-[10px] text-zinc-300 uppercase tracking-widest block font-semibold">
-                                {isAr ? 'اختر التقييم' : 'Select Rating'}
-                              </label>
-                              <select
-                                name="reviewRating"
-                                className="w-full bg-black border border-white/10 rounded-xs p-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]/50"
-                              >
-                                <option value="5">{isAr ? '★★★★★ (٥ - ممتاز)' : '★★★★★ (5 - Excellent)'}</option>
-                                <option value="4">{isAr ? '★★★★☆ (٤ - جيد جداً)' : '★★★★☆ (4 - Good)'}</option>
-                                <option value="3">{isAr ? '★★★☆☆ (٣ - مقبول)' : '★★★☆☆ (3 - Average)'}</option>
-                                <option value="2">{isAr ? '★★☆☆☆ (٢ - ضعيف)' : '★★☆☆☆ (2 - Poor)'}</option>
-                                <option value="1">{isAr ? '★☆☆☆☆ (١ - سيء جداً)' : '★☆☆☆☆ (1 - Terrible)'}</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label className="text-[10px] text-zinc-300 uppercase tracking-widest block font-semibold">
-                              {isAr ? 'أخبرنا بالمزيد' : 'Tell us more'}
-                            </label>
-                            <textarea
-                              name="reviewComment"
-                              rows={4}
-                              placeholder={isAr 
-                                ? 'شاركنا رأيك وتجربتك حول جودة المنتج، المقاس والملائمة، راحة الارتداء، التوصيل، أو أي تفاصيل أخرى ترغب في مشاركتها مع مجتمع زول.' 
-                                : 'Share your experience with this product. Tell us about the quality, fit, comfort, delivery, or anything other customers should know.'}
-                              className="w-full bg-black border border-white/10 rounded-xs p-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]/50 resize-none"
-                            />
-                          </div>
-
-                          {/* Photo & Video Upload */}
-                          <div className="space-y-2 pt-2 border-t border-white/5">
-                            <div className="flex flex-wrap items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={() => dispatchNotification({
-                                  type: 'system',
-                                  variant: 'toast',
-                                  title: 'System',
-                                  message: isAr ? 'بوابة تحميل الصور جاهزة.' : 'Photo upload prompt ready.'
-                                })}
-                                className="px-3.5 py-2 bg-black border border-white/10 hover:border-[#D4AF37]/50 text-zinc-300 hover:text-white rounded-xs text-[10px] uppercase font-semibold transition-all cursor-pointer"
-                              >
-                                {isAr ? 'إضافة صور' : 'Add Photos'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => dispatchNotification({
-                                  type: 'system',
-                                  variant: 'toast',
-                                  title: 'System',
-                                  message: isAr ? 'بوابة تحميل الفيديو جاهزة.' : 'Video upload prompt ready.'
-                                })}
-                                className="px-3.5 py-2 bg-black border border-white/10 hover:border-[#D4AF37]/50 text-zinc-300 hover:text-white rounded-xs text-[10px] uppercase font-semibold transition-all cursor-pointer"
-                              >
-                                {isAr ? 'إضافة فيديو (اختياري)' : 'Add Video (Optional)'}
-                              </button>
-                            </div>
-                            <p className="text-[10px] text-zinc-500 font-sans">
-                              {isAr ? 'قم بتحميل صور حقيقية أو مقاطع فيديو للمنتج لمساعدة العملاء الآخرين.' : 'Upload real photos or videos of the product to help other customers.'}
-                            </p>
-                          </div>
-
-                          {/* Review Tips */}
-                          <div className="p-3.5 bg-black/60 border border-white/5 rounded-xs space-y-1.5">
-                            <span className="text-[10px] uppercase tracking-wider text-[#D4AF37] font-semibold block">
-                              {isAr ? 'نصائح لكتابة التقييم' : 'Review Tips'}
-                            </span>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px] text-zinc-400 font-sans">
-                              <span>{isAr ? '✔ جودة وصناعة المنتج' : '✔ Product quality'}</span>
-                              <span>{isAr ? '✔ دقة المقاس والملاءمة' : '✔ Size & fitting'}</span>
-                              <span>{isAr ? '✔ راحة الارتداء اليومي' : '✔ Comfort'}</span>
-                              <span>{isAr ? '✔ سرعة واحترافية التوصيل' : '✔ Delivery experience'}</span>
-                              <span>{isAr ? '✔ فخامة وجمال التغليف' : '✔ Packaging'}</span>
-                              <span>{isAr ? '✔ القيمة الرائعة مقابل السعر' : '✔ Value for money'}</span>
-                            </div>
-                          </div>
-
-                          <div className="pt-2 flex items-center gap-3">
-                            <button
-                              type="submit"
-                              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-white text-black text-[10px] font-bold uppercase tracking-wider rounded-xs transition-colors cursor-pointer"
-                            >
-                              {editingReviewId ? (isAr ? 'حفظ التعديلات' : 'Save Changes') : (isAr ? 'إرسال التقييم' : 'Submit Review')}
-                            </button>
-                            {editingReviewId && (
-                              <button
-                                type="button"
-                                onClick={() => setEditingReviewId(null)}
-                                className="px-5 py-2.5 bg-black border border-white/10 text-white text-[10px] font-bold uppercase tracking-wider rounded-xs hover:bg-white/5 transition-colors cursor-pointer"
-                              >
-                                {isAr ? 'إلغاء' : 'Cancel'}
-                              </button>
-                            )}
-                          </div>
-                        </form>
-                      </div>
-
-                      {/* Reviews History List (My Reviews) */}
-                      <div className="bg-[#0b0a09]/80 border border-white/10 rounded-sm p-6 space-y-4 shadow-xl">
-                        <div className="border-b border-white/5 pb-3">
-                          <h4 className="text-white text-xs uppercase font-display font-bold tracking-wider">
-                            {isAr ? 'تقييماتي السابقة' : 'My Reviews'}
-                          </h4>
-                        </div>
-
-                        {customerReviews.length === 0 ? (
-                          <div className="text-center py-10 space-y-3">
-                            <p className="text-white text-sm font-semibold uppercase tracking-wider">
-                              {isAr ? 'لم تقم بتقييم أي منتجات حتى الآن.' : "You haven't reviewed any products yet."}
-                            </p>
-                            <p className="text-zinc-500 text-xs font-sans">
-                              {isAr 
-                                ? 'شاركنا رأيك وتجربتك لمساعدة الآخرين في اختيار روائعهم المفضلة.' 
-                                : 'Share your experience to help other customers make better shopping decisions.'}
-                            </p>
-                            <div className="pt-2">
-                              <button
-                                onClick={() => setCustomerSubTab('orders')}
-                                className="px-5 py-2.5 bg-[#D4AF37] hover:bg-white text-black text-[10px] font-bold uppercase tracking-widest rounded-xs transition-colors cursor-pointer"
-                              >
-                                {isAr ? 'تقييم المنتجات المشتراة' : 'Review Purchased Products'}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            {customerReviews.map((rev) => (
-                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-left ltr:text-left rtl:text-right">
-                                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                                  <div className="flex items-center gap-3">
-                                    <img 
-                                      src={
-                                        rev.productName?.includes('Ghutra') ? 'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=100&auto=format&fit=crop&q=80' :
-                                        rev.productName?.includes('Sandals') ? 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=100&auto=format&fit=crop&q=80' :
-                                        rev.productName?.includes('Oud') ? 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=100&auto=format&fit=crop&q=80' :
-                                        'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=100&auto=format&fit=crop&q=80'
-                                      } 
-                                      alt={rev.productName} 
-                                      className="w-10 h-10 object-cover rounded-xs border border-white/10 shrink-0" 
-                                    />
-                                    <div>
-                                      <h5 className="text-white font-semibold uppercase text-xs tracking-wider">{rev.productName}</h5>
-                                      <div className="flex items-center gap-2 mt-0.5">
-                                        <span className="text-[#D4AF37] text-xs font-mono">{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</span>
-                                        <span className="text-[9px] bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded-xs font-mono font-bold">
-                                          {isAr ? '✓ شراء مؤكد' : '✔ Verified Purchase'}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <span className="text-zinc-500 font-mono text-[10px]">{rev.date}</span>
-                                </div>
-
-                                <p className="text-zinc-300 text-xs font-sans leading-relaxed rtl:pr-13 ltr:pl-13">{rev.comment}</p>
-
-                                <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
-                                  <button
-                                    onClick={() => {
-                                      setEditingReviewId(rev.id);
-                                      const selProdEl = document.getElementById('reviewProductSelect') as HTMLSelectElement;
-                                      if (selProdEl) selProdEl.value = rev.product_id || '';
-                                      window.scrollTo({ top: 350, behavior: 'smooth' });
-                                    }}
-                                    className="px-3 py-1 bg-black border border-white/10 hover:border-[#D4AF37]/50 text-zinc-300 hover:text-white rounded-xs text-[10px] uppercase font-semibold transition-all cursor-pointer"
-                                  >
-                                    {isAr ? 'تعديل التقييم' : 'Edit Review'}
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      if (window.confirm(isAr ? 'حذف التقييم؟\n\nهل أنت متأكد من رغبتك في حذف هذا التقييم؟' : 'Delete Review?\n\nAre you sure you want to remove this review?')) {
-                                        setCustomerReviews(prev => prev.filter(r => r.id !== rev.id));
-                                        dispatchNotification({
-                                          type: 'system',
-                                          variant: 'toast',
-                                          title: isAr ? 'تم الحذف' : 'Deleted',
-                                          message: isAr ? 'تم حذف التقييم بنجاح.' : 'Review removed successfully.'
-                                        });
-                                      }
-                                    }}
-                                    className="px-3 py-1 bg-black border border-rose-500/30 hover:border-rose-500 text-zinc-400 hover:text-rose-400 rounded-xs text-[10px] uppercase font-semibold transition-all cursor-pointer"
-                                  >
-                                    {isAr ? 'حذف التقييم' : 'Delete Review'}
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
+                  <ReviewsSection ctx={ctx} />
 
                   {/* TAB 13: PREMIUM INVOICES TABLE RECORDS */}
-                  {customerSubTab === 'invoices' && (
-                    <motion.div
-                      key="invoices-tab"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left"
-                    >
-                      <CustomerInvoices isAr={isAr} brandName={brandName} />
-                    </motion.div>
-                  )}
+                  <InvoicesSection ctx={ctx} />
 
                 </AnimatePresence>
+</DashboardProvider>
                 
               </div>
             </div>
