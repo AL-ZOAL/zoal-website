@@ -242,25 +242,41 @@ export default function Dashboards({
   }, [onSelectProduct, trackRecentlyViewed]);
   const [wishlistAddingId, setWishlistAddingId] = useState<string | null>(null);
   const [wishlistActionError, setWishlistActionError] = useState<string | null>(null);
-  const [stockNotifyIds, setStockNotifyIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('zoal_stock_notify');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [stockNotifyIds, setStockNotifyIds] = useState<string[]>([]);
 
-  const toggleStockNotify = (productId: string) => {
-    setStockNotifyIds((prev) => {
-      const next = prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId];
+  React.useEffect(() => {
+    const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
       try {
-        localStorage.setItem('zoal_stock_notify', JSON.stringify(next));
+        const res = await fetch('/api/stock-notifications', { headers: { Authorization: `Bearer ${token}` } });
+        const payload = await res.json().catch(() => null);
+        if (!cancelled && res.ok && Array.isArray(payload?.productIds)) {
+          setStockNotifyIds(payload.productIds);
+        }
       } catch {
-        // ignore storage errors
+        // keep empty on failure
       }
-      return next;
-    });
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const toggleStockNotify = async (productId: string) => {
+    const token = localStorage.getItem('zoal_auth_token') || sessionStorage.getItem('zoal_auth_token') || '';
+    const isSubscribed = stockNotifyIds.includes(productId);
+    // optimistic update
+    setStockNotifyIds((prev) => isSubscribed ? prev.filter((id) => id !== productId) : [...prev, productId]);
+    try {
+      if (isSubscribed) {
+        await fetch(`/api/stock-notifications/${encodeURIComponent(productId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      } else {
+        await fetch('/api/stock-notifications', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ productId }) });
+      }
+    } catch {
+      // revert on failure
+      setStockNotifyIds((prev) => isSubscribed ? [...prev, productId] : prev.filter((id) => id !== productId));
+    }
   };
 
   const [authoritativeCustomerOrders, setAuthoritativeCustomerOrders] = useState<Order[]>([]);
