@@ -208,6 +208,7 @@ export default function Dashboards({
   const [authoritativeCustomerOrders, setAuthoritativeCustomerOrders] = useState<Order[]>([]);
   const [customerOrdersLoading, setCustomerOrdersLoading] = useState(false);
   const [customerOrdersError, setCustomerOrdersError] = useState<string | null>(null);
+  const [customerOrdersRetryKey, setCustomerOrdersRetryKey] = useState(0);
 
   // These refs keep the latest data without making the orders request re-run on every render.
   const allProductsRef = useRef<any[]>(allProducts || []);
@@ -302,7 +303,7 @@ export default function Dashboards({
 
     void loadCustomerOrders();
     return () => { cancelled = true; };
-  }, [currentUser?.id, userRole]);
+  }, [currentUser?.id, userRole, customerOrdersRetryKey]);
 
   const customerOrders = useMemo(() => authoritativeCustomerOrders, [authoritativeCustomerOrders]);
   const customerOrdersStatus = customerOrdersLoading ? 'loading' : customerOrdersError ? 'error' : customerOrders.length === 0 ? 'empty' : 'success';
@@ -1029,16 +1030,24 @@ export default function Dashboards({
 
                           <div className="space-y-3">
                             {customerOrdersLoading ? (
-                              <div className="p-8 text-center border border-white/5 rounded-xs">
-                                <Loader2 className="w-5 h-5 text-[#D4AF37] animate-spin mx-auto mb-2" />
-                                <p className="text-[10px] text-zinc-500">{isAr ? 'جارٍ تحميل طلباتك...' : 'Loading your orders...'}</p>
+                              <div className="space-y-3 animate-pulse">
+                                {[0, 1].map((i) => (
+                                  <div key={i} className="p-3 bg-black border border-white/5 rounded-xs flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-zinc-800 rounded-xs shrink-0" />
+                                    <div className="flex-1 space-y-2">
+                                      <div className="h-2.5 bg-zinc-800 rounded w-1/3" />
+                                      <div className="h-2 bg-zinc-800 rounded w-1/2" />
+                                    </div>
+                                    <div className="h-3 bg-zinc-800 rounded w-16" />
+                                  </div>
+                                ))}
                               </div>
                             ) : customerOrdersError ? (
                               <div className="p-8 text-center border border-rose-500/10 rounded-xs bg-rose-500/[0.02]">
                                 <AlertCircle className="w-5 h-5 text-rose-400 mx-auto mb-2" />
                                 <p className="text-[10px] text-zinc-400">{isAr ? 'تعذر تحميل الطلبات.' : 'Unable to load your orders.'}</p>
                                 <button
-                                  onClick={() => window.location.reload()}
+                                  onClick={() => setCustomerOrdersRetryKey((k) => k + 1)}
                                   className="mt-3 px-4 py-1.5 border border-white/10 hover:border-[#D4AF37]/30 text-zinc-300 hover:text-white text-[8px] font-bold uppercase tracking-widest rounded-xs"
                                 >
                                   {isAr ? 'إعادة المحاولة' : 'Retry'}
