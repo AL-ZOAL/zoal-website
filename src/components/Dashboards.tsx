@@ -596,8 +596,10 @@ export default function Dashboards({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <button 
                     onClick={() => { setSidebarOpen(true); }}
-                    className="p-1 -ml-1 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none shrink-0"
+                    className="p-1 -ml-1 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] shrink-0"
                     aria-label="Open Sidebar Menu"
+                    aria-expanded={sidebarOpen}
+                    aria-controls="customer-mobile-drawer"
                   >
                     <Menu className="w-4 h-4" />
                   </button>
@@ -678,8 +680,10 @@ export default function Dashboards({
               <div className="flex items-center gap-4">
                 <button 
                   onClick={() => { setSidebarOpen(true); }}
-                  className="lg:hidden p-2 -ml-2 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none"
+                  className="lg:hidden p-2 -ml-2 text-zinc-400 hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
                   aria-label="Open Sidebar Menu"
+                  aria-expanded={sidebarOpen}
+                  aria-controls="customer-mobile-drawer"
                 >
                   <Menu className="w-5 h-5" />
                 </button>
@@ -856,6 +860,7 @@ export default function Dashboards({
                       exit={{ opacity: 0 }}
                       onClick={() => setSidebarOpen(false)}
                       className="fixed inset-0 bg-black z-50 lg:hidden"
+                      aria-hidden="true"
                     />
                     
                     {/* Drawer Content */}
@@ -864,6 +869,10 @@ export default function Dashboards({
                       animate={{ x: 0 }}
                       exit={{ x: isAr ? '100%' : '-100%' }}
                       transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                      id="customer-mobile-drawer"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={isAr ? 'قائمة التنقل' : 'Navigation menu'}
                       className={`fixed top-0 bottom-0 ${isAr ? 'right-0 border-l' : 'left-0 border-r'} w-72 bg-zinc-950 border-white/5 z-50 p-5 flex flex-col justify-between lg:hidden ${isAr ? 'text-right' : 'text-left'} overflow-y-auto`}
                     >
                       <div className="space-y-6">
