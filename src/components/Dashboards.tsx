@@ -7,7 +7,7 @@ import {
   Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
   Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar,
   PieChart, Pie, Cell
@@ -105,6 +105,7 @@ export default function Dashboards({
   const brandName = 'ZOAL';
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
+  const prefersReducedMotion = useReducedMotion();
   const allProducts = useGlobalProducts();
   // Assume currentUser has a 'role' property: 'customer' | 'admin'
   const userRole = currentUser ? (currentUser as any).role || 'customer' : null;
@@ -859,7 +860,7 @@ export default function Dashboards({
             <div className="flex flex-col lg:flex-row gap-8 items-start relative">
               
               {/* 1. DESKTOP SIDEBAR */}
-              <div className="hidden lg:block w-64 shrink-0 bg-zinc-950 border border-white/5 rounded-sm p-4 space-y-4">
+              <nav aria-label={isAr ? 'التنقل في لوحة التحكم' : 'Dashboard navigation'} className="hidden lg:block w-64 shrink-0 bg-zinc-950 border border-white/5 rounded-sm p-4 space-y-4">
                 <div>
                   <div className="space-y-4">
                     {sidebarGroups.map((group, groupIdx) => (
@@ -904,7 +905,7 @@ export default function Dashboards({
                     <span>{isAr ? 'إنهاء الجلسة والخروج' : 'Log Out Session'}</span>
                   </button>
                 )}
-              </div>
+              </nav>
 
               {/* 2. MOBILE DRAWER SIDEBAR */}
               <AnimatePresence>
@@ -922,10 +923,10 @@ export default function Dashboards({
                     
                     {/* Drawer Content */}
                     <motion.div
-                      initial={{ x: isAr ? '100%' : '-100%' }}
+                      initial={prefersReducedMotion ? false : { x: isAr ? '100%' : '-100%' }}
                       animate={{ x: 0 }}
-                      exit={{ x: isAr ? '100%' : '-100%' }}
-                      transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                      exit={prefersReducedMotion ? false : { x: isAr ? '100%' : '-100%' }}
+                      transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 220 }}
                       id="customer-mobile-drawer"
                       role="dialog"
                       aria-modal="true"
