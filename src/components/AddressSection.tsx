@@ -286,7 +286,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 bg-rose-950/40 border border-rose-500/20 text-rose-400 text-xs rounded-sm flex items-start gap-2 text-left"
+            className="p-3.5 bg-rose-950/40 border border-rose-500/20 text-rose-400 text-xs rounded-sm flex items-start gap-2 text-start"
           >
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{error}</span>
@@ -298,7 +298,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 text-xs rounded-sm flex items-start gap-2 text-left"
+            className="p-3.5 bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 text-xs rounded-sm flex items-start gap-2 text-start"
           >
             <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{success}</span>

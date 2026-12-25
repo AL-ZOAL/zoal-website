@@ -1515,6 +1515,7 @@ export default function Dashboards({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       className="space-y-4"
+                      dir={isAr ? 'rtl' : 'ltr'}
                     >
                       <AddressSection 
                         currentUser={currentUser} 
