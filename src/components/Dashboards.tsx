@@ -1530,7 +1530,8 @@ export default function Dashboards({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left"
+                      className="space-y-6 text-start"
+                      dir={isAr ? 'rtl' : 'ltr'}
                     >
                       {/* Profile Information */}
                       <div className="space-y-1.5">
