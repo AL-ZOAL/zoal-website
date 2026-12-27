@@ -5,6 +5,7 @@ import './index.css';
 import './i18n';
 import { initializeAnalytics } from './analytics';
 import { watchGoogleTagManagerConsent } from './analytics/GoogleTagManager';
+import { watchMetricoolConsent } from './analytics/Metricool';
 import RouteErrorBoundary from './components/common/RouteErrorBoundary';
 
 // Remove a browser's empty hash fragment without changing the current pathname/query.
@@ -17,9 +18,11 @@ if (typeof window !== 'undefined' && window.location.hash === '') {
 }
 
 // Defer non-critical startup analytics to run in browser idle time to optimize initial FCP/LCP.
-// GTM configuration is resolved from the persisted Supabase setting and remains blocked until consent.
+// GTM configuration is resolved from the public server endpoint and remains blocked until consent.
+// Metricool also stays blocked until analytics consent is stored.
 if (typeof window !== 'undefined') {
   watchGoogleTagManagerConsent();
+  watchMetricoolConsent();
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(() => initializeAnalytics());
   } else {

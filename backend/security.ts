@@ -164,6 +164,9 @@ export async function authenticateRequest(req: any, res: Response, next: NextFun
 }
 
 export async function optionalAuthenticate(req: any, res: Response, next: NextFunction) {
+ // Public GET/HEAD routes must stay readable when a browser sends an expired or
+ // invalid token. Treat that token as anonymous instead of returning 401/403.
+ const anonymousFallback = req.method === 'GET' || req.method === 'HEAD';
  const authHeader = req.headers.authorization || req.headers.Authorization;
  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
  if (!headerValue || !headerValue.startsWith('Bearer ')) { req.user = null; return next(); }
@@ -174,11 +177,20 @@ export async function optionalAuthenticate(req: any, res: Response, next: NextFu
  if (!authClient) { req.user = null; return next(); }
  try {
  const { data: { user }, error } = await authClient.auth.getUser(token);
- if (error || !user) return res.status(401).json({ error: 'Unauthorized', message: 'Session expired or invalid token.' });
+ if (error || !user) {
+ if (anonymousFallback) { req.user = null; return next(); }
+ return res.status(401).json({ error: 'Unauthorized', message: 'Session expired or invalid token.' });
+ }
  req.user = await syncSupabaseUser(user);
- if (!req.user) return res.status(403).json({ error: 'Forbidden', message: 'Account identity could not be reconciled safely. Administrative recovery is required.' });
+ if (!req.user) {
+ if (anonymousFallback) { req.user = null; return next(); }
+ return res.status(403).json({ error: 'Forbidden', message: 'Account identity could not be reconciled safely. Administrative recovery is required.' });
+ }
  next();
- } catch (err: any) { return res.status(401).json({ error: 'Unauthorized', message: err?.message || 'Authentication failed.' }); }
+ } catch (err: any) {
+ if (anonymousFallback) { req.user = null; return next(); }
+ return res.status(401).json({ error: 'Unauthorized', message: err?.message || 'Authentication failed.' });
+ }
 }
 
 export function requireRole(allowedRoles: string[]) {

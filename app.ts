@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import dotenv from 'dotenv';
+// Local development keeps its keys in .env.local. Real environment variables win.
+dotenv.config({ path: '.env.local', override: false });
 import express from 'express';
 import compression from 'compression';
 import path from 'path';
@@ -8,7 +11,7 @@ import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
-import { getSupabaseClient, getServiceSupabaseClient, getCleanSupabaseUrl, isSupabaseConfigured, SUPABASE_SQL_SCHEMA } from './backend/supabase.ts';
+import { getSupabaseClient, getServiceSupabaseClient, getServiceSupabaseAdminClient, getCleanSupabaseUrl, isSupabaseConfigured, SUPABASE_SQL_SCHEMA } from './backend/supabase.ts';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 const { Client } = pg;
@@ -104,6 +107,7 @@ import * as staffModule from './server/staff.ts';
 import * as adminModule from './server/admin.ts';
 import * as operationsModule from './server/operations.ts';
 import * as thirdPartyIntegrationsModule from './server/third_party_integrations.ts';
+import * as gtmSettingsModule from './server/gtm_settings.ts';
 import categoriesHandler from './api/categories.ts';
 import cmsSeoApp from './api/cms-seo.ts';
 import inventoryHandler from './api/inventory.ts';
@@ -184,7 +188,7 @@ app.use(securityHeadersMiddleware);
 // HTTP caching policy. Public catalog/CMS reads may be cached briefly by the browser
 // or CDN. Every other API response stays private and must not be cached (orders,
 // cart, checkout, auth and admin data).
-const PUBLIC_GET_API_PATHS = new Set(['/api/products', '/api/homepage-heroes', '/api/branding', '/api/categories']);
+const PUBLIC_GET_API_PATHS = new Set(['/api/products', '/api/homepage-heroes', '/api/branding', '/api/categories', '/api/gtm-config']);
 app.use((req, res, next) => {
   if (req.method === 'GET' && req.path.startsWith('/api')) {
     if (PUBLIC_GET_API_PATHS.has(req.path) && !req.headers.authorization) {
@@ -299,6 +303,8 @@ app.use('/api', rateLimiterMiddleware(300, 15 * 60 * 1000)); // 300 anonymous re
 app.use(telemetryMiddleware);
 
 // Expose telemetry metrics API
+app.get('/api/admin/gtm-settings', authenticateRequest, requireRole(['owner', 'admin']), gtmSettingsModule.getAdminGtmSettings);
+app.post('/api/admin/gtm-settings', authenticateRequest, requireRole(['owner', 'admin']), gtmSettingsModule.saveAdminGtmSettings);
 app.get('/api/admin/third-party-integrations', authenticateRequest, requireRole(['owner', 'admin']), thirdPartyIntegrationsModule.listThirdPartyIntegrations);
 app.post('/api/admin/third-party-integrations', authenticateRequest, requireRole(['owner', 'admin']), thirdPartyIntegrationsModule.createThirdPartyIntegration);
 app.patch('/api/admin/third-party-integrations/:id', authenticateRequest, requireRole(['owner', 'admin']), thirdPartyIntegrationsModule.updateThirdPartyIntegration);
@@ -2844,6 +2850,28 @@ app.get('/api/branding', async (req, res) => {
   return res.json(defaults);
 });
 
+app.get('/api/gtm-config', async (_req, res) => {
+  // Public GTM settings are read on the server so visitors never query the
+  // RLS-protected table with the browser Supabase client.
+  const config = await getCachedJson(
+    'public:gtm-config',
+    30_000,
+    5 * 60_000,
+    async () => {
+      const rows = await queryRead<any>(
+        'SELECT container_id, enabled, consent_required FROM zoal_gtm_settings WHERE enabled = true LIMIT 1'
+      );
+      const row = rows?.[0];
+      const containerId = typeof row?.container_id === 'string' ? row.container_id.trim().toUpperCase() : '';
+      if (!row?.enabled || !/^GTM-[A-Z0-9]{5,10}$/.test(containerId)) {
+        return { enabled: false, containerId: '', consentRequired: true };
+      }
+      return { enabled: true, containerId, consentRequired: row.consent_required !== false };
+    }
+  );
+  return res.json(config);
+});
+
 app.post('/api/branding', authenticateRequest, requireRole(['manager']), async (req: any, res) => {
   try {
     const config = req.body;
@@ -4029,6 +4057,188 @@ function getPgClient() {
   });
 }
 
+// Mirrors a product into the relational zoal_products table. The jsonb table
+// (zoal_supabase_products) stays the catalog authority, so failures here are
+// logged and do not fail the save.
+async function syncRelationalProductRow(supabase: any, uuid: string, prod: any, isActive: boolean, updatedAt: string) {
+  try {
+    const name = String(prod?.name || 'Product').trim() || 'Product';
+    const slugBase = String(prod?.seoSlug || prod?.slug || name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || `product-${uuid.slice(0, 8)}`;
+
+    const { data: currentRow } = await supabase
+      .from('zoal_products')
+      .select('id, sku')
+      .eq('id', uuid)
+      .maybeSingle();
+
+    const { data: slugOwner } = await supabase
+      .from('zoal_products')
+      .select('id')
+      .eq('slug', slugBase)
+      .maybeSingle();
+
+    const slug = slugOwner && slugOwner.id !== uuid ? `${slugBase}-${uuid.slice(0, 8)}` : slugBase;
+    const price = Number(prod?.price) || 0;
+    const rawSalePrice = prod?.salePrice ?? prod?.sale_price;
+    const numericSalePrice = Number(rawSalePrice);
+    const salePrice = rawSalePrice !== undefined && rawSalePrice !== null && rawSalePrice !== '' && Number.isFinite(numericSalePrice) && numericSalePrice >= 0 && numericSalePrice <= price
+      ? numericSalePrice
+      : null;
+    const imagesList = Array.isArray(prod?.images) ? prod.images.filter(Boolean)
+      : Array.isArray(prod?.image_urls) ? prod.image_urls.filter(Boolean)
+      : (prod?.image ? [prod.image] : []);
+
+    const row: Record<string, any> = {
+      id: uuid,
+      name,
+      slug,
+      price,
+      sale_price: salePrice,
+      image_urls: imagesList,
+      sku: (typeof prod?.sku === 'string' && prod.sku.trim()) || currentRow?.sku || `ZL-${uuid.slice(0, 8).toUpperCase()}`,
+      is_active: isActive,
+      updated_at: updatedAt
+    };
+    if (prod?.category_id) row.category_id = prod.category_id;
+    if (prod?.brand_id) row.brand_id = prod.brand_id;
+    if (typeof prod?.description === 'string') row.description = prod.description;
+
+    let { error } = await supabase.from('zoal_products').upsert(row, { onConflict: 'id' });
+    if (error && (error as any).code === '23505') {
+      // Slug or SKU clash with another product row: retry once with unique values.
+      row.slug = `${slugBase}-${uuid.slice(0, 8)}`;
+      row.sku = `ZL-${uuid.slice(0, 8).toUpperCase()}`;
+      ({ error } = await supabase.from('zoal_products').upsert(row, { onConflict: 'id' }));
+    }
+    if (error) {
+      console.warn('[Products] zoal_products sync warning:', error.message || error);
+    }
+  } catch (err: any) {
+    console.warn('[Products] zoal_products sync exception:', err?.message || err);
+  }
+}
+
+// Persists product changes through the Supabase REST API with the service-role key,
+// so hosts that cannot reach the direct Postgres host can still save products.
+async function handleProductMutationViaSupabase(
+  supabase: any,
+  res: express.Response,
+  mode: 'upsert' | 'patch',
+  body: any,
+  id: string,
+  uuid: string,
+  expectedUpdatedAt: any
+) {
+  const prod = body || {};
+  try {
+    const { data: existingRow, error: readError } = await supabase
+      .from('zoal_supabase_products')
+      .select('updated_at, data')
+      .eq('id', uuid)
+      .maybeSingle();
+
+    if (readError) {
+      console.error('[Products] Read before save failed:', readError.message || readError);
+      return res.status(500).json({ error: 'Database read failed', message: readError.message || String(readError) });
+    }
+
+    const exists = !!existingRow;
+    const currentUpdatedAt = exists ? existingRow.updated_at : null;
+    const existingData = exists && existingRow.data ? existingRow.data : {};
+
+    if (!exists) {
+      if (mode === 'patch') {
+        return res.status(404).json({ error: 'Product not found for patch.' });
+      }
+      const newUpdatedAt = new Date().toISOString();
+      const isActive = isProductStatusActive(prod.status);
+      const productData = { ...prod, updated_at: newUpdatedAt };
+      const { error: insertError } = await supabase
+        .from('zoal_supabase_products')
+        .insert({
+          id: uuid,
+          friendly_id: prod.id || id,
+          name: prod.name || 'Product',
+          category: prod.category || 'Coffee',
+          price: Number(prod.price) || 0,
+          is_active: isActive,
+          data: productData,
+          updated_at: newUpdatedAt
+        });
+
+      if (insertError) {
+        if ((insertError as any).code === '23505') {
+          return res.status(409).json({ error: 'PRODUCT_CONFLICT', message: 'Product created concurrently.' });
+        }
+        console.error('[Products] Insert failed:', insertError.message || insertError);
+        return res.status(500).json({ error: 'Insert failed', message: insertError.message || String(insertError) });
+      }
+
+      await syncRelationalProductRow(supabase, uuid, productData, isActive, newUpdatedAt);
+      return res.json({ success: true, updatedAt: newUpdatedAt });
+    }
+
+    // Update path: the version gate is required for existing products.
+    if (!expectedUpdatedAt) {
+      return res.status(428).json({
+        error: 'VERSION_REQUIRED',
+        message: 'expectedUpdatedAt is required for product updates.'
+      });
+    }
+
+    const expectedMs = new Date(expectedUpdatedAt).getTime();
+    const currentMs = currentUpdatedAt ? new Date(currentUpdatedAt).getTime() : NaN;
+    if (!Number.isFinite(expectedMs) || expectedMs !== currentMs) {
+      return res.status(409).json({
+        error: 'PRODUCT_CONFLICT',
+        message: 'This product was modified by another user.',
+        currentUpdatedAt
+      });
+    }
+
+    const newUpdatedAt = new Date().toISOString();
+    const mergedData = mode === 'patch' ? { ...existingData, ...prod } : { ...prod };
+    mergedData.updated_at = newUpdatedAt;
+    const isActive = isProductStatusActive(mergedData.status);
+
+    // The updated_at filter keeps the optimistic lock atomic with the write.
+    const { data: updatedRows, error: updateError } = await supabase
+      .from('zoal_supabase_products')
+      .update({
+        name: mergedData.name || 'Product',
+        category: mergedData.category || 'Coffee',
+        price: Number(mergedData.price) || 0,
+        is_active: isActive,
+        data: mergedData,
+        updated_at: newUpdatedAt
+      })
+      .eq('id', uuid)
+      .eq('updated_at', currentUpdatedAt)
+      .select('updated_at');
+
+    if (updateError) {
+      console.error('[Products] Update failed:', updateError.message || updateError);
+      return res.status(500).json({ error: 'Update failed', message: updateError.message || String(updateError) });
+    }
+    if (!updatedRows || updatedRows.length === 0) {
+      return res.status(409).json({
+        error: 'PRODUCT_CONFLICT',
+        message: 'This product was modified by another user.',
+        currentUpdatedAt
+      });
+    }
+
+    await syncRelationalProductRow(supabase, uuid, mergedData, isActive, newUpdatedAt);
+    return res.json({ success: true, updatedAt: updatedRows[0]?.updated_at || newUpdatedAt });
+  } catch (err: any) {
+    console.error('[Products] Save error:', err);
+    return res.status(500).json({ error: 'Product save failed', message: err?.message || 'Failed to save product.' });
+  }
+}
+
 async function handleProductMutation(req: express.Request, res: express.Response, mode: 'upsert' | 'patch') {
   const prod = req.body;
   const id = req.params.id || prod.id;
@@ -4036,6 +4246,11 @@ async function handleProductMutation(req: express.Request, res: express.Response
   
   const uuid = friendlyToUUID(id);
   const expectedUpdatedAt = prod.expectedUpdatedAt || prod.updated_at;
+
+  const serviceSupabase = getServiceSupabaseAdminClient();
+  if (serviceSupabase) {
+    return handleProductMutationViaSupabase(serviceSupabase, res, mode, prod, id, uuid, expectedUpdatedAt);
+  }
   
   const pgClient = getPgClient();
   if (!pgClient) return res.status(500).json({ error: 'Database connection not configured.' });

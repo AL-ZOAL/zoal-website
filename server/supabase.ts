@@ -67,8 +67,9 @@ export function getSupabaseClient(): SupabaseClient | null {
  */
 export function getServiceSupabaseClient(): SupabaseClient | null {
   const url = getCleanSupabaseUrl();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  
+  // Accept the lowercase alias used by .env.local deployments as well.
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.supabase_service_role || process.env.SUPABASE_SECRET_KEY || '').trim();
+
   if (!url || !key) {
     return null;
   }

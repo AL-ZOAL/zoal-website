@@ -72,7 +72,8 @@ export function getSupabaseClient(): SupabaseClient | null {
  */
 export function getServiceSupabaseClient(): SupabaseClient | null {
   const url = getCleanSupabaseUrl();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  // Accept the lowercase alias used by .env.local deployments as well.
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.supabase_service_role?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
 
   if (!url || !serviceKey) {
     console.error('❌ Supabase service-role client unavailable: SUPABASE_SERVICE_ROLE_KEY is not configured.');
@@ -95,6 +96,14 @@ export function getServiceSupabaseClient(): SupabaseClient | null {
   }
 
   return serviceSupabaseClient;
+}
+
+/**
+ * Service-role client that also accepts the lowercase `supabase_service_role`
+ * alias used by .env.local deployments. Returns null when no service key is set.
+ */
+export function getServiceSupabaseAdminClient(): SupabaseClient | null {
+  return getServiceSupabaseClient();
 }
 
 /**
