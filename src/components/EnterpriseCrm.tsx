@@ -1014,7 +1014,7 @@ export default function EnterpriseCrm({ currentUser, orders, addLog }: Enterpris
             </span>
           </div>
           <h2 className="text-2xl font-bold tracking-widest font-display uppercase text-white">
-            Customer Relationship Management
+            Customers
           </h2>
         </div>
 

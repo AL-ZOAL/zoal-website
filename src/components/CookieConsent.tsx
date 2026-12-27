@@ -132,7 +132,7 @@ export default function CookieConsent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 30 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto md:left-6 md:bottom-6 md:translate-x-0 md:w-full z-[100] bg-[#030303] text-white border border-[#D4AF37] p-4 sm:p-5 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.1)]"
+            className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-6rem)] overflow-y-auto md:left-6 md:bottom-6 md:translate-x-0 md:w-full z-[100] bg-[#030303] text-white border border-[#D4AF37] p-4 sm:p-5 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.1)]"
             dir={isAr ? 'rtl' : 'ltr'}
           >
             {/* Top gold accent thread line */}

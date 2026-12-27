@@ -247,10 +247,10 @@ export const EnterpriseAiWorkspace: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-white/5 pb-4 gap-4">
         <div>
-          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">COGNITIVE COMPUTE</span>
+          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">AI TOOLS</span>
           <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-gold-pure animate-pulse" />
-            AI Enterprise Workspace
+            AI Tools
           </h2>
         </div>
         <div className="flex items-center gap-3">

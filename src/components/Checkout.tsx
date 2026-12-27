@@ -16,6 +16,7 @@ import { SafeImage } from '../imageRegistry';
 import { getShippingConfig } from '../data/shippingData';
 import { supabaseClient } from '../lib/supabaseClient';
 import { getShippingOptionsFromServer } from '../services/shippingService';
+import { isArabicLanguage } from '../i18n';
 
 import { useBranding } from './BrandingContext';
 import OsmFallbackMap from './OsmFallbackMap';
@@ -40,8 +41,8 @@ const DEFAULT_ZONES = [
 
 const INITIAL_SAVED_ADDRESSES: any[] = [];
 
-function reverseGeocode(latitude: number, longitude: number, isArabic: boolean) {
-  // Safe default fallback when Nominatim is loading or unavailable
+// Safe default fallback when Nominatim is loading or unavailable.
+function reverseGeocode(isArabic: boolean) {
   return {
     street: '',
     district: '',
@@ -49,8 +50,94 @@ function reverseGeocode(latitude: number, longitude: number, isArabic: boolean) 
     region: '',
     country: isArabic ? 'المملكة العربية السعودية' : 'Saudi Arabia',
     eta: isArabic ? 'جاري الحساب...' : 'Calculating...',
+    available: true
+  };
+}
+
+type StoredLocationDetails = {
+  street: string;
+  district: string;
+  city: string;
+  region: string;
+  address: string;
+  eta: string;
+};
+
+const EMPTY_STORED_LOCATION: StoredLocationDetails = {
+  street: '',
+  district: '',
+  city: '',
+  region: '',
+  address: '',
+  eta: ''
+};
+
+// Keeps the confirmed location usable when reverse geocoding is slow or offline.
+function resolveStoredLocationFallback(stored: StoredLocationDetails, isArabic: boolean) {
+  if (!stored.city && !stored.region && !stored.address) return null;
+  let street = stored.street === stored.district ? '' : stored.street;
+  if (!street && !stored.district && stored.address) {
+    street = stored.address
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part && part !== stored.city && part !== stored.region)
+      .join(', ');
+  }
+  return {
+    street,
+    district: stored.district,
+    city: stored.city,
+    region: stored.region,
+    country: isArabic ? 'المملكة العربية السعودية' : 'Saudi Arabia',
     available: true,
-    originalCity: ''
+    eta: stored.eta || (isArabic ? 'جاري الحساب...' : 'Calculating...')
+  };
+}
+
+type ParsedConfirmedLocation = {
+  lat: number;
+  lng: number;
+  accuracy: string;
+  timestamp: number;
+  route: { distanceKm: number; durationMin: number } | null;
+  details: StoredLocationDetails;
+  deliveryOption: 'local' | 'regional' | null;
+};
+
+const asText = (value: unknown) => String(value || '').trim();
+const asCoordinate = (value: unknown) => (value === null || value === undefined || value === '' ? NaN : Number(value));
+
+// Validates a confirmed-location payload (from localStorage or the map picker)
+// and normalizes coordinates, route and address fields for the checkout state.
+function parseConfirmedLocationPayload(data: any): ParsedConfirmedLocation | null {
+  if (data?.type !== 'LOCATION_SELECTED' || data.confirmed !== true) return null;
+
+  const lat = asCoordinate(data.lat);
+  const lng = asCoordinate(data.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+
+  const routeDistance = Number(data.route?.distanceKm);
+  const routeDuration = Number(data.route?.durationMin);
+  const route = data.route && Number.isFinite(routeDistance) && Number.isFinite(routeDuration)
+    ? { distanceKm: routeDistance, durationMin: routeDuration }
+    : null;
+  const timestamp = Number(data.timestamp);
+
+  return {
+    lat,
+    lng,
+    accuracy: asText(data.accuracy) || 'Map selected',
+    timestamp: Number.isFinite(timestamp) && timestamp > 0 ? timestamp : Date.now(),
+    route,
+    details: {
+      street: asText(data.street),
+      district: asText(data.district),
+      city: asText(data.city),
+      region: asText(data.region),
+      address: typeof data.address === 'string' ? asText(data.address) : '',
+      eta: asText(data.eta)
+    },
+    deliveryOption: data.deliveryOption === 'local' || data.deliveryOption === 'regional' ? data.deliveryOption : null
   };
 }
 
@@ -219,11 +306,39 @@ export default function Checkout({
   const [authoritativeTotal, setAuthoritativeTotal] = useState<number | null>(null);
 
   const activeMapRequestIdRef = useRef<string | null>(null);
+  const [storedLocationDetails, setStoredLocationDetails] = useState<StoredLocationDetails>(EMPTY_STORED_LOCATION);
+  const storedLocationRef = useRef<StoredLocationDetails>(EMPTY_STORED_LOCATION);
+
+  // Shared apply step for both localStorage hydration and incoming map-picker messages.
+  const applyConfirmedLocation = (data: any): boolean => {
+    const parsed = parseConfirmedLocationPayload(data);
+    if (!parsed) return false;
+    const { details, deliveryOption } = parsed;
+
+    setLat(parsed.lat);
+    setLng(parsed.lng);
+    setIsGeocoding(true);
+    setNominatimAddress(null);
+    setGeocodeVersion((version) => version + 1);
+    setHasSelectedDeliveryLocation(true);
+    setGoogleMapsLink(`https://www.google.com/maps/search/?api=1&query=${parsed.lat},${parsed.lng}`);
+    setAccuracy(parsed.accuracy);
+    setLastUpdated(new Date(parsed.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    setDeliveryRouteInfo(parsed.route);
+    storedLocationRef.current = details;
+    setStoredLocationDetails(details);
+    if (details.city) setCity(details.city);
+    if (details.region) setRegion(details.region);
+    if (details.address) setAddress(details.address);
+    if (deliveryOption) setDeliveryOption(deliveryOption);
+    return true;
+  };
 
   const handleOpenMapPickerPage = () => {
     const reqId = 'loc_req_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
     activeMapRequestIdRef.current = reqId;
-    const mapPickerUrl = `/map-selection?requestId=${reqId}&lat=${lat}&lng=${lng}&lang=${i18n.language}`;
+    const mapPickerLang = isArabicLanguage(i18n.language) ? 'ar' : 'en';
+    const mapPickerUrl = `/map-selection?requestId=${reqId}&lat=${lat}&lng=${lng}&lang=${mapPickerLang}`;
     
     const mapWin = window.open(mapPickerUrl, '_blank');
     if (!mapWin) {
@@ -244,42 +359,16 @@ export default function Checkout({
     }
 
     const handleIncomingLocation = (data: any) => {
-      if (!data || data.type !== 'LOCATION_SELECTED' || data.confirmed !== true) return;
-
       // Ensure response matches active requestId to prevent stale tab overwrites
-      if (activeMapRequestIdRef.current && data.requestId !== activeMapRequestIdRef.current) {
+      if (data && activeMapRequestIdRef.current && data.requestId !== activeMapRequestIdRef.current) {
         console.warn('Ignored location response from stale map tab session:', data.requestId);
         return;
       }
 
-      // Validate coordinates strictly
-      const { lat: newLat, lng: newLng } = data;
-      if (
-        typeof newLat !== 'number' ||
-        typeof newLng !== 'number' ||
-        !Number.isFinite(newLat) ||
-        !Number.isFinite(newLng) ||
-        newLat < -90 || newLat > 90 ||
-        newLng < -180 || newLng > 180
-      ) {
-        console.error('Received invalid coordinates from map picker:', newLat, newLng);
-        return;
+      if (applyConfirmedLocation(data)) return;
+      if (data?.type === 'LOCATION_SELECTED' && data.confirmed === true) {
+        console.error('Received invalid coordinates from map picker:', data.lat, data.lng);
       }
-
-      setLat(newLat);
-      setLng(newLng);
-      setIsGeocoding(true);
-      setNominatimAddress(null);
-      setGeocodeVersion((version) => version + 1);
-      setHasSelectedDeliveryLocation(true);
-      setGoogleMapsLink(`https://www.google.com/maps/search/?api=1&query=${newLat},${newLng}`);
-      setAccuracy('Map selected');
-      if (data.route && Number.isFinite(Number(data.route.distanceKm)) && Number.isFinite(Number(data.route.durationMin))) {
-        setDeliveryRouteInfo({ distanceKm: Number(data.route.distanceKm), durationMin: Number(data.route.durationMin) });
-      } else {
-        setDeliveryRouteInfo(null);
-      }
-      setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
     };
 
     if (channel) {
@@ -307,6 +396,19 @@ export default function Checkout({
       }
       window.removeEventListener('storage', handleStorageChange);
     };
+  }, []);
+
+  // Hydrate the confirmed delivery location from localStorage on mount so a
+  // reloaded checkout keeps the picked location (coordinates, city, region,
+  // address, then delivery fee and total resolved downstream).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('zoal_confirmed_location');
+      if (!raw) return;
+      applyConfirmedLocation(JSON.parse(raw));
+    } catch (e) {
+      console.warn('Failed to hydrate confirmed location from localStorage:', e);
+    }
   }, []);
 
   const scrollToMap = () => {
@@ -421,18 +523,9 @@ export default function Checkout({
     }
 
     if (nominatimAddress) return nominatimAddress;
-    
-    const fallback = reverseGeocode(lat, lng, i18n.language === 'ar');
-    return {
-      street: fallback.street,
-      district: fallback.district,
-      city: fallback.city,
-      region: fallback.region,
-      country: fallback.country,
-      available: fallback.available,
-      eta: fallback.eta
-    };
-  }, [nominatimAddress, lat, lng, i18n.language, hasSelectedDeliveryLocation]);
+    return resolveStoredLocationFallback(storedLocationDetails, i18n.language === 'ar')
+      || reverseGeocode(i18n.language === 'ar');
+  }, [nominatimAddress, storedLocationDetails, i18n.language, hasSelectedDeliveryLocation]);
 
   const isSaudi = useMemo(() => {
     const country = (activeAddress.country || '').toLowerCase();
@@ -549,7 +642,6 @@ export default function Checkout({
           const isSaudi = countryVal.toLowerCase().includes('saudi') || countryVal.includes('سعودي') || countryVal.includes('المملكة');
           let available = isSaudi && !!cityVal;
           let etaVal = i18n.language === 'ar' ? 'جاري الحساب...' : 'Calculating...';
-          let originalCity = 'Branch B';
 
           if (isSaudi) {
             const cityLower = cityVal.toLowerCase();
@@ -557,16 +649,12 @@ export default function Checkout({
               etaVal = (cityLower.includes('hofuf') || cityVal.includes('هفوف'))
   ? (i18n.language === 'ar' ? 'اليوم • خلال 1–2 ساعة' : 'Today • 1–2 Hours')
   : (i18n.language === 'ar' ? 'اليوم • خلال 2–3 ساعات' : 'Today • 2–3 Hours');
-              originalCity = cityLower.includes('hofuf') ? 'Hofuf' : (cityLower.includes('khobar') ? 'Khobar' : 'Branch B');
             } else if (cityLower.includes('riyadh') || cityVal.includes('رياض')) {
               etaVal = i18n.language === 'ar' ? 'غداً • خلال 24 ساعة' : 'Next Day • 24 Hours';
-              originalCity = 'Branch A';
             } else if (cityLower.includes('jeddah') || cityVal.includes('جدة')) {
               etaVal = i18n.language === 'ar' ? 'خلال 2–3 أيام' : '2–3 Days';
-              originalCity = 'Jeddah';
             } else {
               etaVal = i18n.language === 'ar' ? 'خلال 3–4 أيام' : '3–4 Days';
-              originalCity = 'Branch B';
             }
           } else {
             available = false;
@@ -585,16 +673,10 @@ export default function Checkout({
         }
       } catch (err) {
         if (isCurrent) {
-          const fallback = reverseGeocode(lat, lng, i18n.language === 'ar');
-          setNominatimAddress({
-            street: fallback.street,
-            district: fallback.district,
-            city: fallback.city,
-            region: fallback.region,
-            country: fallback.country,
-            available: fallback.available,
-            eta: fallback.eta
-          });
+          setNominatimAddress(
+            resolveStoredLocationFallback(storedLocationRef.current, i18n.language === 'ar')
+              || reverseGeocode(i18n.language === 'ar')
+          );
         }
       } finally {
         if (isCurrent) {
@@ -641,6 +723,35 @@ export default function Checkout({
     const pad = (n: number) => n.toString().padStart(2, '0');
     setLastUpdated(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
   }, [activeAddress, isGeocoding, hasSelectedDeliveryLocation, lat, lng]);
+
+  // Enrich the stored location payload with the resolved address fields so a
+  // reload can restore city, region and address before reverse geocoding runs.
+  useEffect(() => {
+    if (!hasSelectedDeliveryLocation || !nominatimAddress) return;
+    const detectedCity = String(activeAddress.city || city || '').trim();
+    const detectedRegion = String(activeAddress.region || region || '').trim();
+    const detectedAddress = String(address || '').trim();
+    if (!detectedCity && !detectedRegion && !detectedAddress) return;
+    try {
+      const raw = localStorage.getItem('zoal_confirmed_location');
+      const existing = raw ? JSON.parse(raw) : null;
+      if (!existing || existing.type !== 'LOCATION_SELECTED' || existing.confirmed !== true) return;
+      localStorage.setItem('zoal_confirmed_location', JSON.stringify({
+        ...existing,
+        lat,
+        lng,
+        city: detectedCity || existing.city || '',
+        region: detectedRegion || existing.region || '',
+        address: detectedAddress || (typeof existing.address === 'string' ? existing.address : '') || '',
+        street: String(activeAddress.street || '').trim(),
+        district: String(activeAddress.district || '').trim(),
+        eta: String(activeAddress.eta || existing.eta || '').trim(),
+        deliveryOption
+      }));
+    } catch (e) {
+      console.warn('Failed to persist resolved location fields:', e);
+    }
+  }, [hasSelectedDeliveryLocation, nominatimAddress, activeAddress.city, activeAddress.region, activeAddress.street, activeAddress.district, activeAddress.eta, address, city, region, lat, lng, deliveryOption]);
 
   const applySelectedMapPoint = (newLat: number, newLng: number) => {
     setIsGeocoding(true);
@@ -1108,6 +1219,7 @@ export default function Checkout({
   // Handle finalize order submission
   const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setPhoneBlurred(true);
     setEmailBlurred(true);
     setFormFeedback(null);
@@ -1123,6 +1235,10 @@ export default function Checkout({
     }
     if (!name.trim() || !phone.trim() || !address.trim() || !city.trim()) {
       setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'يرجى إكمال بيانات العميل المطلوبة.' : 'Please complete the required customer details.' });
+      return;
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setFormFeedback({ type: 'error', text: i18n.language === 'ar' ? 'يرجى تحديد موقع توصيل صحيح على الخريطة.' : 'Please choose a valid delivery location on the map.' });
       return;
     }
     if (!isPhoneValid) {
@@ -1227,7 +1343,7 @@ export default function Checkout({
       deliveryMethod: deliveryOption === 'local' ? 'Local Delivery' : 'Regional Delivery'
     } as any; // Cast as any to pass expanded fields comfortably
 
-    Promise.resolve(onOrderSuccess(newOrder)).finally(() => {
+    Promise.resolve(onOrderSuccess(newOrder) as any).finally(() => {
       setIsSubmitting(false);
     });
   };
@@ -1285,7 +1401,7 @@ export default function Checkout({
             <button
               type="button"
               onClick={onBackToCart}
-              className="inline-flex items-center space-x-1 sm:space-x-2 rtl:space-x-reverse text-[#D4AF37] hover:text-white transition-colors text-[11px] sm:text-xs font-semibold uppercase tracking-widest mb-0.5 sm:mb-2 cursor-pointer min-h-[36px] sm:min-h-0 py-1"
+              className="inline-flex items-center space-x-1 sm:space-x-2 rtl:space-x-reverse text-[#D4AF37] hover:text-white transition-colors text-[11px] sm:text-xs font-semibold uppercase tracking-widest mb-0.5 sm:mb-2 cursor-pointer min-h-[44px] sm:min-h-0 py-1"
             >
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 rtl:rotate-180" />
               <span>
@@ -1334,11 +1450,11 @@ export default function Checkout({
           {/* Inputs Section (columns 1 to 7) */}
           <div className="lg:col-span-7 space-y-3.5 sm:space-y-6">
             
-            {/* Contact Information Box */}
-            <motion.div {...reveal} className="bg-zinc-950 border border-white/5 rounded-sm p-2.5 sm:p-6 space-y-2 sm:space-y-4">
+            {/* Recipient & Address Details Box */}
+            <motion.div {...reveal} className="bg-[#050505] border border-[#D4AF37]/15 rounded-sm p-2.5 sm:p-6 space-y-2 sm:space-y-4 shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
               <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] leading-tight font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2 sm:pb-3">
                 <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">01</span>
-                <span>{i18n.language === 'ar' ? 'معلومات الاتصال' : 'Contact Information'}</span>
+                <span>{i18n.language === 'ar' ? 'بيانات المستلم والعنوان' : 'Recipient & Address Details'}</span>
               </h2>
               
               <div className="space-y-2 sm:space-y-4">
@@ -1406,7 +1522,7 @@ export default function Checkout({
                         type="button"
                         onClick={handleClearPhone}
                         aria-label={i18n.language === 'ar' ? 'مسح رقم الجوال' : 'Clear phone number'}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 z-10"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 z-10 after:absolute after:-inset-2 after:content-['']"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1462,7 +1578,7 @@ export default function Checkout({
                         type="button"
                         onClick={handleClearEmail}
                         aria-label={i18n.language === 'ar' ? 'مسح البريد الإلكتروني' : 'Clear email address'}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 z-10"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full hover:bg-white/5 transition-colors text-red-500 pointer-events-auto active:scale-95 z-10 after:absolute after:-inset-2 after:content-['']"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1528,7 +1644,7 @@ export default function Checkout({
                     <button
                       type="button"
                       onClick={handleOpenMapPickerPage}
-                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#D4AF37] hover:text-gold-light transition-colors min-h-[32px] shrink-0"
+                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#D4AF37] hover:text-gold-light transition-colors min-h-[44px] shrink-0"
                     >
                       <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{t('checkout.edit_on_map', { defaultValue: i18n.language === 'ar' ? 'تعديل على الخريطة' : 'Edit on map' })}</span>
@@ -1552,9 +1668,16 @@ export default function Checkout({
                         className="w-full bg-black border border-zinc-800 sm:border-white/5 rounded-sm min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 sm:py-2 text-base sm:text-sm text-white focus:outline-none focus:border-gold-pure/80 focus:ring-1 focus:ring-gold-pure/20 sm:focus:border-gold-pure/45 sm:focus:ring-0 transition-colors placeholder:text-zinc-600 max-w-full min-w-0"
                       />
                     </div>
+                  </div>
+              </motion.div>
 
-                    {/* 6. SELECT DELIVERY LOCATION Experience */}
-                    <div className="space-y-2.5 sm:space-y-4 pt-3 sm:pt-4 border-t border-white/5">
+            {/* Delivery Location & Pin Box */}
+            <motion.div {...reveal} className="bg-[#050505] border border-[#D4AF37]/15 rounded-sm p-2.5 sm:p-6 space-y-2 sm:space-y-4 shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
+              <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] leading-tight font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2 sm:pb-3">
+                <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">02</span>
+                <span>{i18n.language === 'ar' ? 'موقع التوصيل والدبوس' : 'Delivery Location & Pin'}</span>
+              </h2>
+              <div className="space-y-2.5 sm:space-y-4">
                       {hasMixedDeliveryTypes && (
                         <motion.div 
                           initial={{ opacity: 0, y: -10 }}
@@ -1756,7 +1879,7 @@ export default function Checkout({
                             type="button"
                             disabled={isLocating}
                             onClick={handleUseCurrentLocation}
-                            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-6 py-1.5 sm:py-3 bg-gold-pure text-black text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xs hover:bg-gold-light transition-all active:scale-95 shadow-[0_10px_30px_rgba(212,175,55,0.2)] w-full sm:w-auto sm:min-w-[180px] h-9 sm:h-10 min-h-[36px] disabled:opacity-75 disabled:cursor-not-allowed disabled:active:scale-100"
+                            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-6 py-1.5 sm:py-3 bg-gold-pure text-black text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xs hover:bg-gold-light transition-all active:scale-95 shadow-[0_10px_30px_rgba(212,175,55,0.2)] w-full sm:w-auto sm:min-w-[180px] min-h-[44px] disabled:opacity-75 disabled:cursor-not-allowed disabled:active:scale-100"
                           >
                             {isLocating ? (
                               <>
@@ -1774,7 +1897,7 @@ export default function Checkout({
                           <button
                             type="button"
                             onClick={handleOpenMapPickerPage}
-                            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-6 py-1.5 sm:py-3 bg-black border border-gold-pure/40 text-gold-pure text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xs hover:bg-gold-pure/5 hover:border-gold-pure transition-all active:scale-95 w-full sm:w-auto sm:min-w-[180px] h-9 sm:h-10 min-h-[36px]"
+                            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-6 py-1.5 sm:py-3 bg-black border border-gold-pure/40 text-gold-pure text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xs hover:bg-gold-pure/5 hover:border-gold-pure transition-all active:scale-95 w-full sm:w-auto sm:min-w-[180px] min-h-[44px]"
                           >
                             <Map className="w-4 h-4 shrink-0" />
                             <span>{i18n.language === 'ar' ? 'الخريطة' : 'Choose on Map'}</span>
@@ -1794,7 +1917,7 @@ export default function Checkout({
                                 setLng(addr.lng);
                                 setAccuracy(addr.accuracy);
                               }}
-                              className="col-span-2 sm:col-auto flex items-center justify-center gap-1.5 px-2.5 sm:px-6 py-1.5 sm:py-3 bg-zinc-900 border border-white/10 text-white text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xs hover:bg-zinc-800 transition-all active:scale-95 w-full sm:w-auto sm:min-w-[180px] h-9 sm:h-10 min-h-[36px]"
+                              className="col-span-2 sm:col-auto flex items-center justify-center gap-1.5 px-2.5 sm:px-6 py-1.5 sm:py-3 bg-zinc-900 border border-white/10 text-white text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xs hover:bg-zinc-800 transition-all active:scale-95 w-full sm:w-auto sm:min-w-[180px] min-h-[44px]"
                             >
                               <Star className="w-4 h-4 text-gold-pure shrink-0" />
                               <span>{i18n.language === 'ar' ? 'عنوان محفوظ' : 'Use Saved'}</span>
@@ -1809,7 +1932,7 @@ export default function Checkout({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.3 }}
-                        className="relative overflow-hidden bg-gradient-to-b from-[#0c0c0c] to-[#040404] border border-white/5 rounded-xs p-3.5 sm:p-4.5 shadow-xl"
+                        className="relative overflow-hidden bg-gradient-to-b from-[#0c0c0c] to-[#040404] border border-[#D4AF37]/20 rounded-sm p-3.5 sm:p-4.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
                       >
                         {/* Gold top accent line */}
                         <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent"></div>
@@ -1856,6 +1979,9 @@ export default function Checkout({
                                       ) : (
                                         `${lat.toFixed(4)}, ${lng.toFixed(4)} • ${activeAddress.country}`
                                       )}
+                                    </p>
+                                    <p className="text-[10px] text-zinc-500 font-mono tabular-nums pt-0.5" dir="ltr">
+                                      {lat.toFixed(5)}, {lng.toFixed(5)}
                                     </p>
                                   </>
                                 )}
@@ -1977,14 +2103,11 @@ export default function Checkout({
 
                           <button
                             type="button"
-                            onClick={() => {
-                              setHasSelectedDeliveryLocation(false);
-                              setNominatimAddress(null);
-                            }}
+                            onClick={handleOpenMapPickerPage}
                             className="w-full min-h-[44px] bg-black hover:bg-zinc-900 text-gold-pure hover:text-white uppercase tracking-wider transition-all duration-200 border border-gold-pure/30 hover:border-gold-pure rounded-xs mt-2 flex items-center justify-center gap-2 font-bold text-xs cursor-pointer"
                           >
-                            <RefreshCw className="w-3.5 h-3.5 text-gold-pure shrink-0" />
-                            <span>{i18n.language === 'ar' ? 'تغيير الموقع' : 'CHANGE LOCATION'}</span>
+                            <Map className="w-3.5 h-3.5 text-gold-pure shrink-0" />
+                            <span>{i18n.language === 'ar' ? 'تغيير على الخريطة' : 'CHANGE ON MAP'}</span>
                           </button>
                         </div>
 
@@ -2022,6 +2145,9 @@ export default function Checkout({
                                   ) : (
                                     `${lat.toFixed(4)}, ${lng.toFixed(4)} • ${activeAddress.country}`
                                   )}
+                                </p>
+                                <p className="text-[10.5px] text-zinc-500 font-mono tabular-nums pt-0.5" dir="ltr">
+                                  {lat.toFixed(5)}, {lng.toFixed(5)}
                                 </p>
                               </div>
                             )}
@@ -2087,14 +2213,11 @@ export default function Checkout({
                           <div className="pt-2 border-t border-white/5">
                             <button
                               type="button"
-                              onClick={() => {
-                                setHasSelectedDeliveryLocation(false);
-                                setNominatimAddress(null);
-                              }}
+                              onClick={handleOpenMapPickerPage}
                               className="w-full min-h-[48px] text-xs font-bold text-gold-pure hover:text-white uppercase tracking-wider transition-all duration-300 border border-gold-pure/30 hover:border-gold-pure rounded-xs flex items-center justify-center gap-2 cursor-pointer bg-black"
                             >
-                              <RefreshCw className="w-3.5 h-3.5 text-gold-pure shrink-0" />
-                              <span>{i18n.language === 'ar' ? 'تغيير الموقع' : 'CHANGE LOCATION'}</span>
+                              <Map className="w-3.5 h-3.5 text-gold-pure shrink-0" />
+                              <span>{i18n.language === 'ar' ? 'تغيير على الخريطة' : 'CHANGE ON MAP'}</span>
                             </button>
                           </div>
                         </div>
@@ -2133,7 +2256,7 @@ export default function Checkout({
                                   setZoom(newZoom);
                                   if (mapInstanceRef.current) mapInstanceRef.current.setZoom(newZoom);
                                 }}
-                                className="w-7 h-7 bg-black/85 hover:bg-zinc-900 border border-gold-pure/30 text-gold-pure flex items-center justify-center rounded-xs transition-colors cursor-pointer active:scale-95"
+                                className="w-11 h-11 bg-black/85 hover:bg-zinc-900 border border-gold-pure/30 text-gold-pure flex items-center justify-center rounded-sm transition-colors cursor-pointer active:scale-95"
                                 title={i18n.language === 'ar' ? 'تكبير' : 'Zoom In'}
                                 aria-label={i18n.language === 'ar' ? 'تكبير' : 'Zoom In'}
                               >
@@ -2146,7 +2269,7 @@ export default function Checkout({
                                   setZoom(newZoom);
                                   if (mapInstanceRef.current) mapInstanceRef.current.setZoom(newZoom);
                                 }}
-                                className="w-7 h-7 bg-black/85 hover:bg-zinc-900 border border-gold-pure/30 text-gold-pure flex items-center justify-center rounded-xs transition-colors cursor-pointer active:scale-95"
+                                className="w-11 h-11 bg-black/85 hover:bg-zinc-900 border border-gold-pure/30 text-gold-pure flex items-center justify-center rounded-sm transition-colors cursor-pointer active:scale-95"
                                 title={i18n.language === 'ar' ? 'تصغير' : 'Zoom Out'}
                                 aria-label={i18n.language === 'ar' ? 'تصغير' : 'Zoom Out'}
                               >
@@ -2201,9 +2324,8 @@ export default function Checkout({
                     </div>
                   )}
 
-                </div>
-          </div>
-        </motion.div>
+              </div>
+            </motion.div>
 
             {/* Courier Delivery Method Box */}
             {hasSelectedDeliveryLocation && !isDigitalOnlyOrder && (
@@ -2211,10 +2333,10 @@ export default function Checkout({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: 0.1 }}
-                className="bg-zinc-950 border border-white/5 rounded-sm p-3.5 sm:p-6 space-y-3 sm:space-y-4"
+                className="bg-[#050505] border border-[#D4AF37]/15 rounded-sm p-3.5 sm:p-6 space-y-3 sm:space-y-4 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
               >
                 <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
-                  <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">02</span>
+                  <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">03</span>
                   <span>{i18n.language === 'ar' ? 'طريقة التوصيل' : 'Delivery Method'}</span>
                 </h2>
                 
@@ -2306,9 +2428,9 @@ export default function Checkout({
             )}
 
             {/* Payment options (formerly sealed payment) */}
-            <motion.div {...reveal} className="bg-zinc-950 border border-white/5 rounded-sm p-4 sm:p-6 space-y-3 sm:space-y-4">
+            <motion.div {...reveal} className="bg-[#050505] border border-[#D4AF37]/15 rounded-sm p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
               <h2 className="flex items-center gap-2 text-[#f2f7da] text-[11px] sm:text-[12px] font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
-                <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">03</span>
+                <span aria-hidden="true" className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-mono font-bold shrink-0">04</span>
                 <span>{i18n.language === 'ar' ? 'طريقة الدفع' : 'Payment Method'}</span>
               </h2>
               
@@ -2684,9 +2806,9 @@ export default function Checkout({
           </div>
 
           {/* Cart items review sidebar (columns 8 to 12) - Sticky top-72px on large screens */}
-          <motion.div {...reveal} className="lg:col-span-5 bg-zinc-950 border border-white/5 p-4 sm:p-6 rounded-sm space-y-4 sm:space-y-6 lg:sticky lg:top-[72px] shadow-2xl">
+          <motion.div {...reveal} className="lg:col-span-5 bg-[#050505] border border-[#D4AF37]/15 p-4 sm:p-6 rounded-sm space-y-4 sm:space-y-6 lg:sticky lg:top-[72px] shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
             <h2 className="text-[#f2f7da] text-xs sm:text-sm font-bold font-display uppercase tracking-widest border-b border-white/5 pb-2.5 sm:pb-3">
-              {i18n.language === 'ar' ? 'ملخص الطلب' : 'ORDER SUMMARY'}
+              {i18n.language === 'ar' ? 'ملخص الطلب والضريبة' : 'ORDER SUMMARY & VAT'}
             </h2>
             
             {/* Expanded items list with visual thumbnails and clean layout */}

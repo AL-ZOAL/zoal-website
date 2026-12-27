@@ -1732,10 +1732,10 @@ export const CategoryManagement: React.FC<CategoryManagementProps> = ({
       {/* 1. Brand/Taxonomy Banner and Navigation */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/5 pb-5">
         <div>
-          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">CATEGORY MANAGEMENT</span>
+          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">CATALOG</span>
           <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">CATEGORIES</h2>
           <p className="text-[10px] text-zinc-400 font-sans max-w-xl">
-            Design limitless nested parent-child hierarchies, configure Arabized translations, manage visual banners, and re-sequence display orders.
+            Create nested categories, add Arabic and English names, upload banners and set the display order.
           </p>
         </div>
         

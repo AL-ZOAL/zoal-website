@@ -191,7 +191,7 @@ function EditorialVisual({ item, isAr, priority }: { item: any; isAr: boolean; p
       whileInView={{ clipPath: 'inset(0 0 0% 0)' }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.75, ease: LUX_EASE }}
-      className="relative w-screen md:w-full left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 overflow-hidden bg-[#000] group aspect-[4/3] sm:aspect-[16/10] md:aspect-[5/4]"
+      className="relative w-full overflow-hidden bg-[#000] group aspect-[4/3] sm:aspect-[16/10] md:aspect-[5/4]"
     >
       <motion.div
         style={reduceMotion ? undefined : { y: driftY }}
@@ -204,6 +204,8 @@ function EditorialVisual({ item, isAr, priority }: { item: any; isAr: boolean; p
           category={item.category as BusinessCategory}
           forceCover={true}
           priority={priority}
+          width={1200}
+          height={960}
         />
       </motion.div>
       {/* Shadow overlay vignette */}
@@ -213,11 +215,8 @@ function EditorialVisual({ item, isAr, priority }: { item: any; isAr: boolean; p
 }
 
 export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilter }: ScrolltellingProps) {
-  const renderTime = performance.now();
-  console.count("[Audit] Editorial render");
-  console.log(`[Audit] Editorial (Scrolltelling) rendering. time: ${renderTime.toFixed(2)}ms`);
-
   const { t, i18n } = useTranslation();
+  const isAr = i18n.language === 'ar';
   const [categories, setCategories] = useState<any[]>(getInitialEditorialBlocks);
   const [loading, setLoading] = useState(false);
   
@@ -346,7 +345,6 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
         <div className="space-y-14 sm:space-y-24 md:space-y-32 max-w-6xl mx-auto">
           {categories.map((item, index) => {
             const isEven = index % 2 === 0;
-            const isAr = i18n.language === 'ar';
             
             return (
               <motion.div
@@ -394,14 +392,12 @@ export default function Scrolltelling({ setCurrentPage, setSelectedCategoryFilte
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => handleCategoryClick(item.category)}
-                      className="cursor-pointer inline-flex items-center space-x-2 border border-white/15 hover:border-gold-pure/60 bg-transparent hover:bg-gold-pure/5 hover:text-gold-pure text-white text-[10px] sm:text-[11px] uppercase font-mono tracking-widest px-5 sm:px-6 py-2.5 sm:py-3 transition-all duration-300 rounded-xs group focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-gold-pure/50"
+                      className="cursor-pointer inline-flex items-center gap-2 border border-white/15 hover:border-gold-pure/60 bg-transparent hover:bg-gold-pure/5 hover:text-gold-pure text-white text-[10px] sm:text-[11px] uppercase font-mono tracking-widest px-5 sm:px-6 py-2.5 sm:py-3 transition-all duration-300 rounded-xs group focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-gold-pure/50"
                     >
                       <span>
-                        {isAr 
-                          ? (item.button_text_ar || item.button_text || 'اكتشف المجموعة') 
-                          : ((item.category === 'thobes' || item.slug === 'mens-thobes' || (item.button_text && item.button_text.toUpperCase().includes('THOBES'))) 
-                              ? 'EXPLORE COLLECTION' 
-                              : (item.button_text || 'EXPLORE COLLECTION'))}
+                        {isAr
+                          ? (item.button_text_ar || item.button_text || 'اكتشف المجموعة')
+                          : (item.button_text || 'EXPLORE COLLECTION')}
                       </span>
                       <span className="transform transition-transform duration-300 group-hover:translate-x-1 font-sans rtl:rotate-180 rtl:group-hover:-translate-x-1">→</span>
                     </motion.button>

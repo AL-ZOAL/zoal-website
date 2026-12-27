@@ -1288,11 +1288,11 @@ export default function EnterpriseCmsManager({ currentUser, addLog, onSave }: En
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/5 pb-4">
         <div>
           <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">
-            {lang === 'ar' ? 'البوابة السيادية لإدارة المحتوى' : 'ZOAL STORE'}
+            {lang === 'ar' ? 'إدارة المحتوى' : 'CONTENT'}
           </span>
           <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2">
             <Globe className="w-5 h-5 text-gold-pure animate-spin-slow" /> 
-            {lang === 'ar' ? 'إدارة محتوى المنصة الاحترافية' : 'WEBSITE CMS'}
+            {lang === 'ar' ? 'محتوى الموقع' : 'WEBSITE CONTENT'}
           </h2>
         </div>
         

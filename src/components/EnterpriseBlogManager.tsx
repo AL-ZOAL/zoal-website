@@ -1224,8 +1224,8 @@ export function EnterpriseBlogManager() {
       {/* Header Banner */}
       <div className="border-b border-white/5 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ENTERPRISE CMS & PUBLISHING</span>
-          <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">AL ZOAL GLOBAL BLOG & NEWS ROOM</h2>
+          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">CONTENT</span>
+          <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">BLOG & NEWS</h2>
         </div>
         <div className="flex items-center gap-3">
           <button 

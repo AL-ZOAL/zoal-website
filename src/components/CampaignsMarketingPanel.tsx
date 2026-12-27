@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Sparkles, Gift, Trash2, Globe, Star, Search, Mail, Smartphone, X 
 } from 'lucide-react';
@@ -58,6 +59,8 @@ export const CampaignsMarketingPanel: React.FC<CampaignsMarketingPanelProps> = (
   setMktProductSearch,
   marketingError
 }) => {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language === 'ar';
   const [mailStatus, setMailStatus] = useState<string | null>(null);
   const [mailFailed, setMailFailed] = useState(false);
   const [isSendingMail, setIsSendingMail] = useState(false);
@@ -115,7 +118,7 @@ export const CampaignsMarketingPanel: React.FC<CampaignsMarketingPanelProps> = (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
         <div>
           <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">MARKETING & PROMOTIONS</span>
-          <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">MARKETING DASHBOARD</h2>
+          <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'التسويق' : 'Marketing'}</h2>
         </div>
       </div>
 

@@ -2659,39 +2659,14 @@ export const ProductWorkspaceForm: React.FC<ProductWorkspaceFormProps> = ({
         {/* 11. REVIEWS TAB */}
         {activeFormTab === 'reviews' && (
           <div className="space-y-4 animate-fade-in">
-            <h4 className="text-gold-pure font-mono text-[9.5px] uppercase tracking-widest border-b border-white/5 pb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5"><Star className="w-3.5 h-3.5 text-gold-pure" /> Customer Reviews & Ratings Approval</span>
-              <button
-                type="button"
-                onClick={() => {
-                  const mockNames = ['Yazeed Al-Malki', 'Sarah Bin Fahad', 'Abdulrahman Al-Sudais', 'Laila Khobar', 'Ahmad Hofuf'];
-                  const mockComments = [
-                    'Incredible aroma and roast level. Truly Saudi specialty roaster class!',
-                    'Delightful freshness. Packaging was premium and insulated.',
-                    'Best purchase this year. The flavor notes of cardamom and honey are distinct.',
-                    'Exceeded my luxury boutique expectations. Perfect with Al-Hasa dates!',
-                    'Highly professional delivery and outstanding product taste.'
-                  ];
-                  const mockR: Review = {
-                    id: `review-${Date.now()}-${Math.floor(Math.random()*100)}`,
-                    reviewerName: mockNames[Math.floor(Math.random() * mockNames.length)],
-                    rating: Math.floor(Math.random() * 2) + 4, // 4 or 5 stars
-                    comment: mockComments[Math.floor(Math.random() * mockComments.length)],
-                    date: new Date().toISOString().slice(0, 10),
-                    approved: true
-                  };
-                  setFormState(prev => ({ ...prev, reviews: [mockR, ...prev.reviews] }));
-                }}
-                className="px-2.5 py-1 bg-gold-pure hover:bg-gold-pure/90 text-black font-mono font-bold text-[8.5px] uppercase tracking-wider rounded-xs transition-all cursor-pointer flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" /> Inject Mockup Customer Review
-              </button>
+            <h4 className="text-gold-pure font-mono text-[9.5px] uppercase tracking-widest border-b border-white/5 pb-2 flex items-center gap-1.5">
+              <Star className="w-3.5 h-3.5 text-gold-pure" /> Customer Reviews & Ratings Approval
             </h4>
  
             <div className="space-y-3">
               {formState.reviews.length === 0 ? (
                 <div className="text-center p-6 bg-black/40 border border-dashed border-white/5 rounded-xs text-zinc-500 font-sans">
-                  No customer reviews registered. Click the button above to generate sample reviews to test the interface.
+                  No customer reviews registered. Only verified customer submissions are shown here.
                 </div>
               ) : (
                 <div className="space-y-2">

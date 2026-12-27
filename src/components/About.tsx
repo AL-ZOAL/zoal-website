@@ -200,7 +200,7 @@ export default function About() {
             className="lg:col-span-5 -mx-2 sm:mx-0 rounded-none sm:rounded-xs overflow-hidden border-x-0 sm:border border-white/5 bg-zinc-950/40 p-0 sm:p-4 aspect-video relative group"
           >
             <ScrollZoomImage
-              src="/images/about/zoal-office.jpeg"
+              src="/images/about/zoal-office.jpeg.jpeg"
               alt={t('about.boardroom_alt')}
               className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
               containerClassName="w-full h-full overflow-hidden relative rounded-xs"

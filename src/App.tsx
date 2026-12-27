@@ -18,6 +18,7 @@ import { formatCurrency } from './utils';
 import { LUX_EASE } from './lib/motion';
 import { supabaseClient } from './lib/supabaseClient';
 import { getLanguageFromPath, legacyLanguageRedirect, localizedPath, stripLanguagePrefix } from './lib/languageUrls';
+import { applyDocumentLanguage, isArabicLanguage } from './i18n';
 import GlobalNotificationRenderer from './components/GlobalNotificationRenderer';
 import { dispatchNotification } from './lib/notificationDispatcher';
 import SEO from './components/SEO';
@@ -141,14 +142,45 @@ export default function App() {
   );
 }
 
+const TRUST_POINTS = [
+  {
+    en: { title: 'Authentic products', body: 'Every item is sourced and checked before it reaches you.' },
+    ar: { title: 'منتجات أصيلة', body: 'كل منتج يُنتقى ويُفحص قبل أن يصلك.' },
+  },
+  {
+    en: { title: 'Secure checkout', body: 'Your order and payment details are protected.' },
+    ar: { title: 'دفع آمن', body: 'تفاصيل طلبك ودفعك محمية.' },
+  },
+  {
+    en: { title: 'Al Hofuf delivery', body: 'Local delivery from our Al Hofuf flagship.' },
+    ar: { title: 'توصيل الهفوف', body: 'توصيل محلي من متجرنا الرئيسي في الهفوف.' },
+  },
+];
+
 function AppContent() {
   const { t, i18n } = useTranslation();
   const allProducts = useGlobalProducts();
   const { settings } = useBranding();
   
   useEffect(() => {
-    document.documentElement.lang = i18n.language;
-    document.documentElement.dir = i18n.language === 'ar' ? 'rtl' : 'ltr';
+    applyDocumentLanguage(i18n.language);
+  }, [i18n.language]);
+
+  // Keep the URL's language prefix in step with i18n, so a language change made
+  // without touching the URL (for example a direct changeLanguage('ar') call)
+  // survives a reload. DOM is not touched here; i18n applies RTL on its event.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const lang: 'ar' | 'en' = isArabicLanguage(i18n.language) ? 'ar' : 'en';
+      const url = new URL(window.location.href);
+      const nextPath = localizedPath(url.pathname, lang);
+      if (url.pathname === nextPath && !url.searchParams.has('lang')) return;
+      url.searchParams.delete('lang');
+      window.history.replaceState(null, '', `${nextPath}${url.search}${url.hash}`);
+    } catch (_) {
+      // A blocked history API must not stop the language change.
+    }
   }, [i18n.language]);
 
   // Language switch: dip the page opacity for a moment so Arabic and English
@@ -963,8 +995,18 @@ function AppContent() {
     }
   };
 
+  // The route sync below is for initial load and browser back/forward only.
+  // It must not re-run when the i18n instance object changes identity, because
+  // that would force the language back to the URL prefix and undo a language
+  // change made by the user.
+  const i18nRef = useRef(i18n);
+  i18nRef.current = i18n;
+  const navigateToRef = useRef(navigateTo);
+  navigateToRef.current = navigateTo;
+
   useEffect(() => {
     const applyPath = () => {
+      const currentI18n = i18nRef.current;
       // Old ?lang= links also work when the page is served without the server redirect.
       const legacyTarget = legacyLanguageRedirect(window.location.pathname, window.location.search.slice(1));
       if (legacyTarget) window.history.replaceState(null, '', legacyTarget);
@@ -983,11 +1025,14 @@ function AppContent() {
       }
       const rawPath = window.location.pathname || '/';
       const pathLang = getLanguageFromPath(rawPath);
-      // The English home page can still open in Arabic for a saved preference.
-      // Move that visitor to /ar so the URL and the rendered language match.
-      const effectiveLang: 'ar' | 'en' = pathLang === 'en' && rawPath === '/' && i18n.language === 'ar' ? 'ar' : pathLang;
-      if (i18n.language !== effectiveLang) {
-        i18n.changeLanguage(effectiveLang);
+      const strippedRoutePath = stripLanguagePrefix(rawPath);
+      // Dashboard/admin (and home) can open in Arabic for a saved preference,
+      // so a language choice made on those pages is not reset to English by
+      // this route effect. Move the visitor to the matching /ar URL.
+      const prefersArabicRoute = strippedRoutePath === '/' || strippedRoutePath === '/dashboard' || strippedRoutePath === '/admin';
+      const effectiveLang: 'ar' | 'en' = pathLang === 'en' && prefersArabicRoute && isArabicLanguage(currentI18n.language) ? 'ar' : pathLang;
+      if (currentI18n.language !== effectiveLang) {
+        currentI18n.changeLanguage(effectiveLang);
         try { localStorage.setItem('zoal_language', effectiveLang); } catch (_) {}
       }
       const page = getPageFromPath(rawPath);
@@ -1000,7 +1045,7 @@ function AppContent() {
       const isBlogArticle = stripLanguagePrefix(rawPath).startsWith('/blog/');
       setPendingProductId(productId);
       routeInitializedRef.current = true;
-      navigateTo(page, { replace: true, lang: effectiveLang, keepSearch: !!(productId || categoryFilter), keepPath: isBlogArticle });
+      navigateToRef.current(page, { replace: true, lang: effectiveLang, keepSearch: !!(productId || categoryFilter), keepPath: isBlogArticle });
     };
 
     window.addEventListener('popstate', applyPath);
@@ -1011,7 +1056,7 @@ function AppContent() {
     return () => {
       window.removeEventListener('popstate', applyPath);
     };
-  }, [i18n, navigateTo]);
+  }, []);
 
   useEffect(() => {
     const handleRouteChange = (e: Event) => {
@@ -1284,6 +1329,8 @@ function AppContent() {
       setCart([]); // Clear cart
       setDiscountPercent(0);
       setCouponCode('');
+      // Clear any saved checkout location so the next checkout starts clean.
+      try { localStorage.removeItem('zoal_confirmed_location'); } catch (_) {}
       
       // Set success modal states
       setActiveSuccessOrder(newOrder);
@@ -1390,11 +1437,7 @@ function AppContent() {
     p.isNewArrival || p.is_new_arrival
   );
 
-  console.log('[Featured Collection Debug]', {
-    allProductsCount: allProducts.length,
-    popularHighlightsCount: popularHighlights.length,
-    firstThreeHighlights: popularHighlights.slice(0, 3).map(p => ({ id: p.id, name: p.name, isFeatured: p.isFeatured, popular: p.popular }))
-  });
+  const isAr = isArabicLanguage(i18n.language);
 
   const isProtectedPage = currentPage === 'admin' || currentPage === 'dashboard';
 
@@ -1456,7 +1499,7 @@ function AppContent() {
           onAddToCart={handleAddToCart}
           onToggleWishlist={handleToggleWishlist}
           wishlist={wishlist}
-          setCurrentPage={setCurrentPage}
+          setCurrentPage={handleSetCurrentPage}
           onProductSelect={openProduct}
           currentUser={currentUser}
           orders={orders}
@@ -1500,7 +1543,7 @@ function AppContent() {
                           navigateTo('store');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="absolute right-0 text-[#D4AF37] hover:text-white transition-colors duration-300 text-xs tracking-widest uppercase font-semibold hidden sm:block rtl:right-auto rtl:left-0"
+                        className="absolute end-0 text-[#D4AF37] hover:text-white transition-colors duration-300 text-xs tracking-widest uppercase font-semibold hidden sm:block"
                       >
                         {t('home.actions.view_all')}
                       </button>
@@ -1521,7 +1564,7 @@ function AppContent() {
                       }}
                       className="text-[#D4AF37] hover:text-white transition-colors duration-300 text-[10px] tracking-widest uppercase font-semibold inline-flex min-h-[40px] items-center gap-1"
                     >
-                      {t('home.actions.view_all')} →
+                      {t('home.actions.view_all')} <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span>
                     </button>
                   </div>
 
@@ -1560,7 +1603,7 @@ function AppContent() {
                                 priority={true}
                                 disableFallback={true}
                               />
-                              <div className="absolute top-3 left-3 px-2 py-0.5 bg-black/80 text-[7.5px] uppercase tracking-widest text-[#D4AF37] rounded-full border border-gold-pure/20 z-10">
+                              <div className="absolute top-3 start-3 px-2 py-0.5 bg-black/80 text-[7.5px] uppercase tracking-widest text-[#D4AF37] rounded-full border border-gold-pure/20 z-10">
                                 {t(`home.categories.${item.category}`, { defaultValue: item.category.replace('_', ' ') })}
                               </div>
                             </div>
@@ -1577,8 +1620,8 @@ function AppContent() {
                               
                               <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5 text-xs">
                                 <span className="text-gold-pure font-sans font-bold tracking-normal text-[11px] tabular-nums-fix">{formatCurrency(item.price)} <span className="text-[9px]">{t('home.cards.sar')}</span></span>
-                                <span className="flex text-zinc-400 group-hover:translate-x-1 duration-300 items-center gap-1 font-display uppercase text-[9px] tracking-widest rtl:flex-row-reverse rtl:group-hover:-translate-x-1">
-                                  {t('home.actions.examine')} <ArrowUpRight className="w-3.5 h-3.5 text-gold-pure rtl:rotate-90" />
+                                <span className="flex text-zinc-400 group-hover:translate-x-1 duration-300 items-center gap-1 font-display uppercase text-[9px] tracking-widest rtl:group-hover:-translate-x-1">
+                                  {t('home.actions.examine')} <ArrowUpRight className="w-3.5 h-3.5 text-gold-pure rtl:-scale-x-100" />
                                 </span>
                               </div>
                             </div>
@@ -1622,7 +1665,7 @@ function AppContent() {
                             priority={true}
                             disableFallback={true}
                           />
-                          <div className="absolute top-3 left-3 px-2 py-0.5 bg-black/80 text-[7.5px] uppercase tracking-widest text-[#D4AF37] rounded-full border border-gold-pure/20 z-10">
+                          <div className="absolute top-3 start-3 px-2 py-0.5 bg-black/80 text-[7.5px] uppercase tracking-widest text-[#D4AF37] rounded-full border border-gold-pure/20 z-10">
                             {t(`home.categories.${item.category}`, { defaultValue: item.category.replace('_', ' ') })}
                           </div>
                         </div>
@@ -1639,8 +1682,8 @@ function AppContent() {
                           
                           <div className="flex items-center justify-between mt-4 border-t border-white/5 pt-4 text-xs">
                             <span className="text-gold-pure font-sans font-bold tracking-normal text-xs tabular-nums-fix">{formatCurrency(item.price)} <span className="text-[10px]">{t('home.cards.sar')}</span></span>
-                            <span className="flex text-zinc-400 group-hover:translate-x-1 duration-300 items-center gap-1 font-display uppercase text-[9px] tracking-widest rtl:flex-row-reverse rtl:group-hover:-translate-x-1">
-                              {t('home.actions.examine')} <ArrowUpRight className="w-3.5 h-3.5 text-gold-pure rtl:rotate-90" />
+                            <span className="flex text-zinc-400 group-hover:translate-x-1 duration-300 items-center gap-1 font-display uppercase text-[9px] tracking-widest rtl:group-hover:-translate-x-1">
+                              {t('home.actions.examine')} <ArrowUpRight className="w-3.5 h-3.5 text-gold-pure rtl:-scale-x-100" />
                             </span>
                           </div>
                         </div>
@@ -1649,6 +1692,33 @@ function AppContent() {
                     ))}
                   </motion.div>
 
+                </div>
+              </section>
+
+              {/* TRUST & QUALITY (static trust points; no reviews query on the home page) */}
+              <section className="bg-black py-14 sm:py-20 border-b border-white/5">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="text-center mb-8 sm:mb-12">
+                    <p className="text-gold-pure text-[10px] tracking-[0.4em] uppercase font-display mb-3">
+                      {isAr ? 'الثقة والجودة' : 'TRUST & QUALITY'}
+                    </p>
+                    <h2 className="text-2xl sm:text-4xl font-bold tracking-[0.25em] text-white font-display uppercase">
+                      {isAr ? 'تسوّق بثقة' : 'SHOP WITH CONFIDENCE'}
+                    </h2>
+                    <div className="w-12 h-[1px] bg-gold-pure mx-auto mt-3" />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                    {TRUST_POINTS.map((point) => {
+                      const copy = isAr ? point.ar : point.en;
+                      return (
+                        <article key={point.en.title} className="bg-[#050505] border border-white/5 rounded-sm p-5 text-start">
+                          <h3 className="text-white text-xs font-display uppercase tracking-widest font-semibold">{copy.title}</h3>
+                          <p className="text-zinc-400 text-[11px] leading-relaxed mt-2">{copy.body}</p>
+                        </article>
+                      );
+                    })}
+                  </div>
                 </div>
               </section>
 
@@ -1827,7 +1897,7 @@ function AppContent() {
                 setCouponCode={setCouponCode}
                 discountPercent={discountPercent}
                 setDiscountPercent={setDiscountPercent}
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 onSelectProduct={(prod) => {
                   openProduct(prod);
                   window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -1130,7 +1130,7 @@ export default function EnterpriseOrderManagement({
           <h1 className="text-xl sm:text-2xl font-semibold tracking-wide font-display text-white">
             {userRole === 'customer' 
               ? (isAr ? 'سجل الطلبات' : 'Order history') 
-              : (isAr ? 'إدارة الطلبات الفاخرة' : 'Order Management')}
+              : (isAr ? 'الطلبات' : 'Orders')}
           </h1>
           <p className="text-xs sm:text-[13px] text-zinc-400 mt-1 font-sans leading-relaxed">
             {userRole === 'customer' 

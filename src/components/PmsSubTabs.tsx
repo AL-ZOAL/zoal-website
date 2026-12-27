@@ -1239,7 +1239,7 @@ export const PmsSubTabs: React.FC<PmsSubTabsProps> = ({
                   {(() => {
                     const revs = selectedPmsProduct.reviews || [];
                     const approved = revs.filter(r => r.approved !== false);
-                    if (approved.length === 0) return '5.0';
+                    if (approved.length === 0) return '—';
                     const sum = approved.reduce((acc, r) => acc + r.rating, 0);
                     return (sum / approved.length).toFixed(1);
                   })()} / 5.0
@@ -1256,29 +1256,11 @@ export const PmsSubTabs: React.FC<PmsSubTabsProps> = ({
             <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs">
               <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest block">Approval Ratio</span>
               <span className="text-2xl font-bold font-mono text-emerald-400 block mt-1">
-                {selectedPmsProduct.reviews ? Math.round((selectedPmsProduct.reviews.filter(r => r.approved !== false).length / Math.max(1, selectedPmsProduct.reviews.length)) * 100) : 100}%
+                {selectedPmsProduct.reviews && selectedPmsProduct.reviews.length > 0 ? Math.round((selectedPmsProduct.reviews.filter(r => r.approved !== false).length / selectedPmsProduct.reviews.length) * 100) : 0}%
               </span>
             </div>
 
-            <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs flex items-center justify-between">
-              <div>
-                <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest block">Quick Seed</span>
-                <p className="text-[9px] text-zinc-500">Populate sandbox reviews.</p>
-              </div>
-              <button
-                onClick={() => {
-                  const initialReviews: Review[] = [
-                    { id: 'rev-1', reviewerName: 'Amna Al-Hashemi', rating: 5, date: new Date().toLocaleDateString(), comment: 'Mouthwatering roasting profile. Simply exquisite coffee.', approved: true },
-                    { id: 'rev-2', reviewerName: 'Khalid Al-Dossari', rating: 4, date: new Date(Date.now() - 86400000).toLocaleDateString(), comment: 'Superior quality, very aromatic. The shipping took some time to Hofuf, but worth the wait.' }
-                  ];
-                  saveProductFields(selectedPmsProduct.id, { reviews: initialReviews });
-                  addLog("Product Updated", `Seeded reviews sandbox database on ${selectedPmsProduct.name}`);
-                }}
-                className="py-1 px-3 bg-gold-pure text-black text-[9px] font-mono font-bold rounded-xs cursor-pointer uppercase"
-              >
-                💡 Seed
-              </button>
-            </div>
+
           </div>
 
           <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs text-xs space-y-4">
@@ -1301,7 +1283,7 @@ export const PmsSubTabs: React.FC<PmsSubTabsProps> = ({
                   {(!selectedPmsProduct.reviews || selectedPmsProduct.reviews.length === 0) ? (
                     <tr>
                       <td colSpan={5} className="py-8 text-center text-zinc-500 uppercase tracking-widest text-[9px]">
-                        No review logged. Click seed button on top right to populate.
+                        No verified reviews logged yet.
                       </td>
                     </tr>
                   ) : (

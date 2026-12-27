@@ -476,9 +476,9 @@ export const BrandManagement: React.FC<BrandManagementProps> = ({
       {/* SECTION 1: HEADER & METRICS GRID */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-white/5 pb-4 gap-4">
         <div>
-          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">BRAND PORTFOLIO</span>
+          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">CATALOG</span>
           <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2">
-            <Tag className="w-5 h-5 text-gold-pure" /> BRAND MANAGEMENT
+            <Tag className="w-5 h-5 text-gold-pure" /> BRANDS
           </h2>
         </div>
         <div className="flex flex-wrap gap-2">

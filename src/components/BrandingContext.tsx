@@ -156,13 +156,6 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => { window.removeEventListener('online', handleOnline); clearInterval(interval); };
   }, []);
 
-  useEffect(() => {
-    const faviconLink = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
-    const faviconHref = settings.favicon || BRANDING.FAVICON;
-    if (faviconLink) faviconLink.href = faviconHref;
-    else { const newFavicon = document.createElement('link'); newFavicon.rel = 'icon'; newFavicon.href = faviconHref; document.head.appendChild(newFavicon); }
-  }, [settings.favicon, settings.businessLogo]);
-
   const contextValue = React.useMemo(() => ({ settings, updateSettings, loading, error, refreshBranding }), [settings, loading, error]);
   return <BrandingContext.Provider value={contextValue}>{children}</BrandingContext.Provider>;
 };

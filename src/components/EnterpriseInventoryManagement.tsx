@@ -862,9 +862,9 @@ export default function EnterpriseInventoryManagement({
       {/* 1. Dashboard Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-4">
         <div>
-          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">INVENTORY MANAGEMENT</span>
+          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">STOCK</span>
           <h1 className="text-xl md:text-2xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2">
-            <Package className="w-5 h-5 text-gold-pure" /> INVENTORY MANAGEMENT
+            <Package className="w-5 h-5 text-gold-pure" /> INVENTORY & STOCK
           </h1>
         </div>
         
@@ -1702,7 +1702,7 @@ export default function EnterpriseInventoryManagement({
               {/* Manual adjust form */}
               <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs lg:col-span-2 space-y-4">
                 <div>
-                  <h2 className="text-xs font-mono uppercase text-gold-pure tracking-widest font-bold">LOG PHYSICAL STOCK MOVEMENT ENTRY</h2>
+                  <h2 className="text-xs font-mono uppercase text-gold-pure tracking-widest font-bold">RECORD A STOCK MOVEMENT</h2>
                   <p className="text-[10px] text-zinc-500 mt-1">Submit official inventory adjustments, intake manifests, damage records, or returns.</p>
                 </div>
 

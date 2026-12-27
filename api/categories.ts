@@ -22,7 +22,7 @@ function limited(req: any, res: any) {
   return true;
 }
 function supabaseUrl() { return (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || DEFAULT_URL).replace(/\/$/, ''); }
-function serviceKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || ''; }
+function serviceKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.supabase_service_role || process.env.SUPABASE_SECRET_KEY || ''; }
 function mapPayload(raw: any) {
   return {
     name: String(raw.name || '').trim(), name_ar: raw.nameAr ?? raw.name_ar ?? null,

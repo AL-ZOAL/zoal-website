@@ -336,10 +336,10 @@ export const WarehouseManagement: React.FC<WarehouseManagementProps> = ({
       <div className="border-b border-white/5 pb-4 flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
           <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">
-            SUPABASE REALTIME LOGISTICS ENGINE
+            LOGISTICS
           </span>
           <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2">
-            <WarehouseIcon className="w-5 h-5 text-gold-pure inline-block" /> WAREHOUSE & FULFILLMENT GRID
+            <WarehouseIcon className="w-5 h-5 text-gold-pure inline-block" /> WAREHOUSES & FULFILLMENT
           </h2>
         </div>
 

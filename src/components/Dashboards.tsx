@@ -901,8 +901,8 @@ export default function Dashboards({
                   </div>
 
                   {/* Dropdown Menu Popup (Empty) */}
-                  <div className="absolute right-0 top-full mt-1.5 w-64 bg-zinc-950 border border-white/10 rounded-xs shadow-[0_12px_40px_rgba(0,0,0,0.95)] opacity-0 pointer-events-none group-hover/profile:opacity-100 group-hover/profile:pointer-events-auto transition-all duration-300 z-50 p-3 text-left">
-                    <div className="p-2 border-b border-white/5 text-left mb-2 space-y-1">
+                  <div className="absolute end-0 top-full mt-1.5 w-64 bg-zinc-950 border border-white/10 rounded-xs shadow-[0_12px_40px_rgba(0,0,0,0.95)] opacity-0 pointer-events-none group-hover/profile:opacity-100 group-hover/profile:pointer-events-auto transition-all duration-300 z-50 p-3 text-start">
+                    <div className="p-2 border-b border-white/5 text-start mb-2 space-y-1">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full border border-[#D4AF37] bg-zinc-900 flex items-center justify-center text-[11px] font-bold text-[#D4AF37] font-mono shrink-0">
                           {currentUser?.name?.[0]?.toUpperCase() || 'U'}
@@ -926,7 +926,7 @@ export default function Dashboards({
                             onLogout();
                           }
                         }}
-                        className="w-full text-left py-2 px-2.5 rounded-xs hover:bg-rose-950/20 transition-all cursor-pointer group flex items-center gap-2.5 text-rose-500"
+                        className="w-full text-start py-2 px-2.5 rounded-xs hover:bg-rose-950/20 transition-all cursor-pointer group flex items-center gap-2.5 text-rose-500"
                       >
                         <LogOut className="w-4 h-4 shrink-0" />
                         <div>

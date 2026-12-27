@@ -1212,9 +1212,6 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
   const businessLogo = seo.brandSettings.businessLogo.startsWith('http')
     ? seo.brandSettings.businessLogo
     : `${base}${seo.brandSettings.businessLogo}`;
-  const faviconHref = seo.brandSettings.favicon.startsWith('http')
-    ? seo.brandSettings.favicon
-    : `${base}${seo.brandSettings.favicon}`;
   const postalAddress = {
     '@type': 'PostalAddress',
     'streetAddress': ZOAL_BRANCH.streetAddress,
@@ -1329,9 +1326,9 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     <meta name="twitter:image" content="${escapeHtmlAttribute(seo.ogImage)}" />
     <meta name="twitter:image:alt" content="${escapeHtmlAttribute(seo.title)}" />
 
-    <!-- Browser icons -->
-    <link rel="icon" href="${escapeHtmlAttribute(faviconHref)}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="${base}${BRANDING.APPLE_TOUCH_ICON}" />
+    <!-- Browser icons: root-relative bundled assets, never built from the Host header -->
+    <link rel="icon" href="${BRANDING.FAVICON}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="${BRANDING.APPLE_TOUCH_ICON}" />
 
     <!-- JSON-LD -->
     ${jsonLdScripts}

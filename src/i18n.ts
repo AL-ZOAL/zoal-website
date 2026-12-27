@@ -141,21 +141,33 @@ if (typeof window !== 'undefined') {
   void loadPublishedGlobalStrings(initialLng);
 }
 
+export function isArabicLanguage(lng?: string | null): boolean {
+  return String(lng || '').trim().toLowerCase().startsWith('ar');
+}
+
+/** Apply the language to the document element, including RTL for Arabic. */
+export function applyDocumentLanguage(lng?: string | null): void {
+  if (typeof document === 'undefined') return;
+  const normalized = lng || 'en';
+  document.documentElement.lang = normalized;
+  document.documentElement.dir = isArabicLanguage(normalized) ? 'rtl' : 'ltr';
+}
+
 // Handle RTL direction when language changes
 i18n.on('languageChanged', (lng) => {
-  if (typeof document !== 'undefined') {
-    document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = lng;
-  }
-  if (lng === 'ar' || lng === 'en') {
-    void loadPublishedGlobalStrings(lng);
+  applyDocumentLanguage(lng);
+  try {
+    if (lng) localStorage.setItem('zoal_language', lng);
+  } catch (_) {}
+  const normalized = String(lng || '').trim().toLowerCase();
+  if (normalized === 'ar' || normalized === 'en') {
+    void loadPublishedGlobalStrings(normalized);
   }
 });
 
 // Set initial direction based on detected language
 if (typeof document !== 'undefined') {
-  document.documentElement.dir = i18n.language === 'ar' ? 'rtl' : 'ltr';
-  document.documentElement.lang = i18n.language || 'en';
+  applyDocumentLanguage(i18n.language || 'en');
 }
 
 export default i18n;

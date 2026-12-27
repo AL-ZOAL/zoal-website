@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { humanizeStatus } from '../utils';
 import { 
   Package, CheckCircle2, AlertTriangle, XCircle, ShieldCheck, 
@@ -31,6 +32,8 @@ interface ValidationReportItem {
 }
 
 export const EnterpriseProductImportCenter: React.FC = () => {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language === 'ar';
   const [activeTab, setActiveTab] = useState<'import' | 'verify' | 'realtime'>('import');
   
   // Tab 1: Import Engine States
@@ -332,9 +335,9 @@ AUTHENTICATED BY: SYSTEM AUTOMATED AUDITOR
         <div>
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-gold-pure animate-pulse"></span>
-            <h2 className="text-xl font-bold text-white font-serif tracking-tight">AL ZOAL AL RAQI SYSTEMS</h2>
+            <h2 className="text-xl font-bold text-white font-serif tracking-tight">{isAr ? 'استيراد المنتجات' : 'Product Import'}</h2>
           </div>
-          <p className="text-xs text-zinc-400 mt-1">Enterprise-grade atomic transactions, multi-layer post-import auditing, and Supabase synchronization</p>
+          <p className="text-xs text-zinc-400 mt-1">{isAr ? 'استورد المنتجات دفعة واحدة. تُفحص كل بيانات قبل الحفظ.' : 'Import products in batches. Every row is checked before it is saved.'}</p>
         </div>
         
         {/* Navigation Tabs */}

@@ -285,7 +285,7 @@ async function performProductFetch(forceUpdate: boolean): Promise<Product[] | nu
       ...(forceUpdate ? { cache: 'no-store' } : { cache: 'default' }),
       headers: authHeaders
     };
-    const res = await fetch('/api/products?page=1&limit=100', fetchOptions);
+    const res = await fetch('/api/products?limit=100', fetchOptions);
     if (!res.ok) throw new Error('API returned status ' + res.status);
 
     const contentType = res.headers.get('content-type');
@@ -298,20 +298,27 @@ async function performProductFetch(forceUpdate: boolean): Promise<Product[] | nu
     const firstPage = Array.isArray(firstData) ? firstData : (firstData && Array.isArray(firstData.products) ? firstData.products : null);
     if (!Array.isArray(firstPage)) throw new Error('Product API returned an invalid payload.');
 
-    // The API is paginated. Fetch every page so the customer collection does not
-    // silently stop at the first 20 products.
+    // The API is paginated by offset. Fetch every page so the admin list and the
+    // customer collection do not silently stop at the first 100 products.
     const allProducts: Product[] = [...firstPage];
     const firstPagination = firstData && firstData.pagination;
-    const totalPages = Number(firstPagination?.totalPages || 1);
-    for (let nextPage = 2; nextPage <= totalPages; nextPage++) {
-      const pageRes = await fetch(`/api/products?page=${nextPage}&limit=100`, fetchOptions);
-      if (!pageRes.ok) throw new Error('Product API returned status ' + pageRes.status + ' while loading page ' + nextPage);
+    let totalKnown = Number(firstPagination?.total ?? allProducts.length);
+    let offset = allProducts.length;
+    const maxPages = 50;
+    for (let pageIndex = 2; pageIndex <= maxPages && offset < totalKnown; pageIndex++) {
+      const pageRes = await fetch(`/api/products?offset=${offset}&limit=100`, fetchOptions);
+      if (!pageRes.ok) throw new Error('Product API returned status ' + pageRes.status + ' while loading page ' + pageIndex);
       const pageType = pageRes.headers.get('content-type');
-      if (!pageType || !pageType.includes('application/json')) throw new Error('Product API returned a non-JSON page ' + nextPage);
+      if (!pageType || !pageType.includes('application/json')) throw new Error('Product API returned a non-JSON page ' + pageIndex);
       const pageData = await pageRes.json();
       const pageProducts = Array.isArray(pageData) ? pageData : (pageData && Array.isArray(pageData.products) ? pageData.products : null);
-      if (!Array.isArray(pageProducts)) throw new Error('Product API returned an invalid payload on page ' + nextPage);
+      if (!Array.isArray(pageProducts)) throw new Error('Product API returned an invalid payload on page ' + pageIndex);
+      if (pageProducts.length === 0) break;
       allProducts.push(...pageProducts);
+      offset += pageProducts.length;
+      const reportedTotal = Number(pageData?.pagination?.total);
+      if (Number.isFinite(reportedTotal) && reportedTotal > 0) totalKnown = reportedTotal;
+      else if (!pageData?.pagination?.hasMore) break;
     }
 
     // A successful response, including an empty array, completely replaces the
@@ -342,14 +349,20 @@ async function performProductFetch(forceUpdate: boolean): Promise<Product[] | nu
   }
 }
 
-export async function saveProductToSupabase(product: Product) {
+export interface ProductSaveResult {
+  ok: boolean;
+  error?: string;
+}
+
+// Saves a product to the server and reports the exact failure reason so the UI
+// can show it. Never publish optimistic/unsynced products into the storefront cache.
+export async function saveProductToSupabaseDetailed(product: Product): Promise<ProductSaveResult> {
   const nowStr = new Date().toISOString();
   const updatedProduct = { ...product, updatedAt: product.updatedAt || nowStr, updated_at: product.updated_at || nowStr };
 
-  // Never publish optimistic/unsynced products into the storefront cache.
   try {
     const token = await getAuthToken();
-    if (!token) throw new Error('No active Supabase session token available.');
+    if (!token) throw new Error('Your session has expired. Sign in again to save the product.');
     const res = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -358,14 +371,34 @@ export async function saveProductToSupabase(product: Product) {
     if (res.ok) {
       console.log(`[Cache] Successfully persisted product ${updatedProduct.id} to Supabase Database.`);
       await triggerProductFetch(true);
-      return true;
+      return { ok: true };
     }
-    throw new Error('API non-ok status: ' + res.status);
+
+    let message = `Save failed (HTTP ${res.status}).`;
+    try {
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const payload = await res.json();
+        const detail = payload?.message || payload?.error;
+        if (detail) message = typeof detail === 'string' ? detail : JSON.stringify(detail);
+      } else {
+        const text = (await res.text()).trim();
+        if (text) message = text.slice(0, 300);
+      }
+    } catch (_) {
+      // Keep the HTTP status message when the body cannot be parsed.
+    }
+    throw new Error(message);
   } catch (err) {
-    console.warn(`[Cache] Database write offline/failed for ${product.id}. Queued for background auto-sync.`, err);
-    queuePendingOp({ type: 'save', productId: product.id, productData: product });
-    return false;
+    const message = err instanceof Error && err.message ? err.message : 'Could not save product.';
+    console.warn(`[Cache] Database write failed for ${product.id}: ${message}`, err);
+    return { ok: false, error: message };
   }
+}
+
+export async function saveProductToSupabase(product: Product): Promise<boolean> {
+  const result = await saveProductToSupabaseDetailed(product);
+  return result.ok;
 }
 
 export function cleanupProductOrphans(productId: string): void {

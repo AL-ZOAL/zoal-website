@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Sparkles, MapPin, Coffee, Shirt, Home, Cookie, Cake, ShoppingBag } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Sparkles, MapPin, Coffee, Shirt, Home, Cookie, Cake, ShoppingBag } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BusinessCategory } from '../types';
 import { supabaseClient } from '../lib/supabaseClient';
 
 const OUR_SPACE_STATIC = {
-  coffee: '/assets/our-space/coffee.webp',
-  bakery: '/assets/our-space/bakery.webp',
-  market: '/assets/our-space/market.webp',
-  fashion: '/assets/our-space/premium.webp',
-  thobes: '/assets/our-space/thobes.webp',
+  coffee: '/assets/our-space/optimized/coffee.webp',
+  bakery: '/assets/our-space/optimized/bakery.webp',
+  market: '/assets/our-space/optimized/market.webp',
+  fashion: '/assets/our-space/optimized/premium.webp',
+  thobes: '/assets/our-space/optimized/thobes.webp',
 };
 
 // Backup photos from the site's own homepage editorial set. They keep the "Our
@@ -34,6 +34,15 @@ interface HeroProps {
   setCurrentPage: (page: string) => void;
   setSelectedCategoryFilter?: (cat: string) => void;
 }
+
+const isMobileViewport = () =>
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
+
+const pickLocalized = (ar: string | undefined, en: string | undefined, isAr: boolean): string => {
+  const arText = typeof ar === 'string' ? ar.trim() : '';
+  const enText = typeof en === 'string' ? en.trim() : '';
+  return isAr ? (arText || enText) : (enText || arText);
+};
 
 const HERO_CACHE_KEY = 'zoal_offline_heroes_cache';
 const HERO_IMAGE_LOAD_TIMEOUT_MS = 12000;
@@ -112,13 +121,10 @@ const preloadHeroImage = (url: string): Promise<boolean> => {
 };
 
 export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFilter }: HeroProps) {
-  const renderTime = performance.now();
-  console.count("[Audit] Hero render");
-  console.log(`[Audit] Hero rendering. time: ${renderTime.toFixed(2)}ms`);
-
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const { t, i18n } = useTranslation();
+  const reduceMotion = useReducedMotion();
   const [dbSlides, setDbSlides] = useState<any[]>(() => readCachedHeroes());
   const [isHeroReady, setIsHeroReady] = useState(false);
   const activeSlideRef = useRef(0);
@@ -128,7 +134,9 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
   const navSeqRef = useRef(0);
   const cacheApplyStartedRef = useRef(false);
   const preloadedSlideUrlsRef = useRef<Set<string>>(new Set());
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 640 : false);
+  const [isMobile, setIsMobile] = useState(isMobileViewport);
+  const [activeSpaceIndex, setActiveSpaceIndex] = useState(0);
+  const spaceTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Carousel configuration settings
   const [carouselSettings, setCarouselSettings] = useState(() => {
@@ -174,22 +182,17 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     return () => window.removeEventListener('zoal_hero_settings_updated', handleSettingsUpdate);
   }, []);
 
-  // Responsive logic to select between Desktop -> hero_image_desktop and Mobile -> hero_image_mobile
+  // Select Desktop hero_image_desktop vs Mobile hero_image_mobile at the sm breakpoint.
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 640); // 640px is Tailwind's sm breakpoint
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const media = window.matchMedia('(max-width: 639px)');
+    const handleChange = () => setIsMobile(media.matches);
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
   }, []);
-
-  const [realtimeLatency, setRealtimeLatency] = useState<number | null>(null);
-  const [realtimeStatus, setRealtimeStatus] = useState<string>('connected');
 
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    const isCurrentViewMobile = () => typeof window !== 'undefined' && window.innerWidth < 640;
 
     const persistHeroes = (heroes: any[]) => {
       try {
@@ -202,7 +205,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     const applyHeroes = async (heroes: any[], options: { persist: boolean }) => {
       if (cancelled || !Array.isArray(heroes) || heroes.length === 0) return;
       const seq = ++applySeqRef.current;
-      const mobileNow = isCurrentViewMobile();
+      const mobileNow = isMobileViewport();
 
       if (heroReadyRef.current) {
         const currentIndex = activeSlideRef.current;
@@ -267,11 +270,9 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
       console.warn('[Hero] No CMS hero image could be loaded; the skeleton stays visible.');
     };
 
-    const loadHeroes = (isRealtime = false) => {
-      const startTime = performance.now();
+    const loadHeroes = () => {
       fetch('/api/homepage-heroes', { signal: controller.signal })
         .then(async (res) => {
-          console.log(`[Audit] Hero CMS fetch started at ${performance.now().toFixed(2)}ms`);
           if (!res.ok) throw new Error('Failed to fetch');
           const contentType = res.headers.get('content-type');
           if (contentType && contentType.includes('application/json')) {
@@ -282,14 +283,6 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
         .then((data) => {
           if (cancelled) return;
           if (!Array.isArray(data)) data = [];
-          const endTime = performance.now();
-          console.log(`[Audit] Hero CMS data received. count: ${data.length}, time: ${endTime.toFixed(2)}ms`);
-          if (isRealtime) {
-            const latency = Math.round(endTime - startTime);
-            setRealtimeLatency(latency);
-            setRealtimeStatus('connected');
-            console.log(`[Realtime Hero] Instant update received from Supabase. Propagation latency: ${latency}ms`);
-          }
 
           const now = new Date();
           // Only active, non-future, and non-expired Hero appears.
@@ -336,7 +329,6 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
         .catch((err) => {
           if (cancelled || (err as any)?.name === 'AbortError') return;
           console.warn('Error fetching homepage heroes, recovering from valid offline cache:', err);
-          setRealtimeStatus('offline-recovery');
           const cached = readCachedHeroes();
           if (cached.length > 0 && !heroReadyRef.current && !cacheApplyStartedRef.current) {
             cacheApplyStartedRef.current = true;
@@ -353,7 +345,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
     }
 
     // Initial load
-    loadHeroes(false);
+    loadHeroes();
 
     // Supabase Realtime Channel Subscription for zoal_homepage_heroes
     const channel = supabaseClient
@@ -361,25 +353,15 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'zoal_homepage_heroes' },
-        (payload) => {
-          console.log('[Supabase Realtime] Hero table mutation detected:', payload);
-          loadHeroes(true);
-        }
+        () => loadHeroes()
       )
-      .subscribe((status) => {
-        console.log('[Supabase Realtime] Channel status:', status);
-        if (status === 'SUBSCRIBED') {
-          setRealtimeStatus('connected');
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setRealtimeStatus('reconnecting');
-        }
-      });
+      .subscribe();
 
     // Cross-tab and manual synchronization listeners
-    const handleCustomUpdate = () => loadHeroes(true);
+    const handleCustomUpdate = () => loadHeroes();
     const handleStorageUpdate = (e: StorageEvent) => {
       if (e.key === 'zoal_hero_last_update') {
-        loadHeroes(true);
+        loadHeroes();
       }
     };
     window.addEventListener('zoal_hero_settings_updated', handleCustomUpdate);
@@ -413,225 +395,20 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
   };
 
   const slides = useMemo(() => dbSlides.map((h) => {
-    // Localization switch with fallback only if the translation is missing (prevents cross-language leakage).
-    const rawTitle = isAr
-      ? (h.hero_title_ar && h.hero_title_ar.trim() ? h.hero_title_ar : h.hero_title)
-      : (h.hero_title && h.hero_title.trim() ? h.hero_title : h.hero_title_ar);
-
-    const titleParts = (rawTitle || '').split('|');
-
-    const tag = isAr
-      ? (h.hero_subtitle_ar && h.hero_subtitle_ar.trim() ? h.hero_subtitle_ar : h.hero_subtitle)
-      : (h.hero_subtitle && h.hero_subtitle.trim() ? h.hero_subtitle : h.hero_subtitle_ar);
-
-    const subtitle = isAr
-      ? (h.hero_description_ar && h.hero_description_ar.trim() ? h.hero_description_ar : h.hero_description)
-      : (h.hero_description && h.hero_description.trim() ? h.hero_description : h.hero_description_ar);
-
-    const ctaText = isAr
-      ? (h.cta_text_ar && h.cta_text_ar.trim() ? h.cta_text_ar : h.cta_text)
-      : (h.cta_text && h.cta_text.trim() ? h.cta_text : h.cta_text_ar);
+    const titleParts = pickLocalized(h.hero_title_ar, h.hero_title, isAr).split('|');
 
     return {
       line1: titleParts[0] || '',
       line2: titleParts[1] || '',
       line3: titleParts[2] || '',
       line4: titleParts[3] || '',
-      tag: tag || '',
-      subtitle: subtitle || '',
+      tag: pickLocalized(h.hero_subtitle_ar, h.hero_subtitle, isAr),
+      subtitle: pickLocalized(h.hero_description_ar, h.hero_description, isAr),
       img: getHeroImageUrl(h, isMobile),
-      cta_text: ctaText || '',
+      cta_text: pickLocalized(h.cta_text_ar, h.cta_text, isAr) || t('home.hero.shop_button'),
       cta_link: h.cta_link || 'store',
-      category: h.category,
     };
-  }), [dbSlides, isAr, isMobile]);
-
-  // SEO metadata is owned by components/SEO.tsx. The hero used to rewrite the
-  // document head on every slide change, which produced duplicate and
-  // contradictory tags (including a second canonical and a second JSON-LD block).
-  useEffect(() => {
-    return;
-    if (slides.length === 0 || activeSlide >= slides.length) return;
-
-    let seoTitle = '';
-    let seoDesc = '';
-    let ogImg = '';
-    let twitterImg = '';
-    let canonicalUrl = '';
-    let jsonLdRaw = '';
-    
-    const currentRawHero = dbSlides.length > 0 ? dbSlides[activeSlide] : null;
-
-    const makeAbsolute = (url: string) => {
-      if (!url) return '';
-      if (url.startsWith('http://') || url.startsWith('https://')) return url;
-      return window.location.origin + url;
-    };
-
-    if (currentRawHero) {
-      seoTitle = isAr
-        ? (currentRawHero.seo_title_ar && currentRawHero.seo_title_ar.trim() ? currentRawHero.seo_title_ar : currentRawHero.seo_title)
-        : (currentRawHero.seo_title && currentRawHero.seo_title.trim() ? currentRawHero.seo_title : currentRawHero.seo_title_ar);
-
-      seoDesc = isAr
-        ? (currentRawHero.seo_description_ar && currentRawHero.seo_description_ar.trim() ? currentRawHero.seo_description_ar : currentRawHero.seo_description)
-        : (currentRawHero.seo_description && currentRawHero.seo_description.trim() ? currentRawHero.seo_description : currentRawHero.seo_description_ar);
-
-      ogImg = isAr
-        ? (currentRawHero.seo_og_image_ar && currentRawHero.seo_og_image_ar.trim() ? currentRawHero.seo_og_image_ar : currentRawHero.seo_og_image)
-        : (currentRawHero.seo_og_image && currentRawHero.seo_og_image.trim() ? currentRawHero.seo_og_image : currentRawHero.seo_og_image_ar);
-
-      if (!ogImg) {
-        ogImg = isAr
-          ? (currentRawHero.hero_image_mobile || currentRawHero.hero_image_desktop)
-          : (currentRawHero.hero_image_desktop || currentRawHero.hero_image_mobile);
-      }
-
-      twitterImg = isAr
-        ? (currentRawHero.seo_twitter_image_ar && currentRawHero.seo_twitter_image_ar.trim() ? currentRawHero.seo_twitter_image_ar : currentRawHero.seo_twitter_image)
-        : (currentRawHero.seo_twitter_image && currentRawHero.seo_twitter_image.trim() ? currentRawHero.seo_twitter_image : currentRawHero.seo_twitter_image_ar);
-
-      canonicalUrl = currentRawHero.seo_canonical_url || '';
-      jsonLdRaw = currentRawHero.seo_json_ld || '';
-    } else {
-      // Hardcoded fallback sliders translated SEO content (no leakage)
-      const defaultSeoTitles = isAr
-        ? [
-            'الزول الراقي | مجموعة أزياء الرجال الفاخرة',
-            'الزول الراقي | قهوة مختصة سودانية أصيلة',
-            'الزول الراقي | فخامة التصاميم والديكورات العريقة',
-          ]
-        : [
-            'Al Zoal Al Raqi | Premium Traditional Menswear',
-            'Al Zoal Al Raqi | Specialty Sudanese Coffee Beans',
-            'Al Zoal Al Raqi | Bespoke Interior Designs & Decor',
-          ];
-
-      const defaultSeoDescs = isAr
-        ? [
-            'اكتشف أفخم الأثواب والعبايات والملابس الرجالية المطرزة بدقة وجودة عالية في الخرطوم ولندن.',
-            'تذوق القهوة السودانية المختصة الفاخرة من حبوب البن المحمصة بعناية وبطابع تقليدي عريق.',
-            'ديكورات ومساحات فخمة تجمع بين التراث السوداني الأصيل والحداثة العالمية المبهرة.',
-          ]
-        : [
-            'Explore fine bespoke thobes, handcrafted apparel, and premium menswear representing Sudanese dignity.',
-            'Indulge in authentic specialty coffee crafted with absolute passion and roasted to perfection.',
-            'Experience handpicked artisan products and luxury interior aesthetics inspired by heritage.',
-          ];
-
-      seoTitle = defaultSeoTitles[activeSlide] || '';
-      seoDesc = defaultSeoDescs[activeSlide] || '';
-    }
-
-    // 1. Title tag
-    /*
-    if (seoTitle) {
-      document.title = seoTitle;
-    } else {
-      document.title = isAr ? 'الزول الراقي | فخامة الأزياء الرجالية والقهوة' : 'Al Zoal Al Raqi | Luxury Menswear & Coffee';
-    }
-    */
-
-    // Helper functions for meta tags and links
-    const setMetaTag = (propertyOrName: string, content: string, isProperty = true) => {
-      const selector = isProperty ? `meta[property="${propertyOrName}"]` : `meta[name="${propertyOrName}"]`;
-      let el = document.querySelector(selector);
-      if (!el) {
-        el = document.createElement('meta');
-        el.setAttribute(isProperty ? 'property' : 'name', propertyOrName);
-        document.head.appendChild(el);
-      }
-      el.setAttribute('content', content);
-    };
-
-    const setLinkTag = (rel: string, href: string, hreflang?: string) => {
-      const selector = hreflang ? `link[rel="${rel}"][hreflang="${hreflang}"]` : `link[rel="${rel}"]:not([hreflang])`;
-      let el = document.querySelector(selector);
-      if (!el) {
-        el = document.createElement('link');
-        el.setAttribute('rel', rel);
-        if (hreflang) el.setAttribute('hreflang', hreflang);
-        document.head.appendChild(el);
-      }
-      el.setAttribute('href', href);
-    };
-
-    // 2. Standard Meta Description tag
-    const finalDesc = seoDesc || (isAr ? 'أثواب رجالية فاخرة، عطور شرقية، ومساحات قهوة مختصة متميزة.' : 'Luxury bespoke thobes, oriental fragrances, and premium specialty coffee.');
-    setMetaTag('description', finalDesc, false);
-
-    // 3. OpenGraph Tags
-    const resolvedOgImg = makeAbsolute(ogImg || '/images/collections/thobes.jpeg');
-    setMetaTag('og:title', document.title);
-    setMetaTag('og:description', finalDesc);
-    setMetaTag('og:image', resolvedOgImg);
-    setMetaTag('og:type', 'website');
-    setMetaTag('og:url', canonicalUrl || window.location.href);
-
-    // 4. Twitter Card Tags
-    const resolvedTwitterImg = makeAbsolute(twitterImg || resolvedOgImg);
-    setMetaTag('twitter:card', 'summary_large_image', false);
-    setMetaTag('twitter:title', document.title, false);
-    setMetaTag('twitter:description', finalDesc, false);
-    setMetaTag('twitter:image', resolvedTwitterImg, false);
-
-    // 5. Canonical link tag
-    const finalCanonicalUrl = canonicalUrl || (window.location.origin + (isAr ? '/?lng=ar' : '/?lng=en'));
-    setLinkTag('canonical', finalCanonicalUrl);
-
-    // 6. Dynamic alternate hreflangs
-    setLinkTag('alternate', window.location.origin + '/?lng=en', 'en');
-    setLinkTag('alternate', window.location.origin + '/?lng=ar', 'ar');
-    setLinkTag('alternate', window.location.origin + '/', 'x-default');
-
-    // 7. Structured JSON-LD Data Schema
-    let jsonLdObj: any = null;
-    if (jsonLdRaw) {
-      try {
-        jsonLdObj = JSON.parse(jsonLdRaw);
-      } catch (e) {
-        console.warn('Failed to parse custom SEO JSON-LD schema:', e);
-      }
-    }
-
-    if (!jsonLdObj) {
-      const isFashion = activeSlide === 0;
-      const isCoffee = activeSlide === 1;
-      jsonLdObj = {
-        "@context": "https://schema.org",
-        "@type": isFashion ? "Store" : isCoffee ? "Cafe" : "LocalBusiness",
-        "name": isAr ? "الزول الراقي" : "Al Zoal Al Raqi",
-        "description": finalDesc,
-        "url": finalCanonicalUrl,
-        "image": resolvedOgImg,
-        "telephone": "+966567699315",
-        "priceRange": "$$$",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Al Hofuf",
-          "addressLocality": "Al Hofuf",
-          "addressRegion": "Eastern Province",
-          "addressCountry": "SA"
-        }
-      };
-    }
-
-    let scriptEl = document.querySelector('script[type="application/ld+json"]#hero-seo-jsonld');
-    if (!scriptEl) {
-      scriptEl = document.createElement('script');
-      scriptEl.setAttribute('type', 'application/ld+json');
-      scriptEl.setAttribute('id', 'hero-seo-jsonld');
-      document.head.appendChild(scriptEl);
-    }
-    scriptEl.textContent = JSON.stringify(jsonLdObj, null, 2);
-
-    // Cleanup when component unmounts
-    return () => {
-      // Remove dynamically generated elements if necessary
-      const jsonLdScript = document.querySelector('script[type="application/ld+json"]#hero-seo-jsonld');
-      if (jsonLdScript) jsonLdScript.remove();
-    };
-  }, [activeSlide, slides, isAr, dbSlides]);
+  }), [dbSlides, isAr, isMobile, t]);
 
   // Next / Previous navigation: preload the target image so copy never lands on the wrong photo.
   const requestSlideChange = useCallback(async (direction: 1 | -1) => {
@@ -672,39 +449,44 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') handleNext();
-      if (e.key === 'ArrowLeft') handlePrev();
+      if (e.key === 'ArrowRight') {
+        if (isAr) handlePrev(); else handleNext();
+      }
+      if (e.key === 'ArrowLeft') {
+        if (isAr) handleNext(); else handlePrev();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev]);
+  }, [handleNext, handlePrev, isAr]);
 
   // Touch Swipe handlers
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const touchStartRef = useRef<number | null>(null);
+  const touchEndRef = useRef<number | null>(null);
   const minSwipeDistance = 50;
 
   const onTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
+    touchEndRef.current = null;
+    touchStartRef.current = e.targetTouches[0].clientX;
     setIsPaused(true);
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
+    touchEndRef.current = e.targetTouches[0].clientX;
   };
 
   const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
+    const start = touchStartRef.current;
+    const end = touchEndRef.current;
+    touchStartRef.current = null;
+    touchEndRef.current = null;
+    setIsPaused(false);
+    if (start === null || end === null) return;
+    const distance = start - end;
     const isLeftSwipe = distance > minSwipeDistance;
     const isRightSwipe = distance < -minSwipeDistance;
-    if (isLeftSwipe) {
-      handleNext();
-    } else if (isRightSwipe) {
-      handlePrev();
-    }
-    setIsPaused(false);
+    if (isAr ? isLeftSwipe : isRightSwipe) handlePrev();
+    else if (isAr ? isRightSwipe : isLeftSwipe) handleNext();
   };
 
   // Warm the remaining slide images after the first slide is visible, so carousel
@@ -748,14 +530,47 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
   }, [carouselSettings.autoplay, carouselSettings.duration, slides.length, isHeroReady, isPaused, handleNext]);
 
   const pillars = [
-    { id: 'coffee', name: t('home.categories.coffee'), desc: t('home.categories.coffee_desc'), icon: Coffee, img: OUR_SPACE_STATIC.coffee },
-    { id: 'bakery', name: t('home.categories.bakery'), desc: t('home.categories.bakery_desc'), icon: Cookie, img: OUR_SPACE_STATIC.bakery },
-    { id: 'market', name: t('home.categories.market'), desc: t('home.categories.market_desc'), icon: ShoppingBag, img: OUR_SPACE_STATIC.market },
-    { id: 'fashion', name: t('home.categories.fashion'), desc: t('home.categories.fashion_desc'), icon: Shirt, img: OUR_SPACE_STATIC.fashion },
-    { id: 'thobes', name: t('home.categories.thobes'), desc: t('home.categories.thobes_desc'), icon: ThobeIcon, img: OUR_SPACE_STATIC.thobes },
+    { id: 'coffee', name: t('home.categories.coffee'), tag: t('home.categories.coffee_tag'), icon: Coffee, img: OUR_SPACE_STATIC.coffee },
+    { id: 'bakery', name: t('home.categories.bakery'), tag: t('home.categories.bakery_tag'), icon: Cookie, img: OUR_SPACE_STATIC.bakery },
+    { id: 'market', name: t('home.categories.market'), tag: t('home.categories.market_tag'), icon: ShoppingBag, img: OUR_SPACE_STATIC.market },
+    { id: 'fashion', name: t('home.categories.fashion'), tag: t('home.categories.fashion_tag'), icon: Shirt, img: OUR_SPACE_STATIC.fashion },
+    { id: 'thobes', name: t('home.categories.thobes'), tag: t('home.categories.thobes_tag'), icon: ThobeIcon, img: OUR_SPACE_STATIC.thobes },
   ];
 
   const currentSlide = isHeroReady ? slides[activeSlide] : null;
+
+  const moveSpace = (direction: 1 | -1) => {
+    setActiveSpaceIndex((current) => (current + direction + pillars.length) % pillars.length);
+  };
+
+  const handleSpaceTouchStart = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    const touch = e.touches[0];
+    if (touch) spaceTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleSpaceTouchMove = (e: React.TouchEvent) => {
+    e.stopPropagation();
+  };
+
+  const handleSpaceTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    const start = spaceTouchStartRef.current;
+    spaceTouchStartRef.current = null;
+    if (!start) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)) return;
+    const goNext = isAr ? dx > 0 : dx < 0;
+    moveSpace(goNext ? 1 : -1);
+  };
+
+  const handleSpaceTouchCancel = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    spaceTouchStartRef.current = null;
+  };
 
   if (!currentSlide) {
     return (
@@ -775,8 +590,8 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
           aria-hidden="true"
           className="relative z-20 flex-grow flex items-center px-4 sm:px-6 lg:px-10 pt-[88px] sm:pt-[96px] lg:pt-[108px] pb-10 sm:pb-14"
         >
-          <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center">
-            <div className="lg:col-span-7 flex flex-col space-y-6">
+          <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-10 xl:gap-16 items-center">
+            <div className="lg:col-span-6 xl:col-span-7 flex flex-col space-y-6">
               <div className="h-3 w-36 sm:w-48 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/10 animate-pulse" />
               <div className="min-h-[190px] sm:min-h-[250px] md:min-h-[290px] rounded-sm border border-[#D4AF37]/20 bg-[linear-gradient(135deg,rgba(212,175,55,0.06),rgba(1,2,11,0.2)_45%,rgba(212,175,55,0.03))] px-5 sm:px-7 py-6 flex flex-col justify-center gap-4 animate-pulse">
                 <div className="h-7 sm:h-12 w-[78%] rounded-sm bg-[#D4AF37]/10" />
@@ -790,16 +605,21 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
               <div className="h-11 sm:h-12 w-44 sm:w-56 rounded-sm border border-[#D4AF37]/25 bg-[#D4AF37]/20 animate-pulse" />
             </div>
 
-            <div className="lg:col-span-5 w-full">
-              <div className="h-2.5 w-36 mx-auto lg:mx-0 mb-6 rounded-full bg-white/[0.06] animate-pulse" />
-              <div className="grid grid-cols-2 gap-2 sm:gap-4">
-                {[0, 1, 2, 3, 4].map((tile) => (
+            <div className="lg:col-span-6 xl:col-span-5 w-full min-w-0">
+              <div className="h-4 w-32 mb-5 rounded-full bg-white/[0.06] animate-pulse" />
+              <div dir={isAr ? 'rtl' : 'ltr'} className="relative w-full overflow-hidden" style={{ aspectRatio: '25 / 12' }}>
+                {[-1, 0, 1].map((offset) => (
                   <div
-                    key={tile}
-                    className={`relative overflow-hidden h-[96px] min-[375px]:h-[106px] sm:h-[168px] md:h-48 border border-[#D4AF37]/15 bg-[linear-gradient(145deg,rgba(212,175,55,0.08),rgba(10,10,10,0.35)_55%,rgba(0,0,0,0.25))] animate-pulse ${tile === 4 ? 'col-span-2' : ''}`}
+                    key={offset}
+                    className={`absolute left-1/2 top-1/2 aspect-[4/3] w-[64%] overflow-hidden rounded-sm border animate-pulse ${offset === 0 ? 'border-[#D4AF37]/20 bg-[linear-gradient(145deg,rgba(212,175,55,0.08),rgba(10,10,10,0.35)_55%,rgba(0,0,0,0.25))]' : 'border-[#D4AF37]/10 bg-black/40'}`}
+                    style={{ transform: `translate3d(calc(-50% + ${offset * 58}%), -50%, 0) scale(${offset === 0 ? 1 : 0.93})`, zIndex: offset === 0 ? 20 : 10 }}
                   >
-                    <div className="absolute top-3 right-3 rtl:right-auto rtl:left-3 h-7 w-7 rounded-full border border-[#D4AF37]/20 bg-black/30" />
-                    <div className="absolute inset-x-3 bottom-3 h-2 w-2/5 rounded-full bg-[#D4AF37]/15" />
+                    {offset === 0 && (
+                      <>
+                        <div className="absolute top-3 start-3 h-6 w-12 rounded-full border border-[#D4AF37]/20 bg-black/30" />
+                        <div className="absolute inset-x-3 bottom-3 h-2 w-2/5 rounded-full bg-[#D4AF37]/15" />
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
@@ -857,7 +677,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
       </div>
 
       {/* Floating Gold Flare Particles Layer */}
-      <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden mix-blend-screen opacity-50">
+      <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden mix-blend-screen opacity-50 [&>*]:motion-reduce:animate-none" aria-hidden="true">
         <div className="absolute top-[20%] left-[15%] w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-ping" style={{ animationDuration: '3s' }} />
         <div className="absolute top-[60%] left-[80%] w-1 h-1 rounded-full bg-amber-200/40 animate-pulse" style={{ animationDuration: '4s' }} />
         <div className="absolute top-[80%] left-[30%] w-1.5 h-1.5 rounded-full bg-[#D4AF37]/20 animate-ping" style={{ animationDuration: '5s' }} />
@@ -866,11 +686,11 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
 
       {/* Hero Editorial Divided Grid */}
       <div className="relative z-20 flex-grow flex items-center px-4 sm:px-6 lg:px-10 pt-[88px] sm:pt-[96px] lg:pt-[108px] pb-10 sm:pb-14">
-        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center">
+        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-10 xl:gap-16 items-center">
           
-          {/* Left Column: Hero Typography (60% equivalent: col-span-7) */}
+          {/* Left Column: Hero Typography */}
           <div 
-            className={`lg:col-span-7 flex flex-col justify-center space-y-6 ${isAr ? 'text-right items-end' : 'text-left items-start'}`}
+            className={`lg:col-span-6 xl:col-span-7 flex w-full flex-col items-stretch justify-center ${isAr ? 'text-right' : 'text-left'}`}
             dir={isAr ? "rtl" : "ltr"}
           >
             
@@ -880,26 +700,27 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
               initial={{ opacity: 0.85 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="text-[#D4AF37] text-xs tracking-[0.45em] uppercase font-display select-none flex items-center gap-2"
+              className={`text-[#D4AF37] text-xs ${isAr ? 'tracking-[0.2em]' : 'tracking-[0.45em]'} uppercase font-display select-none flex w-full items-center justify-start gap-2 mb-4 sm:mb-5`}
             >
-              <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse"></span>
-              {currentSlide.tag}
+              <span className="w-2 h-2 shrink-0 rounded-full bg-[#D4AF37] animate-pulse rtl:order-2"></span>
+              <span className="rtl:order-1">{currentSlide.tag}</span>
             </motion.div>
 
             {/* Majestic Main Heading - Heritage calligraphic display, Title rises from bottom! */}
             <h1
               aria-label={[currentSlide.line1, currentSlide.line2, currentSlide.line3, currentSlide.line4].filter(Boolean).join(' ')}
-              className="w-full max-w-full min-h-[150px] sm:min-h-[250px] md:min-h-[290px] flex flex-col justify-center overflow-visible font-normal normal-case tracking-normal break-words"
+              className="w-full max-w-full min-h-[150px] sm:min-h-[250px] md:min-h-[290px] flex flex-col justify-center overflow-visible text-start font-normal normal-case tracking-normal break-words"
               style={{
                 fontFamily: isAr
                   ? "'Aref Ruqaa', 'Amiri', serif"
                   : "'UnifrakturMaguntia', 'UnifrakturCook', 'Pirata One', serif",
-                fontSize: isAr ? 'clamp(2rem, 7.5vw, 5rem)' : 'clamp(2.25rem, 8vw, 5.5rem)',
-                lineHeight: isAr ? 1.3 : 1.05,
+                fontSize: isAr ? 'clamp(2.2rem, 8vw, 5.25rem)' : 'clamp(2.4rem, 8.6vw, 6rem)',
+                lineHeight: isAr ? 1.28 : 1.02,
                 fontWeight: 400,
+                textShadow: '0 2px 28px rgba(0,0,0,0.55)',
               }}
             >
-              <span className="block pb-1">
+              <span className="block pb-0.5">
                 <motion.span 
                   key={`l1-${activeSlide}`}
                   initial={{ opacity: 0.9 }}
@@ -910,7 +731,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                   {heroLine(currentSlide.line1, true)}
                 </motion.span>
               </span>
-              <span className="block py-1">
+              <span className="block py-0.5">
                 <motion.span 
                   key={`l2-${activeSlide}`}
                   initial={{ opacity: 0.9 }}
@@ -921,7 +742,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                   {heroLine(currentSlide.line2)}
                 </motion.span>
               </span>
-              <span className="block pt-1">
+              <span className="block pt-0.5">
                 <motion.span 
                   key={`l3-${activeSlide}`}
                   initial={{ opacity: 0.9 }}
@@ -933,7 +754,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                 </motion.span>
               </span>
               {currentSlide.line4 && (
-                <span className="block pt-1">
+                <span className="block pt-0.5">
                   <motion.span 
                     key={`l4-${activeSlide}`}
                     initial={{ opacity: 0.9 }}
@@ -948,13 +769,13 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
             </h1>
 
             {/* Subtitle description - Fades in gently */}
-            <div className="min-h-[48px] sm:min-h-[60px]">
+            <div className="mt-4 sm:mt-5 min-h-[52px] sm:min-h-[64px] w-full">
               <motion.p 
                 key={`sub-${activeSlide}`}
                 initial={{ opacity: 0.9 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-                className="text-zinc-300 w-[90%] sm:w-auto text-[11px] sm:text-sm tracking-wide max-w-lg leading-relaxed font-sans bg-black/10 backdrop-blur-xs p-1 rounded-sm"
+                className={`text-zinc-200 w-full max-w-[34rem] text-start text-sm sm:text-base md:text-[17px] leading-7 sm:leading-8 ${isAr ? 'tracking-normal' : 'tracking-[0.01em]'} font-sans [text-shadow:0_1px_16px_rgba(0,0,0,0.65)]`}
               >
                 {currentSlide.subtitle}
               </motion.p>
@@ -965,32 +786,26 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
               initial={{ opacity: 0.92 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-col sm:flex-row items-center gap-4 pt-1 sm:pt-4 sm:mt-auto"
+              className="mt-6 sm:mt-8 flex w-full flex-col sm:flex-row items-stretch sm:items-center justify-start gap-3 sm:gap-4"
             >
               <button
                 onClick={() => {
                   if (setSelectedCategoryFilter) setSelectedCategoryFilter('all');
                   setCurrentPage(currentSlide.cta_link || 'store');
                 }}
-                className="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 sm:w-auto sm:px-10 sm:py-4 bg-[#D4AF37] text-black text-[11px] sm:text-[10px] font-bold tracking-widest sm:tracking-[0.2em] uppercase whitespace-nowrap hover:bg-white hover:text-black transition-all duration-300 cursor-pointer shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)]"
+                className={`inline-flex min-h-[52px] sm:min-h-[54px] w-full sm:w-auto items-center justify-center px-6 sm:px-10 py-3.5 sm:py-4 bg-[#D4AF37] text-black border border-[#D4AF37] text-xs sm:text-[11px] font-display font-bold ${isAr ? 'tracking-normal' : 'tracking-[0.18em] sm:tracking-[0.22em]'} uppercase whitespace-nowrap hover:bg-white hover:text-black hover:border-white transition-all duration-300 cursor-pointer shadow-[0_0_24px_rgba(212,175,55,0.28)] hover:shadow-[0_0_34px_rgba(255,255,255,0.4)]`}
               >
-                {(() => {
-                  const defaultText = currentSlide.cta_text || t('home.hero.shop_button');
-                  if ((currentSlide as any)?.category === 'thobes' || (defaultText && defaultText.toUpperCase().includes('THOBES'))) {
-                    return 'EXPLORE COLLECTION';
-                  }
-                  return defaultText;
-                })()}
+                {currentSlide.cta_text}
               </button>
             </motion.div>
 
             {/* Geographic Location Indicator */}
-            <div className="flex flex-wrap items-center gap-4 mt-8 sm:mt-0 pt-2 sm:pt-6">
+            <div className="flex w-full flex-wrap items-center justify-start gap-4 mt-6 sm:mt-8">
               <motion.div 
                 initial={{ opacity: 0.85 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.7, delay: 0.2 }}
-                className="flex items-center gap-1.5 sm:gap-2 text-zinc-500 text-[8px] sm:text-[9px] uppercase tracking-[0.25em] font-mono select-none"
+                className={`flex items-center gap-2 text-zinc-400 text-[9px] sm:text-[10px] uppercase ${isAr ? 'tracking-[0.12em]' : 'tracking-[0.22em]'} font-mono select-none`}
               >
                 <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#D4AF37]/60" />
                 <span>{t('home.hero.location')}</span>
@@ -999,56 +814,126 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
 
           </div>
 
-          {/* Right Column: Visual Experience Grid as the interactive Pillars (40% equivalent: col-span-5) */}
-          <div className="lg:col-span-5 w-full">
-            <motion.div 
-              initial={{ opacity: 0.85, y: 8 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="text-[10px] tracking-[0.4em] uppercase text-zinc-300 mb-6 font-display text-center lg:text-left [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]"
+          {/* Right Column: Our Spaces grid */}
+          <div
+            dir={isAr ? 'rtl' : 'ltr'}
+            className="lg:col-span-6 xl:col-span-5 w-full min-w-0"
+          >
+            <div className="mb-4 sm:mb-5 flex w-full items-center justify-between gap-3">
+              <motion.div
+                initial={{ opacity: 0.85, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className={`flex min-w-0 items-center gap-3 text-[10px] uppercase text-zinc-200 font-display [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] ${isAr ? 'tracking-[0.14em]' : 'tracking-[0.4em]'}`}
+              >
+                <span className="h-px w-6 shrink-0 bg-[#D4AF37]/60" aria-hidden="true" />
+                <span className="truncate">{t('home.hero.our_spaces')}</span>
+              </motion.div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => moveSpace(-1)}
+                  aria-label={t('home.hero.spaces_prev')}
+                  title={t('home.hero.spaces_prev')}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/35 text-[#F0D78A] backdrop-blur-md transition-[color,background-color,border-color] duration-300 hover:border-[#D4AF37]/70 hover:bg-[#D4AF37]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] motion-reduce:transition-none"
+                >
+                  <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveSpace(1)}
+                  aria-label={t('home.hero.spaces_next')}
+                  title={t('home.hero.spaces_next')}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/35 text-[#F0D78A] backdrop-blur-md transition-[color,background-color,border-color] duration-300 hover:border-[#D4AF37]/70 hover:bg-[#D4AF37]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] motion-reduce:transition-none"
+                >
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Depth carousel: the active card sits centered and forward, with peeking side cards behind. */}
+            <div
+              dir={isAr ? 'rtl' : 'ltr'}
+              role="region"
+              aria-roledescription={isAr ? 'عرض شرائح' : 'carousel'}
+              aria-label={t('home.hero.our_spaces')}
+              onTouchStart={handleSpaceTouchStart}
+              onTouchMove={handleSpaceTouchMove}
+              onTouchEnd={handleSpaceTouchEnd}
+              onTouchCancel={handleSpaceTouchCancel}
+              className="relative isolate w-full touch-pan-y overflow-hidden"
+              style={{ aspectRatio: '25 / 12' }}
             >
-              {t('home.hero.our_spaces')}
-            </motion.div>
-            
-            {/* Staggered container for pillars */}
-            <div 
-              className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 gap-2 sm:gap-4 h-full"
-            >
-              {pillars.map((p, idx) => {
+              <div className="absolute inset-0 overflow-hidden">
+                {pillars.map((p, idx) => {
                 const IconComp = p.icon;
-                
-                // If there's an odd number of pillars (e.g. 5), the last one spans 2 columns
-                const isLastAndOdd = idx === pillars.length - 1 && pillars.length % 2 !== 0;
-                const gridClass = isLastAndOdd ? "col-span-2 md:col-span-2" : "";
-                
+                const rawDelta = (idx - activeSpaceIndex + pillars.length) % pillars.length;
+                const offset = rawDelta === 0 ? 0 : rawDelta <= 2 ? rawDelta : rawDelta - pillars.length;
+                const visualDelta = isAr ? -offset : offset;
+                const absOffset = Math.abs(offset);
+                const isActiveSpace = offset === 0;
+                const isSideSpace = absOffset === 1;
+                const isFarSpace = absOffset >= 2;
+                const translatePercent = isActiveSpace ? 0 : isSideSpace ? visualDelta * 58 : visualDelta * 120;
+                const cardScale = isActiveSpace ? 1 : isSideSpace ? 0.93 : 0.86;
+                const cardOpacity = isActiveSpace ? 1 : isSideSpace ? 0.78 : 0;
+                const cardFilter = isActiveSpace ? 'none' : isSideSpace ? 'brightness(0.72) saturate(0.88)' : 'brightness(0.5)';
+                const cardTransform = `translate3d(calc(-50% + ${translatePercent}%), -50%, 0) scale(${cardScale})`;
+                const arrowShiftClass = isActiveSpace && !reduceMotion ? 'translate-x-0.5 rtl:-translate-x-0.5' : '';
+
                 return (
                   <button
                     key={p.id}
+                    type="button"
+                    tabIndex={isFarSpace ? -1 : 0}
+                    aria-hidden={isFarSpace || undefined}
+                    aria-label={isActiveSpace ? t('home.hero.explore_pillar', { name: p.name }) : t('home.hero.spaces_show', { name: p.name })}
+                    aria-current={isActiveSpace ? 'true' : undefined}
+                    data-space-active={isActiveSpace ? 'true' : 'false'}
+                    data-space-offset={offset}
                     onClick={() => {
+                      if (!isActiveSpace) {
+                        setActiveSpaceIndex(idx);
+                        return;
+                      }
                       if (setSelectedCategoryFilter) {
                         setSelectedCategoryFilter(p.id);
                       }
                       setCurrentPage('store');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
                     }}
-                    aria-label={t('home.hero.explore_pillar', { name: p.name })}
-                    className={`group relative h-[96px] min-[375px]:h-[106px] sm:min-h-[168px] md:h-48 overflow-hidden bg-[#0b0a09] p-2.5 sm:p-5 md:p-6 text-left rtl:text-right transition-[transform,box-shadow] duration-400 hover:shadow-[0_14px_34px_rgba(0,0,0,0.55)] hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between ${gridClass}`}
+                    style={{
+                      transform: cardTransform,
+                      opacity: cardOpacity,
+                      filter: cardFilter,
+                      zIndex: isActiveSpace ? 20 : isSideSpace ? 10 : 0,
+                      pointerEvents: isFarSpace ? 'none' : 'auto',
+                      transition: reduceMotion
+                        ? 'none'
+                        : 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease, filter 500ms ease',
+                      willChange: reduceMotion ? undefined : 'transform, opacity, filter',
+                    }}
+                    className={`group absolute left-1/2 top-1/2 flex aspect-[4/3] w-[64%] cursor-pointer flex-col justify-between overflow-hidden rounded-sm border bg-[#0b0a09] p-4 text-start shadow-[0_18px_50px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4AF37] motion-reduce:transition-none ${isActiveSpace ? 'border-[#D4AF37]/70' : 'border-white/10'}`}
                   >
-                    {/* Warm fallback surface so the tile reads as a finished card when no photo loads */}
+                    {/* Warm fallback surface so each tile reads as a finished card while its photo loads. */}
                     <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
 
-                    {/* Protected Static Image for OUR SPACE */}
+                    {/* Uniform 4:3 framed image slot for all five spaces */}
                     <div className="absolute inset-0 z-0 overflow-hidden">
                       <img
                         src={p.img}
                         alt={p.name}
-                        className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-all duration-400 scale-100 group-hover:scale-[1.03] select-none pointer-events-none"
+                        className={`h-full w-full object-cover object-center transition-[translate,scale,opacity] duration-700 ease-out group-hover:scale-[1.06] group-hover:translate-x-1 group-hover:opacity-90 group-focus-visible:scale-[1.06] group-focus-visible:translate-x-1 group-focus-visible:opacity-90 rtl:group-hover:-translate-x-1 rtl:group-focus-visible:-translate-x-1 select-none pointer-events-none motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:translate-x-0 motion-reduce:group-focus-visible:scale-100 motion-reduce:group-focus-visible:translate-x-0 motion-reduce:rtl:group-hover:translate-x-0 motion-reduce:rtl:group-focus-visible:translate-x-0 ${isActiveSpace ? 'opacity-90' : 'opacity-65'}`}
+                        width={640}
+                        height={480}
+                        decoding="async"
                         loading="eager"
                         onError={(e) => {
                           const el = e.currentTarget;
                           const fallback = OUR_SPACE_FALLBACK[p.id];
-                          // Swap a broken bundled file for the local backup once, then hide it.
+                          // Swap a broken bundled file for the site editorial backup once, then hide it.
                           if (el.dataset.fallbackApplied !== '1' && fallback) {
                             el.dataset.fallbackApplied = '1';
                             el.src = fallback;
@@ -1058,35 +943,44 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                         }}
                       />
                     </div>
-                    
-                    <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10" />
-                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
 
-                    <div className="relative z-20 flex justify-between items-start w-full">
-                      <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold group-hover:text-[#D4AF37] transition-colors mt-0.5 sm:mt-1">
-                        0{idx + 1}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-4/5 bg-gradient-to-t from-black/95 via-black/55 to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1/3 bg-gradient-to-b from-black/35 via-black/5 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 z-10 bg-black/15 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
+                    <span aria-hidden="true" className={`pointer-events-none absolute inset-x-3 top-0 z-30 h-px bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent transition-opacity duration-300 motion-reduce:transition-none ${isActiveSpace ? 'opacity-100' : 'opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100'}`} />
+                    <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-20 rounded-sm border transition-opacity duration-300 motion-reduce:transition-none ${isActiveSpace ? 'border-[#D4AF37]/70 opacity-100' : 'border-[#D4AF37]/55 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`} />
+
+                    <div className="relative z-20 flex w-full items-start justify-between gap-2">
+                      <span dir="ltr" aria-hidden="true" className="inline-flex items-center rounded-full border border-[#D4AF37]/35 bg-black/35 px-2 py-1 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F0D78A] tabular-nums backdrop-blur-md">
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <span className="opacity-0 translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-400 text-[#D4AF37] text-[8px] sm:text-[9px] uppercase tracking-widest font-mono hidden sm:inline-block mt-0.5">
-                          {t('home.actions.explore')} &rarr;
-                        </span>
-                        <div className="p-1 sm:p-2 rounded-full bg-black/40 border border-white/10 group-hover:border-[#D4AF37]/50 backdrop-blur-sm transition-all duration-400 group-hover:bg-[#D4AF37]/10 flex items-center justify-center">
-                          <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300 group-hover:text-[#D4AF37] transition-colors" aria-hidden="true" />
-                        </div>
-                      </div>
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] backdrop-blur-md transition-colors duration-300 group-hover:border-[#D4AF37]/60 group-hover:bg-[#D4AF37]/10 group-focus-visible:border-[#D4AF37]/60 group-focus-visible:bg-[#D4AF37]/10 motion-reduce:transition-none">
+                        <IconComp className="h-4 w-4 text-white/85 transition-colors duration-300 group-hover:text-[#F0D78A] group-focus-visible:text-[#F0D78A] motion-reduce:transition-none" aria-hidden="true" />
+                      </span>
                     </div>
 
-                    <div className="relative z-20 mt-auto pt-1 sm:pt-4">
-                      <h3 className="text-white text-[9.5px] min-[375px]:text-[10.5px] sm:text-[13px] md:text-sm font-display uppercase tracking-widest font-bold group-hover:text-[#D4AF37] duration-400 leading-tight block line-clamp-2">
+                    <div className="relative z-20 mt-auto w-full">
+                      <h3 className={`block min-h-[2.4rem] break-words pb-0.5 font-display font-bold uppercase text-white transition-colors duration-300 group-hover:text-[#F0D78A] group-focus-visible:text-[#F0D78A] motion-reduce:transition-none line-clamp-2 ${isAr ? 'text-[12px] leading-[1.45] tracking-normal sm:text-[13px]' : 'text-[11px] leading-tight tracking-[0.1em] sm:text-[12px] lg:text-[12px]'}`}>
                         {p.name}
                       </h3>
-                      <p className="hidden sm:block text-zinc-400 text-[10px] md:text-[11px] font-sans truncate mt-1.5 group-hover:text-zinc-300 transition-colors w-full">
-                        {p.desc}
-                      </p>
+                      <div className="mt-1.5 flex w-full items-center justify-between gap-2">
+                        <p className="min-w-0 flex-1 truncate font-sans text-[10px] leading-5 text-zinc-300/85 transition-colors duration-300 group-hover:text-zinc-200 motion-reduce:transition-none sm:text-[11px]" title={p.tag}>
+                          {p.tag}
+                        </p>
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[#F0D78A]">
+                          <span className={`font-mono text-[8px] uppercase ${isAr ? 'tracking-[0.06em]' : 'tracking-[0.18em]'}`}>
+                            {t('home.actions.explore')}
+                          </span>
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] backdrop-blur-md transition-colors duration-300 group-hover:border-[#D4AF37]/60 group-hover:bg-[#D4AF37]/10 group-focus-visible:border-[#D4AF37]/60 group-focus-visible:bg-[#D4AF37]/10 motion-reduce:transition-none">
+                            <ArrowRight aria-hidden="true" className={`h-3.5 w-3.5 transition-[translate] duration-300 group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 rtl:group-focus-visible:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-focus-visible:translate-x-0 motion-reduce:rtl:group-hover:translate-x-0 motion-reduce:rtl:group-focus-visible:translate-x-0 ${arrowShiftClass}`} />
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   </button>
                 );
-              })}
+                })}
+              </div>
             </div>
           </div>
 
@@ -1105,7 +999,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
           <span className="text-[9px] uppercase tracking-[0.3em] mb-2 pointer-events-none select-none">
             {t('home.hero.deepen_experience')}
           </span>
-          <ChevronDown className="w-4 h-4 animate-bounce text-[#D4AF37]" />
+          <ChevronDown className="w-4 h-4 animate-bounce motion-reduce:animate-none text-[#D4AF37]" />
         </div>
       </motion.div>
 

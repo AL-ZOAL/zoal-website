@@ -182,13 +182,13 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
                 <MapPin className="w-4 h-4 text-gold-pure shrink-0" aria-hidden="true" />
                 <button onClick={() => handleNavClick('branches')} className="text-start hover:text-gold-pure duration-300 transition-colors uppercase tracking-wider text-[11px] font-mono">{t('footer.branches')}</button>
               </p>
-              <p className="flex items-center gap-2">
+              <p className="flex items-center gap-2 min-w-0">
                 <Phone className="w-4 h-4 text-gold-pure shrink-0" aria-hidden="true" />
-                <span className="text-zinc-500 font-mono" dir="ltr">{settings.phone}</span>
+                <span className="text-zinc-500 font-mono min-w-0 break-all" dir="ltr">{settings.phone}</span>
               </p>
-              <p className="flex items-center gap-2">
+              <p className="flex items-center gap-2 min-w-0">
                 <Mail className="w-4 h-4 text-gold-pure shrink-0" aria-hidden="true" />
-                <span className="text-zinc-500" dir="ltr">{settings.email}</span>
+                <span className="text-zinc-500 min-w-0 break-all" dir="ltr">{settings.email}</span>
               </p>
             </div>
 

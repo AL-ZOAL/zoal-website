@@ -545,19 +545,19 @@ export default function SupportCenterDashboard({ currentUser, orders, addLog, on
           </div>
           <div className="space-y-2">
             <span className="text-[10px] tracking-[0.4em] text-red-500 uppercase font-display block">
-              Security Shield
+              Restricted area
             </span>
             <h1 className="text-xl font-bold tracking-wider uppercase font-display text-white">
-              Privilege Level Violation
+              You can't open this page
             </h1>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              This support panel is restricted exclusively for authorized roles: <span className="text-red-400 font-mono font-bold">Owner, Admin, Manager, Staff</span>. Customers and unauthorized principals are blocked by RBAC Route Policy.
+              This support panel is for staff accounts only: <span className="text-red-400 font-mono font-bold">Owner, Admin, Manager, Staff</span>. Customer accounts cannot open it.
             </p>
           </div>
-          <div className="p-3 bg-black border border-white/5 rounded-xs text-[10px] font-mono text-zinc-500 text-left space-y-1">
-            <p>• Principal ID: {currentUser ? currentUser.email : 'Unauthenticated'}</p>
-            <p>• Assigned Role: {currentUser ? currentUser.role : 'None'}</p>
-            <p>• Code Base Rule: Action & Route Guard V3</p>
+          <div className="p-3 bg-black border border-white/5 rounded-xs text-[10px] font-mono text-zinc-500 text-start space-y-1">
+            <p>• Signed in as: {currentUser ? currentUser.email : 'Not signed in'}</p>
+            <p>• Role: {currentUser ? currentUser.role : 'None'}</p>
+            <p>• Access rule: this role does not have the permission this panel needs.</p>
           </div>
         </motion.div>
       </div>
@@ -565,23 +565,23 @@ export default function SupportCenterDashboard({ currentUser, orders, addLog, on
   }
 
   return (
-    <div className="space-y-8 animate-fade-in text-left font-sans text-white select-none">
+    <div className="space-y-8 animate-fade-in text-start font-sans text-white select-none">
       
       {/* 1. Header Title Block with subtab switcher */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-4">
         <div className="flex items-center gap-4">
           <button
             onClick={() => onBack?.()}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-gold-pure/20 border border-white/10 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs transition-all duration-300 group cursor-pointer"
-            aria-label="Go Back"
+            className="flex items-center gap-1.5 px-3 py-1.5 min-h-9 bg-white/5 hover:bg-gold-pure/20 border border-white/10 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs transition-all duration-300 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
+            aria-label="Go back"
           >
-            <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180 group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5 transition-transform" />
             <span className="text-[9px] uppercase tracking-widest font-bold">Back</span>
           </button>
           <div>
             <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{brandName} SUPPORT</span>
             <h2 className="text-xl sm:text-2xl font-bold tracking-widest font-display uppercase text-white flex items-center gap-2">
-              <LifeBuoy className="w-5 h-5 text-gold-pure" /> CUSTOMER SUPPORT
+              <LifeBuoy className="w-5 h-5 text-gold-pure" /> SUPPORT
             </h2>
           </div>
         </div>

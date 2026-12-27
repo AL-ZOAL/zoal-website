@@ -1323,8 +1323,8 @@ export function EnterpriseAiReviewCenter({ currentUser, addLog }: Props) {
       {/* Header and Core Meta info */}
       <div className="border-b border-white/5 pb-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
-          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ENTERPRISE TRANSLATION HUB</span>
-          <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">PUBLISHING ENGINE & REVIEW CENTER</h2>
+          <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">TRANSLATION</span>
+          <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">TRANSLATION REVIEW</h2>
         </div>
         
         {/* Sub-tab selection bar */}

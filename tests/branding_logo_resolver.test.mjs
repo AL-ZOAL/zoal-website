@@ -85,8 +85,8 @@ test('server-rendered metadata uses the bright crest, favicon PNG and dark OG im
   assert.equal(status, 200);
   assert.match(html, /https:\/\/www\.alzoal\.sa\/images\/branding\/zoallogo-crest\.png/);
   assert.match(html, /https:\/\/www\.alzoal\.sa\/images\/branding\/zoallogo-og\.jpg/);
-  assert.match(html, /rel="icon" href="https:\/\/www\.alzoal\.sa\/images\/branding\/zoallogo-favicon\.png"/);
-  assert.match(html, /apple-touch-icon/);
+  assert.match(html, /rel="icon" href="\/images\/branding\/zoallogo-favicon\.png"/);
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/images\/branding\/zoallogo-apple-touch-icon\.png"/);
   assert.doesNotMatch(html, /zoallogo\.jpg/);
   assert.doesNotMatch(html, /zoallogo-transparent\.png/);
 });

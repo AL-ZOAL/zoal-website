@@ -62,8 +62,42 @@ export default function MapPickerPage() {
   const requestId = searchParams.get('requestId') || '';
   const initialLat = parseFloat(searchParams.get('lat') || String(ZOAL_BRANCH.lat));
   const initialLng = parseFloat(searchParams.get('lng') || String(ZOAL_BRANCH.lng));
-  const lang = searchParams.get('lang') || 'ar';
-  const isAr = lang === 'ar';
+  // Resolve the UI language from the URL, persisted preference, or browser.
+  // Default to English so an English storefront never opens an Arabic picker.
+  const resolveIsArabic = () => {
+    const urlLang = (searchParams.get('lang') || '').trim().toLowerCase();
+    if (urlLang) {
+      if (urlLang === 'ar' || urlLang.startsWith('ar-') || urlLang.startsWith('ar_')) return true;
+      if (urlLang === 'en' || urlLang.startsWith('en-') || urlLang.startsWith('en_')) return false;
+    }
+    try {
+      const saved =
+        localStorage.getItem('zoal_language') ||
+        localStorage.getItem('i18nextLng') ||
+        sessionStorage.getItem('zoal_language') ||
+        sessionStorage.getItem('i18nextLng');
+      if (saved) {
+        const n = saved.trim().toLowerCase();
+        if (n === 'ar' || n.startsWith('ar-') || n.startsWith('ar_')) return true;
+        if (n === 'en' || n.startsWith('en-') || n.startsWith('en_')) return false;
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+    try {
+      const navLang = (navigator.language || '').trim().toLowerCase();
+      if (navLang.startsWith('ar')) return true;
+    } catch {
+      // Ignore navigator access errors.
+    }
+    try {
+      if (window.location.pathname.startsWith('/ar') || window.location.pathname.startsWith('/ar/')) return true;
+    } catch {
+      // Ignore.
+    }
+    return false;
+  };
+  const isAr = resolveIsArabic();
   const mapboxToken = (import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || '').trim();
   const hasMapboxToken = mapboxToken.startsWith('pk.');
 
