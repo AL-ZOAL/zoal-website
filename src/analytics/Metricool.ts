@@ -8,8 +8,27 @@ declare global {
 
 let isMetricoolInitialized = false;
 
+function hasAnalyticsConsent(): boolean {
+  try {
+    const raw = localStorage.getItem('zoal_cookie_preferences');
+    if (!raw) return false;
+    const preferences = JSON.parse(raw);
+    return preferences?.accepted === true && preferences?.analytics === true;
+  } catch {
+    return false;
+  }
+}
+
+// Shared helper so Metricool, Google Analytics, Meta Pixel, TikTok Pixel,
+// and Microsoft Clarity consent behind the same analytics permission.
+
+export { hasAnalyticsConsent, hasAnalyticsConsent as _hasAnalyticsConsentForTest };
+
 export function initializeMetricool(): void {
-  if (isMetricoolInitialized) {
+  if (typeof window === 'undefined' || isMetricoolInitialized) {
+    return;
+  }
+  if (!hasAnalyticsConsent()) {
     return;
   }
 
@@ -54,4 +73,11 @@ export function initializeMetricool(): void {
   } catch (error) {
     console.error('Error initializing Metricool analytics:', error);
   }
+}
+
+export function watchMetricoolConsent(): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  const handleConsentChange = () => initializeMetricool();
+  window.addEventListener('zoal-cookie-preferences-changed', handleConsentChange);
+  return () => window.removeEventListener('zoal-cookie-preferences-changed', handleConsentChange);
 }

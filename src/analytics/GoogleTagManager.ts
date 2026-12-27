@@ -1,5 +1,3 @@
-import { supabaseClient } from '../lib/supabaseClient';
-
 declare global {
   interface Window {
     dataLayer?: any[];
@@ -8,6 +6,7 @@ declare global {
 }
 
 let isGoogleTagManagerLoaded = false;
+let gtmConfigPromise: Promise<string> | null = null;
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]{5,10}$/;
 
 function hasAnalyticsOrMarketingConsent(): boolean {
@@ -23,30 +22,42 @@ function hasAnalyticsOrMarketingConsent(): boolean {
   }
 }
 
-async function getPersistedGtmContainerId(): Promise<string> {
+function hasAnalyticsConsent(): boolean {
   try {
-    const { data, error } = await supabaseClient
-      .from('zoal_gtm_settings')
-      .select('container_id, enabled, consent_required')
-      .eq('enabled', true)
-      .limit(1)
-      .maybeSingle();
+    const raw = localStorage.getItem('zoal_cookie_preferences');
+    if (!raw) return false;
+    const preferences = JSON.parse(raw);
+    return preferences?.accepted === true && preferences?.analytics === true;
+  } catch {
+    return false;
+  }
+}
 
-    if (error || !data?.enabled) return '';
-    if (data.consent_required !== false && !hasAnalyticsOrMarketingConsent()) return '';
+async function loadPublicGtmContainerId(): Promise<string> {
+  try {
+    const response = await fetch('/api/gtm-config', { headers: { Accept: 'application/json' } });
+    if (!response.ok) return '';
+    const data = await response.json();
+    if (!data?.enabled) return '';
+    if (data.consentRequired !== false && !hasAnalyticsOrMarketingConsent()) return '';
 
-    const value = typeof data.container_id === 'string' ? data.container_id.trim().toUpperCase() : '';
+    const value = typeof data.containerId === 'string' ? data.containerId.trim().toUpperCase() : '';
     return GTM_ID_PATTERN.test(value) ? value : '';
   } catch {
     return '';
   }
 }
 
+function getPublicGtmContainerId(): Promise<string> {
+  if (!gtmConfigPromise) gtmConfigPromise = loadPublicGtmContainerId();
+  return gtmConfigPromise;
+}
+
 export async function initializeGoogleTagManager(): Promise<void> {
   if (typeof window === 'undefined' || isGoogleTagManagerLoaded) return;
   if (!hasAnalyticsOrMarketingConsent()) return;
 
-  const containerId = await getPersistedGtmContainerId();
+  const containerId = await getPublicGtmContainerId();
   if (!containerId || document.getElementById('zoal-gtm-loader')) return;
 
   try {

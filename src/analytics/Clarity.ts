@@ -6,8 +6,22 @@ declare global {
 
 let isClarityInitialized = false;
 
+function hasAnalyticsConsent(): boolean {
+  try {
+    const raw = localStorage.getItem('zoal_cookie_preferences');
+    if (!raw) return false;
+    const preferences = JSON.parse(raw);
+    return preferences?.accepted === true && preferences?.analytics === true;
+  } catch {
+    return false;
+  }
+}
+
+export { hasAnalyticsConsent, hasAnalyticsConsent as _hasAnalyticsConsentForTest };
+
 export function initializeClarity(projectId?: string): void {
   if (isClarityInitialized) return;
+  if (!hasAnalyticsConsent()) return;
 
   const activeId = projectId || import.meta.env.VITE_CLARITY_ID;
   if (!activeId) {

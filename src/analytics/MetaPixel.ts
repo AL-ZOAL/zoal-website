@@ -7,8 +7,22 @@ declare global {
 
 let isMetaPixelInitialized = false;
 
+function hasAnalyticsConsent(): boolean {
+  try {
+    const raw = localStorage.getItem('zoal_cookie_preferences');
+    if (!raw) return false;
+    const preferences = JSON.parse(raw);
+    return preferences?.accepted === true && preferences?.analytics === true;
+  } catch {
+    return false;
+  }
+}
+
+export { hasAnalyticsConsent, hasAnalyticsConsent as _hasAnalyticsConsentForTest };
+
 export function initializeMetaPixel(pixelId?: string): void {
   if (isMetaPixelInitialized) return;
+  if (!hasAnalyticsConsent()) return;
 
   const activeId = pixelId || import.meta.env.VITE_META_PIXEL_ID;
   if (!activeId) {

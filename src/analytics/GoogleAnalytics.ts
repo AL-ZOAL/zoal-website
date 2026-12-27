@@ -7,8 +7,22 @@ declare global {
 
 let isGoogleAnalyticsInitialized = false;
 
+function hasAnalyticsConsent(): boolean {
+  try {
+    const raw = localStorage.getItem('zoal_cookie_preferences');
+    if (!raw) return false;
+    const preferences = JSON.parse(raw);
+    return preferences?.accepted === true && preferences?.analytics === true;
+  } catch {
+    return false;
+  }
+}
+
+export { hasAnalyticsConsent, hasAnalyticsConsent as _hasAnalyticsConsentForTest };
+
 export function initializeGoogleAnalytics(measurementId?: string): void {
   if (isGoogleAnalyticsInitialized) return;
+  if (!hasAnalyticsConsent()) return;
 
   const activeId = measurementId || import.meta.env.VITE_GOOGLE_ANALYTICS_ID;
   if (!activeId) {
