@@ -14,18 +14,51 @@ export const BRANDING = {
   SOCIAL_IMAGE: '/images/branding/zoallogo-og.jpg'
 };
 
+/** Canonical brand entity for titles and structured data. */
+export const ZOAL_BRAND = {
+  canonicalName: 'ZOAL | زول',
+  alternateNames: ['AL-ZOAL', 'متجر زول', 'زول'],
+  /** Phonetic typos covered only in About copy, never as doorway pages. */
+  typoAliases: ['زاله', 'محل ازال'],
+  geoFocus: ['Al Hofuf', 'Al Ahsa', 'Dammam', 'Saudi Arabia', 'GCC']
+} as const;
+
 /** Fixed physical location of the ZOAL flagship store in Al Hofuf. Map pins must never move it. */
 export const ZOAL_BRANCH = {
   name: 'ZOAL Al Hofuf Flagship Lounge',
   address: 'Abu Bakr As Siddiq Rd, Almuallimeen, Al Hofuf 36361, Saudi Arabia',
   streetAddress: 'Abu Bakr As Siddiq Rd, Almuallimeen',
   addressLocality: 'Al Hofuf',
-  addressRegion: 'Eastern Province',
+  addressRegion: 'Al Ahsa',
   postalCode: '36361',
   addressCountry: 'SA',
   lat: 25.367976,
   lng: 49.573064,
 } as const;
+
+/** Flagship and service locations used by Organization/Store structured data. */
+export const ZOAL_BRANCHES = [
+  {
+    id: 'al-hofuf',
+    name: 'ZOAL Al Hofuf Flagship Lounge',
+    isFlagship: true,
+    streetAddress: 'Abu Bakr As Siddiq Rd, Almuallimeen',
+    addressLocality: 'Al Hofuf',
+    addressRegion: 'Al Ahsa',
+    postalCode: '36361',
+    addressCountry: 'SA',
+    lat: 25.367976,
+    lng: 49.573064,
+  },
+  {
+    id: 'dammam',
+    name: 'ZOAL Dammam Service Location',
+    isFlagship: false,
+    addressLocality: 'Dammam',
+    addressRegion: 'Eastern Province',
+    addressCountry: 'SA',
+  }
+] as const;
 
 /** Public social profiles used for business schema sameAs and footer links. */
 export const ZOAL_SOCIAL_PROFILES = [

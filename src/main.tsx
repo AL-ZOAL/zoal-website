@@ -3,8 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import './i18n';
-import { initializeAnalytics } from './analytics';
-import { watchGoogleTagManagerConsent } from './analytics/GoogleTagManager';
+import { initializeAnalytics, watchAnalyticsConsent } from './analytics';
 import RouteErrorBoundary from './components/common/RouteErrorBoundary';
 
 // Remove a browser's empty hash fragment without changing the current pathname/query.
@@ -17,9 +16,9 @@ if (typeof window !== 'undefined' && window.location.hash === '') {
 }
 
 // Defer non-critical startup analytics to run in browser idle time to optimize initial FCP/LCP.
-// GTM configuration is resolved from the persisted Supabase setting and remains blocked until consent.
+// All analytics and GTM stay blocked until consent and are skipped on admin and preview hosts.
 if (typeof window !== 'undefined') {
-  watchGoogleTagManagerConsent();
+  watchAnalyticsConsent();
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(() => initializeAnalytics());
   } else {

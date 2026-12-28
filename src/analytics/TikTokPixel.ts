@@ -1,3 +1,5 @@
+import { canInitializeAnalytics } from './consent';
+
 declare global {
   interface Window {
     TiktokAnalyticsObject?: string;
@@ -9,6 +11,7 @@ let isTikTokPixelInitialized = false;
 
 export function initializeTikTokPixel(pixelId?: string): void {
   if (isTikTokPixelInitialized) return;
+  if (!canInitializeAnalytics('marketing')) return;
 
   const activeId = pixelId || import.meta.env.VITE_TIKTOK_PIXEL_ID;
   if (!activeId) {

@@ -55,7 +55,7 @@ export default function Footer({ setCurrentPage, setSelectedCategoryFilter }: Fo
     localizedPath(`/store?category=${encodeURIComponent(categoryVal)}`, i18n.language === 'ar' ? 'ar' : 'en');
 
   return (
-    <footer dir={i18n.language === 'ar' ? 'rtl' : 'ltr'} className="bg-black border-t border-white/5 py-16 text-xs text-zinc-500 font-sans">
+    <footer dir={i18n.language === 'ar' ? 'rtl' : 'ltr'} className="bg-black border-t border-white/5 pt-16 pb-24 text-xs text-zinc-500 font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">

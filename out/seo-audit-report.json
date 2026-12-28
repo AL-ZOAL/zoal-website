@@ -1,0 +1,2533 @@
+{
+  "generated_at": "2026-12-28T06:45:08.694Z",
+  "dry_run": true,
+  "purpose": "Dry-run bilingual catalog SEO audit for EN/AR metadata, local/diaspora and KSA/GCC scope rules, image alt text and canonical safety. No database rows were changed.",
+  "sources": {
+    "dedup_manifest": "out/dedup-manifest.json",
+    "published_static_catalog": "src/data.ts",
+    "builder": "src/lib/catalogSeo.ts"
+  },
+  "summary": {
+    "total_products_audited": 119,
+    "draft_manifest_products": 107,
+    "published_static_products": 12,
+    "removed_duplicate_cards": 2,
+    "scope_counts": {
+      "national_gcc_expanded": 65,
+      "local_and_diaspora": 54
+    },
+    "bilingual_coverage": {
+      "seo_title_en": 119,
+      "seo_title_ar": 119,
+      "meta_description_en": 119,
+      "meta_description_ar": 119,
+      "seo_keywords_en": 119,
+      "seo_keywords_ar": 119,
+      "image_alt_en": 119,
+      "image_alt_ar": 119,
+      "gallery_images_with_alt": 502
+    },
+    "title_length_range": {
+      "min": 24,
+      "max": 64
+    },
+    "meta_description_length_range": {
+      "min": 86,
+      "max": 160
+    },
+    "manual_review_counts": {
+      "low_confidence_dedup_reviews": 21,
+      "review_decisions": 22,
+      "hidden_until_review": 6,
+      "split_into_clean_cards": 2,
+      "kept_with_review_flag": 15,
+      "brand_verification_items": 44,
+      "label_verification_items": 53,
+      "zero_price_items": 107
+    }
+  },
+  "counts_by_category": {
+    "thobes-mens-wear": {
+      "label_en": "Thobes & Men's Wear",
+      "label_ar": "الثياب والملابس الرجالية",
+      "scope": "national_gcc_expanded",
+      "draft_manifest_products": 48,
+      "published_static_products": 2,
+      "total_products": 50,
+      "zero_price_flagged_for_review": 48,
+      "manual_brand_verification": 42,
+      "manual_label_verification": 0
+    },
+    "premium-collections": {
+      "label_en": "Premium Collections",
+      "label_ar": "مجموعات مختارة",
+      "scope": "national_gcc_expanded",
+      "draft_manifest_products": 10,
+      "published_static_products": 2,
+      "total_products": 12,
+      "zero_price_flagged_for_review": 10,
+      "manual_brand_verification": 1,
+      "manual_label_verification": 4
+    },
+    "bakery-snacks": {
+      "label_en": "Bakery & Snacks",
+      "label_ar": "المخبوزات والوجبات الخفيفة",
+      "scope": "national_gcc_expanded",
+      "draft_manifest_products": 0,
+      "published_static_products": 3,
+      "total_products": 3,
+      "zero_price_flagged_for_review": 0,
+      "manual_brand_verification": 0,
+      "manual_label_verification": 0
+    },
+    "coffee-house": {
+      "label_en": "Coffee House",
+      "label_ar": "بيت القهوة",
+      "scope": "local_and_diaspora",
+      "draft_manifest_products": 0,
+      "published_static_products": 3,
+      "total_products": 3,
+      "zero_price_flagged_for_review": 0,
+      "manual_brand_verification": 0,
+      "manual_label_verification": 0
+    },
+    "market-grocery": {
+      "label_en": "Grocery & Market",
+      "label_ar": "البقالة والسوق",
+      "scope": "local_and_diaspora",
+      "draft_manifest_products": 1,
+      "published_static_products": 2,
+      "total_products": 3,
+      "zero_price_flagged_for_review": 1,
+      "manual_brand_verification": 1,
+      "manual_label_verification": 1
+    },
+    "cosmetics-care": {
+      "label_en": "Beauty & Personal Care",
+      "label_ar": "العناية والجمال",
+      "scope": "local_and_diaspora",
+      "draft_manifest_products": 48,
+      "published_static_products": 0,
+      "total_products": 48,
+      "zero_price_flagged_for_review": 48,
+      "manual_brand_verification": 0,
+      "manual_label_verification": 48
+    },
+    "general-catalog": {
+      "label_en": "ZOAL Catalog",
+      "label_ar": "منتجات زول",
+      "scope": "local_and_diaspora",
+      "draft_manifest_products": 0,
+      "published_static_products": 0,
+      "total_products": 0,
+      "zero_price_flagged_for_review": 0,
+      "manual_brand_verification": 0,
+      "manual_label_verification": 0
+    }
+  },
+  "sample_outputs_by_category": {
+    "thobes-mens-wear": [
+      {
+        "id": "zoal-draft-20261224-05",
+        "group_id": "P067",
+        "source": "dedup_manifest",
+        "name_en": "LISBO Black Square-Toe Slide Sandals with Gold-Tone Trim",
+        "name_ar": "ليزبو صندل أسود مربع المقدمة بخطوط ذهبية",
+        "scope": "national_gcc_expanded",
+        "seo_title_en": "LISBO Black Square-Toe Slide Sandals | ZOAL Saudi Arabia",
+        "seo_title_ar": "ليزبو صندل أسود مربع المقدمة | زول السعودية",
+        "meta_description_en": "LISBO black square-toe slide sandals with two gold-tone trim lines and a low block heel. Shop menswear at ZOAL in Al Hofuf; serving Saudi Arabia and GCC.",
+        "meta_description_ar": "صندل ليزبو أسود مربع المقدمة بخطين ذهبيين وكعب منخفض. تسوّق ملابس رجالية من زول في الهفوف، وخدمة السعودية ودول الخليج.",
+        "seo_keywords_en": "LISBO Black Square-Toe Slide Sandals, Thobes & Men's Wear, Menswear Saudi Arabia, Thobes GCC, Shirts and footwear KSA, Al Hofuf, Saudi Arabia, GCC",
+        "seo_keywords_ar": "ليزبو صندل أسود مربع المقدمة, الثياب والملابس الرجالية, ثوب رجالي, ملابس رجالية, أحذية, السعودية, دول الخليج, الهفوف",
+        "image_alt_en": "LISBO Black Square-Toe Slide Sandals at ZOAL Saudi Arabia",
+        "image_alt_ar": "ليزبو صندل أسود مربع المقدمة في زول السعودية",
+        "gallery_alt_count_en": 6,
+        "gallery_alt_count_ar": 6,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-05",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-05"
+      },
+      {
+        "id": "zoal-draft-20261224-06",
+        "group_id": "P083",
+        "source": "dedup_manifest",
+        "name_en": "5G TIME Beige Slide Sandals with Wide Straps",
+        "name_ar": "صندل بيج بسيور عريضة من 5G TIME",
+        "scope": "national_gcc_expanded",
+        "seo_title_en": "5G TIME Beige Slide Sandals | ZOAL Saudi Arabia",
+        "seo_title_ar": "صندل بيج بسيور عريضة من 5G TIME | زول السعودية",
+        "meta_description_en": "Beige slide sandals with two wide straps, stitched edges and the 5G TIME mark on the insole. Shop menswear at ZOAL in Al Hofuf; serving Saudi Arabia and GCC.",
+        "meta_description_ar": "صندل بيج بسيور عريضة وحواف مخيطة وعلامة 5G TIME على البطانة. تسوّق ملابس رجالية من زول في الهفوف، وخدمة السعودية ودول الخليج.",
+        "seo_keywords_en": "5G TIME Beige Slide Sandals, Thobes & Men's Wear, Menswear Saudi Arabia, Thobes GCC, Shirts and footwear KSA, Al Hofuf, Saudi Arabia, GCC",
+        "seo_keywords_ar": "صندل بيج بسيور عريضة من 5G TIME, الثياب والملابس الرجالية, ثوب رجالي, ملابس رجالية, أحذية, السعودية, دول الخليج, الهفوف",
+        "image_alt_en": "5G TIME Beige Slide Sandals at ZOAL Saudi Arabia",
+        "image_alt_ar": "صندل بيج بسيور عريضة من 5G TIME في زول السعودية",
+        "gallery_alt_count_en": 10,
+        "gallery_alt_count_ar": 10,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-06",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-06"
+      }
+    ],
+    "premium-collections": [
+      {
+        "id": "zoal-draft-20261224-01",
+        "group_id": "P001",
+        "source": "dedup_manifest",
+        "name_en": "Al-Nuaim Sandaliyah Nua'im Attar Roll-On 6 ml",
+        "name_ar": "العنيم عطر صندلية نعيم رول أون ٦ مل",
+        "scope": "national_gcc_expanded",
+        "seo_title_en": "Al-Nuaim Sandaliyah Nua'im Attar 6 ml | ZOAL Saudi Arabia",
+        "seo_title_ar": "العنيم عطر صندلية نعيم رول أون ٦ مل | زول السعودية",
+        "meta_description_en": "6 ml roll-on attar from Al-Nuaim, labelled Sandaliyah Nua'im. Explore curated picks at ZOAL in Al Hofuf; Saudi Arabia and GCC.",
+        "meta_description_ar": "عطر رول أون ٦ مل من العنيم بخط صندلية نعيم. اكتشف مختارات زول في الهفوف، وخدمة السعودية ودول الخليج.",
+        "seo_keywords_en": "Al-Nuaim Sandaliyah Nua'im Attar 6 ml, Premium Collections, Premium collections KSA, Curated gifts Saudi Arabia, Heritage lifestyle GCC, Al Hofuf, Saudi Arabia, GCC",
+        "seo_keywords_ar": "العنيم عطر صندلية نعيم رول أون ٦ مل, مجموعات مختارة, مجموعات فاخرة, هدايا مختارة, السعودية والخليج, الهفوف, السعودية, دول الخليج",
+        "image_alt_en": "Al-Nuaim Sandaliyah Nua'im Attar 6 ml at ZOAL Saudi Arabia",
+        "image_alt_ar": "العنيم عطر صندلية نعيم رول أون ٦ مل في زول السعودية",
+        "gallery_alt_count_en": 5,
+        "gallery_alt_count_ar": 5,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-01",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-01"
+      },
+      {
+        "id": "zoal-draft-20261224-04",
+        "group_id": "P072",
+        "source": "dedup_manifest",
+        "name_en": "Two-Tone Quartz Wristwatch with Gold-Tone Dial",
+        "name_ar": "ساعة يد كوارتز بتصميم ذهبي وفضي",
+        "scope": "national_gcc_expanded",
+        "seo_title_en": "Two-Tone Quartz Wristwatch | ZOAL Saudi Arabia",
+        "seo_title_ar": "ساعة يد كوارتز بلونين ذهبي وفضي | زول السعودية",
+        "meta_description_en": "Quartz wristwatch with a gold-tone dial and two-tone metal link strap. Explore curated picks at ZOAL in Al Hofuf; Saudi Arabia and GCC.",
+        "meta_description_ar": "ساعة يد كوارتز بميناء ذهبي اللون وسوار معدني بلونين ذهبي وفضي. اكتشف مختارات زول في الهفوف، وخدمة السعودية ودول الخليج.",
+        "seo_keywords_en": "Two-Tone Quartz Wristwatch, Premium Collections, Premium collections KSA, Curated gifts Saudi Arabia, Heritage lifestyle GCC, Al Hofuf, Saudi Arabia, GCC",
+        "seo_keywords_ar": "ساعة يد كوارتز بلونين ذهبي وفضي, مجموعات مختارة, مجموعات فاخرة, هدايا مختارة, السعودية والخليج, الهفوف, السعودية, دول الخليج",
+        "image_alt_en": "Two-Tone Quartz Wristwatch at ZOAL Saudi Arabia",
+        "image_alt_ar": "ساعة يد كوارتز بلونين ذهبي وفضي في زول السعودية",
+        "gallery_alt_count_en": 19,
+        "gallery_alt_count_ar": 19,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-04",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-04"
+      }
+    ],
+    "bakery-snacks": [
+      {
+        "id": "b1",
+        "group_id": null,
+        "source": "published_static",
+        "name_en": "Premium House Traditional Hoboz Bread",
+        "name_ar": "Premium House Traditional Hoboz Bread",
+        "scope": "national_gcc_expanded",
+        "seo_title_en": "Premium House Traditional Hoboz Bread | ZOAL Saudi Arabia",
+        "seo_title_ar": "خبز الهبوز التقليدي من بيت بريميوم | زول السعودية",
+        "meta_description_en": "Crafted fresh daily on our wood-burning stone deck hearths. Order at ZOAL in Al Hofuf for pickup or local delivery; KSA & GCC menu.",
+        "meta_description_ar": "يُخبز طازجاً يومياً على مواقد حجرية بالحطب. اطلب من زول في الهفوف للاستلام أو التوصيل المحلي، واكتشف القائمة للسعودية والخليج.",
+        "seo_keywords_en": "Premium House Traditional Hoboz Bread, Bakery & Snacks, Sudanese bakery, Bakery Saudi Arabia, Snacks GCC, Specialty treats KSA, Al Hofuf, Saudi Arabia, GCC",
+        "seo_keywords_ar": "خبز الهبوز التقليدي من بيت بريميوم, المخبوزات والوجبات الخفيفة, مخبوزات سودانية, مخبوزات السعودية, وجبات خفيفة, حلويات, الهفوف, السعودية, دول الخليج",
+        "image_alt_en": "Premium House Traditional Hoboz Bread at ZOAL Saudi Arabia",
+        "image_alt_ar": "خبز الهبوز التقليدي من بيت بريميوم في زول السعودية",
+        "gallery_alt_count_en": 1,
+        "gallery_alt_count_ar": 1,
+        "canonical_en": "https://www.alzoal.sa/store?product=b1",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=b1"
+      },
+      {
+        "id": "b2",
+        "group_id": null,
+        "source": "published_static",
+        "name_en": "Golden Saffron Ghoriba Biscuits",
+        "name_ar": "Golden Saffron Ghoriba Biscuits",
+        "scope": "national_gcc_expanded",
+        "seo_title_en": "Golden Saffron Ghoriba Biscuits | ZOAL Saudi Arabia",
+        "seo_title_ar": "غريبة الزعفران الذهبية | زول السعودية",
+        "meta_description_en": "Our signature heritage sweet treat baked from fine ghee. Order at ZOAL in Al Hofuf for pickup or local delivery; KSA & GCC menu.",
+        "meta_description_ar": "حلوى تراثية مميزة مخبوزة بالسمن الفاخر. اطلب من زول في الهفوف للاستلام أو التوصيل المحلي، واكتشف القائمة للسعودية والخليج.",
+        "seo_keywords_en": "Golden Saffron Ghoriba Biscuits, Bakery & Snacks, Sudanese bakery, Bakery Saudi Arabia, Snacks GCC, Specialty treats KSA, Al Hofuf, Saudi Arabia, GCC",
+        "seo_keywords_ar": "غريبة الزعفران الذهبية, المخبوزات والوجبات الخفيفة, مخبوزات سودانية, مخبوزات السعودية, وجبات خفيفة, حلويات, الهفوف, السعودية, دول الخليج",
+        "image_alt_en": "Golden Saffron Ghoriba Biscuits at ZOAL Saudi Arabia",
+        "image_alt_ar": "غريبة الزعفران الذهبية في زول السعودية",
+        "gallery_alt_count_en": 1,
+        "gallery_alt_count_ar": 1,
+        "canonical_en": "https://www.alzoal.sa/store?product=b2",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=b2"
+      }
+    ],
+    "coffee-house": [
+      {
+        "id": "c1",
+        "group_id": null,
+        "source": "published_static",
+        "name_en": "ZOAL Royal Saffron Gold Latte",
+        "name_ar": "ZOAL Royal Saffron Gold Latte",
+        "scope": "local_and_diaspora",
+        "seo_title_en": "ZOAL Royal Saffron Gold Latte | ZOAL Al Hofuf",
+        "seo_title_ar": "لاتيه زول الملكي بالزعفران | زول الهفوف",
+        "meta_description_en": "100% Specialist Grade Arabica, traditional gold seal blend. Visit ZOAL Coffee House in Al Hofuf for local pickup or delivery.",
+        "meta_description_ar": "أرابيكا مختصة بخلطة الختم الذهبي التقليدية. زر بيت القهوة زول في الهفوف للاستلام أو التوصيل المحلي.",
+        "seo_keywords_en": "ZOAL Royal Saffron Gold Latte, Coffee House, Specialty coffee Al Hofuf, Coffee house Al Hofuf, Al Ahsa, Dammam, Eastern Province",
+        "seo_keywords_ar": "لاتيه زول الملكي بالزعفران, بيت القهوة, قهوة مختصة, مقهى الهفوف, الأحساء, الدمام, المنطقة الشرقية",
+        "image_alt_en": "ZOAL Royal Saffron Gold Latte at ZOAL Al Hofuf",
+        "image_alt_ar": "لاتيه زول الملكي بالزعفران في زول الهفوف",
+        "gallery_alt_count_en": 2,
+        "gallery_alt_count_ar": 2,
+        "canonical_en": "https://www.alzoal.sa/store?product=c1",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=c1"
+      },
+      {
+        "id": "c2",
+        "group_id": null,
+        "source": "published_static",
+        "name_en": "Obsidian Velvet Cold Brew",
+        "name_ar": "Obsidian Velvet Cold Brew",
+        "scope": "local_and_diaspora",
+        "seo_title_en": "Obsidian Velvet Cold Brew | ZOAL Al Hofuf",
+        "seo_title_ar": "القهوة الباردة أوبسيديان فيلفيت | زول الهفوف",
+        "meta_description_en": "Cold-steeped over exactly 24 hours under nitrogen pressurization. Visit ZOAL Coffee House in Al Hofuf for local pickup or delivery.",
+        "meta_description_ar": "قهوة باردة منقوعة 24 ساعة تحت ضغط النيتروجين. زر بيت القهوة زول في الهفوف للاستلام أو التوصيل المحلي.",
+        "seo_keywords_en": "Obsidian Velvet Cold Brew, Coffee House, Specialty coffee Al Hofuf, Coffee house Al Hofuf, Al Ahsa, Dammam, Eastern Province",
+        "seo_keywords_ar": "القهوة الباردة أوبسيديان فيلفيت, بيت القهوة, قهوة مختصة, مقهى الهفوف, الأحساء, الدمام, المنطقة الشرقية",
+        "image_alt_en": "Obsidian Velvet Cold Brew at ZOAL Al Hofuf",
+        "image_alt_ar": "القهوة الباردة أوبسيديان فيلفيت في زول الهفوف",
+        "gallery_alt_count_en": 1,
+        "gallery_alt_count_ar": 1,
+        "canonical_en": "https://www.alzoal.sa/store?product=c2",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=c2"
+      }
+    ],
+    "market-grocery": [
+      {
+        "id": "zoal-draft-20261224-75",
+        "group_id": "P073",
+        "source": "dedup_manifest",
+        "name_en": "Packaged Food Pouch with Arabic Label",
+        "name_ar": "كيس طعام مغلف بملصق عربي",
+        "scope": "local_and_diaspora",
+        "seo_title_en": "Packaged Food Pouch with Arabic Label | ZOAL Al Hofuf",
+        "seo_title_ar": "كيس طعام مغلف بملصق عربي | زول الهفوف",
+        "meta_description_en": "Packaged Food Pouch with Arabic Label. Label details need review. Shop Sudanese products at ZOAL in Al Hofuf.",
+        "meta_description_ar": "كيس طعام مغلف بملصق عربي. تفاصيل الملصق تحتاج إلى مراجعة. تسوّق المنتجات السودانية من زول، خدمة الهفوف والأحساء والدمام والجالية السودانية في السعودية.",
+        "seo_keywords_en": "Packaged Food Pouch with Arabic Label, Grocery & Market, Sudanese grocery Al Hofuf, Sudanese market KSA, Sudanese products KSA, Sudanese community KSA, Al Hofuf, Al Ahsa, Dammam, Eastern Province",
+        "seo_keywords_ar": "كيس طعام مغلف بملصق عربي, البقالة والسوق, بقالة سودانية, سوق سوداني, منتجات سودانية, الجالية السودانية, الهفوف, الأحساء, الدمام, المنطقة الشرقية",
+        "image_alt_en": "Packaged Food Pouch with Arabic Label at ZOAL Al Hofuf",
+        "image_alt_ar": "كيس طعام مغلف بملصق عربي في زول الهفوف",
+        "gallery_alt_count_en": 2,
+        "gallery_alt_count_ar": 2,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-75",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-75"
+      },
+      {
+        "id": "m1",
+        "group_id": null,
+        "source": "published_static",
+        "name_en": "Heritage Organic Karkadeh Flowers",
+        "name_ar": "Heritage Organic Karkadeh Flowers",
+        "scope": "local_and_diaspora",
+        "seo_title_en": "Heritage Organic Karkadeh Flowers | ZOAL Al Hofuf",
+        "seo_title_ar": "زهور الكركديه العضوية التراثية | زول الهفوف",
+        "meta_description_en": "100% natural traditional Sudanese hibiscus blossoms. Shop Sudanese products at ZOAL, serving Al Hofuf, Al Ahsa, Dammam and Sudanese families in KSA.",
+        "meta_description_ar": "زهور كركديه سودانية طبيعية 100%. تسوّق المنتجات السودانية من زول، خدمة الهفوف والأحساء والدمام والجالية السودانية في السعودية.",
+        "seo_keywords_en": "Heritage Organic Karkadeh Flowers, Grocery & Market, Sudanese grocery Al Hofuf, Sudanese market KSA, Sudanese products KSA, Sudanese community KSA, Al Hofuf, Al Ahsa, Dammam, Eastern Province",
+        "seo_keywords_ar": "زهور الكركديه العضوية التراثية, البقالة والسوق, بقالة سودانية, سوق سوداني, منتجات سودانية, الجالية السودانية, الهفوف, الأحساء, الدمام, المنطقة الشرقية",
+        "image_alt_en": "Heritage Organic Karkadeh Flowers at ZOAL Al Hofuf",
+        "image_alt_ar": "زهور الكركديه العضوية التراثية في زول الهفوف",
+        "gallery_alt_count_en": 1,
+        "gallery_alt_count_ar": 1,
+        "canonical_en": "https://www.alzoal.sa/store?product=m1",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=m1"
+      }
+    ],
+    "cosmetics-care": [
+      {
+        "id": "zoal-draft-20261224-02",
+        "group_id": "P045",
+        "source": "dedup_manifest",
+        "name_en": "Paris Collection Cactus Hair Cream",
+        "name_ar": "باريس كولكشن كريم شعر الصبار",
+        "scope": "local_and_diaspora",
+        "seo_title_en": "Paris Collection Cactus Hair Cream | ZOAL Al Hofuf",
+        "seo_title_ar": "باريس كولكشن كريم شعر الصبار | زول الهفوف",
+        "meta_description_en": "Cactus Hair Cream from Paris Collection with almond oil and neem extract named on the jar label. Shop Sudanese products at ZOAL in Al Hofuf.",
+        "meta_description_ar": "كريم شعر الصبار من باريس كولكشن، مع ذكر زيت اللوز وخلاصة النيم على العبوة. تسوّق منتجات العناية من زول في الهفوف.",
+        "seo_keywords_en": "Paris Collection Cactus Hair Cream, Beauty & Personal Care, Skincare Al Hofuf, Hair care Al Ahsa, Beauty products Dammam, Sudanese products KSA, Sudanese community KSA, Al Hofuf, Al Ahsa, Dammam, Eastern Province",
+        "seo_keywords_ar": "باريس كولكشن كريم شعر الصبار, العناية والجمال, عناية بالبشرة, عناية بالشعر, منتجات سودانية, الجالية السودانية, الهفوف, الأحساء, الدمام, المنطقة الشرقية",
+        "image_alt_en": "Paris Collection Cactus Hair Cream at ZOAL Al Hofuf",
+        "image_alt_ar": "باريس كولكشن كريم شعر الصبار في زول الهفوف",
+        "gallery_alt_count_en": 8,
+        "gallery_alt_count_ar": 8,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-02",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-02"
+      },
+      {
+        "id": "zoal-draft-20261224-03",
+        "group_id": "P044",
+        "source": "dedup_manifest",
+        "name_en": "Palmer's Hair Food Formula 250 g",
+        "name_ar": "بالمرز كريم مغذي للشعر ٢٥٠ جم",
+        "scope": "local_and_diaspora",
+        "seo_title_en": "Palmer's Hair Food Formula 250 g | ZOAL Al Hofuf",
+        "seo_title_ar": "بالمرز كريم مغذي للشعر ٢٥٠ جم | زول الهفوف",
+        "meta_description_en": "Palmer's Hair Food Formula 250 g jar with vitamins A, B and E plus protein named on the label. Shop Sudanese products at ZOAL in Al Hofuf.",
+        "meta_description_ar": "كريم بالمرز Hair Food Formula بحجم ٢٥٠ جم، مع ذكر فيتامينات A وB وE والبروتين على العبوة. تسوّق منتجات العناية من زول في الهفوف.",
+        "seo_keywords_en": "Palmer's Hair Food Formula 250 g, Beauty & Personal Care, Skincare Al Hofuf, Hair care Al Ahsa, Beauty products Dammam, Sudanese products KSA, Sudanese community KSA, Al Hofuf, Al Ahsa, Dammam, Eastern Province",
+        "seo_keywords_ar": "بالمرز كريم مغذي للشعر ٢٥٠ جم, العناية والجمال, عناية بالبشرة, عناية بالشعر, منتجات سودانية, الجالية السودانية, الهفوف, الأحساء, الدمام, المنطقة الشرقية",
+        "image_alt_en": "Palmer's Hair Food Formula 250 g at ZOAL Al Hofuf",
+        "image_alt_ar": "بالمرز كريم مغذي للشعر ٢٥٠ جم في زول الهفوف",
+        "gallery_alt_count_en": 5,
+        "gallery_alt_count_ar": 5,
+        "canonical_en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-03",
+        "canonical_ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-03"
+      }
+    ],
+    "general-catalog": []
+  },
+  "items_needing_manual_label_or_brand_verification": {
+    "low_confidence_reviews": [
+      {
+        "group_id": "P002",
+        "title": "Carotone lotion bottle",
+        "category": "cosmetics-care",
+        "confidence": "medium",
+        "review_notes": "Single image; full label/volume needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm full label, volume and ingredients from a clear photo; confirm price and stock."
+      },
+      {
+        "group_id": "P008",
+        "title": "Mixed stack: Silla Silla and Cocoderm jars",
+        "category": "cosmetics-care",
+        "confidence": "low",
+        "review_notes": "Multi-product photo; split or exclude from product galleries.",
+        "action": "hide_until_review",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split Silla Silla and Cocoderm into separate cards with single-product photos; confirm brands, labels and price."
+      },
+      {
+        "group_id": "P012",
+        "title": "Jaune d'Oeuf face and body cream jar",
+        "category": "cosmetics-care",
+        "confidence": "medium",
+        "review_notes": "Single jar photo; possible relation to P010/P019 needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm the jar/box relationship to P010 and the merged P019 box; verify label details and price."
+      },
+      {
+        "group_id": "P016",
+        "title": "Civic Lemon Cream and Civic Cream (mixed photos)",
+        "category": "cosmetics-care",
+        "confidence": "low",
+        "review_notes": "Multiple products in same shots; split per SKU before import.",
+        "action": "split_into_clean_cards",
+        "decision": "split_into_clean_cards",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Split into two clean cards using only single-product photos; exclude the three mixed shots; confirm medicine wording, sale eligibility and price."
+      },
+      {
+        "group_id": "P023",
+        "title": "Blue cosmetic cream tube (brand unclear)",
+        "category": "cosmetics-care",
+        "confidence": "low",
+        "review_notes": "Label not readable; needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand and product name from a clear label photo; confirm volume and price."
+      },
+      {
+        "group_id": "P024",
+        "title": "New Clear Skin Balance Gel Wrinkle Remover",
+        "category": "cosmetics-care",
+        "confidence": "medium",
+        "review_notes": "Single box; cosmetic wording needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Review the cosmetic wording and claims; confirm label details, volume and price."
+      },
+      {
+        "group_id": "P038",
+        "title": "Eau de Cologne Vanilla box (brand unclear)",
+        "category": "premium-collections",
+        "confidence": "low",
+        "review_notes": "Brand name not legible; needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand from the box; confirm cologne name, volume and price."
+      },
+      {
+        "group_id": "P041",
+        "title": "Dhiin Dhiin Slimming Cream",
+        "category": "cosmetics-care",
+        "confidence": "high",
+        "review_notes": "Five tub views; cosmetic wording needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Review the slimming wording and claims; confirm label details, volume and price."
+      },
+      {
+        "group_id": "P052",
+        "title": "Red and gold cosmetic jar (label unclear)",
+        "category": "cosmetics-care",
+        "confidence": "low",
+        "review_notes": "Label not readable; needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand and label text from a clear photo; confirm volume and price."
+      },
+      {
+        "group_id": "P058",
+        "title": "Black low-heel sandals with silver-tone detail",
+        "category": "thobes-mens-wear",
+        "confidence": "medium",
+        "review_notes": "Two photos; grouping needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm both photos show one pair; verify brand, material, size and price."
+      },
+      {
+        "group_id": "P059",
+        "title": "White and cream H-strap sandals",
+        "category": "thobes-mens-wear",
+        "confidence": "medium",
+        "review_notes": "May contain two heel variants; review before import.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether this is one heel variant or two products; verify material, size and price."
+      },
+      {
+        "group_id": "P060",
+        "title": "Gold bow square-toe sandals",
+        "category": "thobes-mens-wear",
+        "confidence": "medium",
+        "review_notes": "Possible color variants in same sequence; review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether the sequence has color variants; P062 is merged as a duplicate; verify material, size and price."
+      },
+      {
+        "group_id": "P069",
+        "title": "Black slide sandals with chain detail",
+        "category": "thobes-mens-wear",
+        "confidence": "high",
+        "review_notes": "Nine photos; insole text needs review before using as brand.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm insole text before using it as a brand; verify material, size and price."
+      },
+      {
+        "group_id": "P073",
+        "title": "Packaged food pouch with Arabic label (brand unreadable)",
+        "category": "market-grocery",
+        "confidence": "low",
+        "review_notes": "Two photos; label details and category need review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Read the Arabic label to confirm product name, brand, ingredients, allergens, expiry, category and price."
+      },
+      {
+        "group_id": "P077",
+        "title": "Tan and pink textured flip-flops",
+        "category": "thobes-mens-wear",
+        "confidence": "medium",
+        "review_notes": "Four photos; confirm whether one product or two colors.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether this is one product or two color variants; verify material, sizes and price."
+      },
+      {
+        "group_id": "P090",
+        "title": "Dark brown buckled sandals",
+        "category": "thobes-mens-wear",
+        "confidence": "medium",
+        "review_notes": "Six photos; brand needs review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm the brand from the insole or tag; verify material, size and price."
+      },
+      {
+        "group_id": "P101",
+        "title": "Dark green scarf or shawl",
+        "category": "premium-collections",
+        "confidence": "low",
+        "review_notes": "Single photo; material and product type need review.",
+        "action": "manual_review",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm product type (scarf or shawl), material, dimensions and price."
+      },
+      {
+        "group_id": "P102",
+        "title": "Patterned scarves set A (multi-product photos)",
+        "category": "premium-collections",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split into variants or separate products.",
+        "action": "hide_until_review",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+      },
+      {
+        "group_id": "P103",
+        "title": "Patterned scarves set B (multi-product photos)",
+        "category": "premium-collections",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split before import.",
+        "action": "hide_until_review",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+      },
+      {
+        "group_id": "P104",
+        "title": "Patterned scarves set C (multi-product photos)",
+        "category": "premium-collections",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split before import.",
+        "action": "hide_until_review",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+      },
+      {
+        "group_id": "P105",
+        "title": "Patterned scarves set D (multi-product photos, includes duplicate/Copy filenames)",
+        "category": "premium-collections",
+        "confidence": "low",
+        "review_notes": "Multiple scarves. 7 exact duplicate files in #481-490 (3 hash groups); deduplicate and split before import. #479-480 are unique views.",
+        "action": "hide_until_review",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Duplicate Copy files are removed. Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+      }
+    ],
+    "review_decisions": [
+      {
+        "group_id": "P002",
+        "title": "Carotone lotion bottle",
+        "confidence": "medium",
+        "review_notes": "Single image; full label/volume needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm full label, volume and ingredients from a clear photo; confirm price and stock.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P008",
+        "title": "Mixed stack: Silla Silla and Cocoderm jars",
+        "confidence": "low",
+        "review_notes": "Multi-product photo; split or exclude from product galleries.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split Silla Silla and Cocoderm into separate cards with single-product photos; confirm brands, labels and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P012",
+        "title": "Jaune d'Oeuf face and body cream jar",
+        "confidence": "medium",
+        "review_notes": "Single jar photo; possible relation to P010/P019 needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm the jar/box relationship to P010 and the merged P019 box; verify label details and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P016",
+        "title": "Civic Lemon Cream and Civic Cream (mixed photos)",
+        "confidence": "low",
+        "review_notes": "Multiple products in same shots; split per SKU before import.",
+        "decision": "split_into_clean_cards",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Split into two clean cards using only single-product photos; exclude the three mixed shots; confirm medicine wording, sale eligibility and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P023",
+        "title": "Blue cosmetic cream tube (brand unclear)",
+        "confidence": "low",
+        "review_notes": "Label not readable; needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand and product name from a clear label photo; confirm volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P024",
+        "title": "New Clear Skin Balance Gel Wrinkle Remover",
+        "confidence": "medium",
+        "review_notes": "Single box; cosmetic wording needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Review the cosmetic wording and claims; confirm label details, volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P036",
+        "title": "Veetgold Papaya Super Whitening Oil (multi-bottle photo)",
+        "confidence": "medium",
+        "review_notes": "One photo shows three bottles; needs clean single-product main image.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Replace the three-bottle photo with a clean single-product image; confirm volume, label details and price.",
+        "in_low_confidence_list": false,
+        "listed_in_low_confidence_reviews": false
+      },
+      {
+        "group_id": "P038",
+        "title": "Eau de Cologne Vanilla box (brand unclear)",
+        "confidence": "low",
+        "review_notes": "Brand name not legible; needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand from the box; confirm cologne name, volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P041",
+        "title": "Dhiin Dhiin Slimming Cream",
+        "confidence": "high",
+        "review_notes": "Five tub views; cosmetic wording needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Review the slimming wording and claims; confirm label details, volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P052",
+        "title": "Red and gold cosmetic jar (label unclear)",
+        "confidence": "low",
+        "review_notes": "Label not readable; needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand and label text from a clear photo; confirm volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P058",
+        "title": "Black low-heel sandals with silver-tone detail",
+        "confidence": "medium",
+        "review_notes": "Two photos; grouping needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm both photos show one pair; verify brand, material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P059",
+        "title": "White and cream H-strap sandals",
+        "confidence": "medium",
+        "review_notes": "May contain two heel variants; review before import.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether this is one heel variant or two products; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P060",
+        "title": "Gold bow square-toe sandals",
+        "confidence": "medium",
+        "review_notes": "Possible color variants in same sequence; review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether the sequence has color variants; P062 is merged as a duplicate; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P069",
+        "title": "Black slide sandals with chain detail",
+        "confidence": "high",
+        "review_notes": "Nine photos; insole text needs review before using as brand.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm insole text before using it as a brand; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P073",
+        "title": "Packaged food pouch with Arabic label (brand unreadable)",
+        "confidence": "low",
+        "review_notes": "Two photos; label details and category need review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Read the Arabic label to confirm product name, brand, ingredients, allergens, expiry, category and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P077",
+        "title": "Tan and pink textured flip-flops",
+        "confidence": "medium",
+        "review_notes": "Four photos; confirm whether one product or two colors.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether this is one product or two color variants; verify material, sizes and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P090",
+        "title": "Dark brown buckled sandals",
+        "confidence": "medium",
+        "review_notes": "Six photos; brand needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm the brand from the insole or tag; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P101",
+        "title": "Dark green scarf or shawl",
+        "confidence": "low",
+        "review_notes": "Single photo; material and product type need review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm product type (scarf or shawl), material, dimensions and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P102",
+        "title": "Patterned scarves set A (multi-product photos)",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split into variants or separate products.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P103",
+        "title": "Patterned scarves set B (multi-product photos)",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split before import.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P104",
+        "title": "Patterned scarves set C (multi-product photos)",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split before import.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P105",
+        "title": "Patterned scarves set D (multi-product photos, includes duplicate/Copy filenames)",
+        "confidence": "low",
+        "review_notes": "Multiple scarves. 7 exact duplicate files in #481-490 (3 hash groups); deduplicate and split before import. #479-480 are unique views.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Duplicate Copy files are removed. Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      }
+    ],
+    "hidden_until_review": [
+      {
+        "group_id": "P008",
+        "title": "Mixed stack: Silla Silla and Cocoderm jars",
+        "confidence": "low",
+        "review_notes": "Multi-product photo; split or exclude from product galleries.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split Silla Silla and Cocoderm into separate cards with single-product photos; confirm brands, labels and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P036",
+        "title": "Veetgold Papaya Super Whitening Oil (multi-bottle photo)",
+        "confidence": "medium",
+        "review_notes": "One photo shows three bottles; needs clean single-product main image.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Replace the three-bottle photo with a clean single-product image; confirm volume, label details and price.",
+        "in_low_confidence_list": false,
+        "listed_in_low_confidence_reviews": false
+      },
+      {
+        "group_id": "P102",
+        "title": "Patterned scarves set A (multi-product photos)",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split into variants or separate products.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P103",
+        "title": "Patterned scarves set B (multi-product photos)",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split before import.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P104",
+        "title": "Patterned scarves set C (multi-product photos)",
+        "confidence": "low",
+        "review_notes": "Multiple distinct scarves in group shots; split before import.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P105",
+        "title": "Patterned scarves set D (multi-product photos, includes duplicate/Copy filenames)",
+        "confidence": "low",
+        "review_notes": "Multiple scarves. 7 exact duplicate files in #481-490 (3 hash groups); deduplicate and split before import. #479-480 are unique views.",
+        "decision": "hide_until_review",
+        "public_visibility": "hidden_until_review",
+        "manual_work": "Duplicate Copy files are removed. Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      }
+    ],
+    "split_into_clean_cards": [
+      {
+        "source_group_id": "P016",
+        "cards": [
+          {
+            "source_group_id": "P016",
+            "group_id": "P016A",
+            "friendly_id": "zoal-draft-20261224-24a",
+            "name_en": "Civic Lemon Cream 40 g",
+            "name_ar": "كريم سيفيك بالليمون ٤٠ جم",
+            "image_count": 1,
+            "images": [
+              "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220034.webp"
+            ]
+          },
+          {
+            "source_group_id": "P016",
+            "group_id": "P016B",
+            "friendly_id": "zoal-draft-20261224-24b",
+            "name_en": "Civic Cream 40 g",
+            "name_ar": "كريم سيفيك ٤٠ جم",
+            "image_count": 1,
+            "images": [
+              "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220040.webp"
+            ]
+          }
+        ],
+        "excluded_mixed_images": [
+          "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220027.webp",
+          "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220050.webp",
+          "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220057.webp"
+        ],
+        "manual_work": "Two clean single-product photos are now separate cards. Confirm medicine wording, sale eligibility and price before publishing."
+      }
+    ],
+    "kept_with_review_flag": [
+      {
+        "group_id": "P002",
+        "title": "Carotone lotion bottle",
+        "confidence": "medium",
+        "review_notes": "Single image; full label/volume needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm full label, volume and ingredients from a clear photo; confirm price and stock.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P012",
+        "title": "Jaune d'Oeuf face and body cream jar",
+        "confidence": "medium",
+        "review_notes": "Single jar photo; possible relation to P010/P019 needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm the jar/box relationship to P010 and the merged P019 box; verify label details and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P023",
+        "title": "Blue cosmetic cream tube (brand unclear)",
+        "confidence": "low",
+        "review_notes": "Label not readable; needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand and product name from a clear label photo; confirm volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P024",
+        "title": "New Clear Skin Balance Gel Wrinkle Remover",
+        "confidence": "medium",
+        "review_notes": "Single box; cosmetic wording needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Review the cosmetic wording and claims; confirm label details, volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P038",
+        "title": "Eau de Cologne Vanilla box (brand unclear)",
+        "confidence": "low",
+        "review_notes": "Brand name not legible; needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand from the box; confirm cologne name, volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P041",
+        "title": "Dhiin Dhiin Slimming Cream",
+        "confidence": "high",
+        "review_notes": "Five tub views; cosmetic wording needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Review the slimming wording and claims; confirm label details, volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P052",
+        "title": "Red and gold cosmetic jar (label unclear)",
+        "confidence": "low",
+        "review_notes": "Label not readable; needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Identify the brand and label text from a clear photo; confirm volume and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P058",
+        "title": "Black low-heel sandals with silver-tone detail",
+        "confidence": "medium",
+        "review_notes": "Two photos; grouping needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm both photos show one pair; verify brand, material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P059",
+        "title": "White and cream H-strap sandals",
+        "confidence": "medium",
+        "review_notes": "May contain two heel variants; review before import.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether this is one heel variant or two products; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P060",
+        "title": "Gold bow square-toe sandals",
+        "confidence": "medium",
+        "review_notes": "Possible color variants in same sequence; review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether the sequence has color variants; P062 is merged as a duplicate; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P069",
+        "title": "Black slide sandals with chain detail",
+        "confidence": "high",
+        "review_notes": "Nine photos; insole text needs review before using as brand.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm insole text before using it as a brand; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P073",
+        "title": "Packaged food pouch with Arabic label (brand unreadable)",
+        "confidence": "low",
+        "review_notes": "Two photos; label details and category need review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Read the Arabic label to confirm product name, brand, ingredients, allergens, expiry, category and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P077",
+        "title": "Tan and pink textured flip-flops",
+        "confidence": "medium",
+        "review_notes": "Four photos; confirm whether one product or two colors.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm whether this is one product or two color variants; verify material, sizes and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P090",
+        "title": "Dark brown buckled sandals",
+        "confidence": "medium",
+        "review_notes": "Six photos; brand needs review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm the brand from the insole or tag; verify material, size and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      },
+      {
+        "group_id": "P101",
+        "title": "Dark green scarf or shawl",
+        "confidence": "low",
+        "review_notes": "Single photo; material and product type need review.",
+        "decision": "keep_with_review_flag",
+        "public_visibility": "visible_with_review_flag",
+        "manual_work": "Confirm product type (scarf or shawl), material, dimensions and price.",
+        "in_low_confidence_list": true,
+        "listed_in_low_confidence_reviews": true
+      }
+    ],
+    "brand_verification": [
+      {
+        "group_id": "P072",
+        "name_en": "Two-Tone Quartz Wristwatch with Gold-Tone Dial",
+        "category": "premium-collections",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P106",
+        "name_en": "Sage Green Long-Sleeve Polo Shirt",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P053",
+        "name_en": "Beige Flat Sandals with Dark Stone-Tone Buckle",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P054",
+        "name_en": "Brown Wedge Sandals with Buckle Detail",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P055",
+        "name_en": "Black Wedge Sandals with Buckle Detail",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P056",
+        "name_en": "Silver Glitter Sandals with Round Ornament",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P057",
+        "name_en": "Black Glitter Sandals with Round Ornament",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P058",
+        "name_en": "Black Low-Heel Sandals with Silver-Tone Detail",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P059",
+        "name_en": "White and Cream H-Strap Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P060",
+        "name_en": "Gold Bow Square-Toe Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P063",
+        "name_en": "Black and Cream Triangle-Buckle Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P064",
+        "name_en": "Silver Rhinestone Flat Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P065",
+        "name_en": "Silver Rhinestone Heeled Mule Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P066",
+        "name_en": "Black Rhinestone Heeled Mule Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P068",
+        "name_en": "Off-White Lace-Up Shoes",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P069",
+        "name_en": "Black Slide Sandals with Chain Detail",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P070",
+        "name_en": "Gold H-Strap Flat Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P071",
+        "name_en": "Gold Studded Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P073",
+        "name_en": "Packaged Food Pouch with Arabic Label",
+        "category": "market-grocery",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P074",
+        "name_en": "Silver Rhinestone Square-Toe Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P075",
+        "name_en": "Beige Textured Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P076",
+        "name_en": "Brown and Tan Bow Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P077",
+        "name_en": "Tan and Pink Textured Flip-Flops",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P078",
+        "name_en": "Black Woven-Strap Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P079",
+        "name_en": "Gray 5G TIME Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P080",
+        "name_en": "Brown 5G TIME Slide Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P081",
+        "name_en": "Black AL-HAMMADI Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P082",
+        "name_en": "Dark Brown 5G TIME Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P084",
+        "name_en": "Black Insolite Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P085",
+        "name_en": "Black 5G TIME Sandals with Braided-Look Sole",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P087",
+        "name_en": "in sole Black Criss-Cross Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P088",
+        "name_en": "in sole Black Two-Strap Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P089",
+        "name_en": "Black GAMINER Sneaker-Style Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P090",
+        "name_en": "Dark Brown Buckled Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P091",
+        "name_en": "Brown GAMINER Woven Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P092",
+        "name_en": "Black GAMINER Woven Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P093",
+        "name_en": "Gray and Olive GAMINER Sport Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P094",
+        "name_en": "Taupe and Beige GAMINER Sandals",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P095",
+        "name_en": "Black GAMINER Slip-On Loafers",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P096",
+        "name_en": "Black Slip-On Dress Shoes",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P097",
+        "name_en": "White and Light Gray Mesh Lace-Up Sneakers",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P098",
+        "name_en": "Gray Lace-Up Sneakers",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P099",
+        "name_en": "Black Lace-Up Sneakers",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      },
+      {
+        "group_id": "P100",
+        "name_en": "Black Knit Slip-On Sneakers",
+        "category": "thobes-mens-wear",
+        "reason": "Brand name is unreadable or not confirmed in the photos."
+      }
+    ],
+    "label_verification": [
+      {
+        "group_id": "P001",
+        "name_en": "Al-Nuaim Sandaliyah Nua'im Attar Roll-On 6 ml",
+        "category": "premium-collections",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P045",
+        "name_en": "Paris Collection Cactus Hair Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P044",
+        "name_en": "Palmer's Hair Food Formula 250 g",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P003",
+        "name_en": "Veetgold Snail White Skincare Bottle 7 Days",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P002",
+        "name_en": "Carotone Lotion Bottle",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P004",
+        "name_en": "Veetgold Carrot Oil",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P005",
+        "name_en": "ORS Olive Oil Relaxer Kit",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P006",
+        "name_en": "Cocoderm Cream Jar",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P007",
+        "name_en": "Silla Silla Cream Jar",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P008",
+        "name_en": "Silla Silla and Cocoderm Cream Jars",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P009",
+        "name_en": "Kojie San Skin Lightening Soap",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P010",
+        "name_en": "Jaune d'Oeuf 7 Days Egg Yolk Soap",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P012",
+        "name_en": "Jaune d'Oeuf Face and Body Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P013",
+        "name_en": "Morgan & Thompson Pure Skin Body Cream Tub",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P014",
+        "name_en": "Amaluco-R 4.4% Ointment",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P015",
+        "name_en": "Fokti Proline Fairness Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P017",
+        "name_en": "Reve d'or Eau de Cologne Natural Spray 80 ml",
+        "category": "premium-collections",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P018",
+        "name_en": "Sensuel Cream Box",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P020",
+        "name_en": "Oranvate Gel",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P021",
+        "name_en": "Esapharma Movate Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P022",
+        "name_en": "Kenta Bebe Cream Box",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P023",
+        "name_en": "Blue Cosmetic Cream Tube",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P024",
+        "name_en": "New Clear Skin Balance Gel Wrinkle Remover",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P025",
+        "name_en": "Paw Booster Gold Radiance Beautifying Serum",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P026",
+        "name_en": "The Elf Nano White Dose",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P027",
+        "name_en": "Morgan & Thompson Pure Skin Body Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P028",
+        "name_en": "2 in 1 Strong Whitening Gold Body Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P029",
+        "name_en": "White Secret Body Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P030",
+        "name_en": "Jaune d'Oeuf Lait Traitant Clarifiant Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P031",
+        "name_en": "Paw Paw Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P032",
+        "name_en": "Cocoderm Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P033",
+        "name_en": "100% Indian Hemp Hair and Scalp Treatment",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P034",
+        "name_en": "Kuza Hair Cream Jar",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P035",
+        "name_en": "Savon Carotte Carrot Soap",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P036",
+        "name_en": "Veetgold Papaya Super Whitening Oil",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P037",
+        "name_en": "Bint El Sudan Eau de Toilette",
+        "category": "premium-collections",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P038",
+        "name_en": "Eau de Cologne Vanilla Box",
+        "category": "premium-collections",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P039",
+        "name_en": "Krimi Magic Beauty Cream Jar",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P040",
+        "name_en": "Lait de Beaute Lotion",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P041",
+        "name_en": "Dhiin Dhiin Slimming Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P042",
+        "name_en": "Kush Cream Jar",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P043",
+        "name_en": "Cantu Shea Butter Coconut Curling Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P046",
+        "name_en": "Paris Collection Hair Cream Jar (Light/Gold Variant)",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P047",
+        "name_en": "Paris Collection Hair Cream Jar (Green Variant)",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P048",
+        "name_en": "Paris Collection Moroccan Argan Oil Hair Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P049",
+        "name_en": "Roushun Papaya Cream",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P050",
+        "name_en": "Red Fox Lanolin Hair Food",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P051",
+        "name_en": "DAX Pomade with Lanolin",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P052",
+        "name_en": "Red and Gold Cosmetic Cream Jar",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P073",
+        "name_en": "Packaged Food Pouch with Arabic Label",
+        "category": "market-grocery",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P011",
+        "name_en": "Kalea Exfoliating Soap Box",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P016A",
+        "name_en": "Civic Lemon Cream 40 g",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      },
+      {
+        "group_id": "P016B",
+        "name_en": "Civic Cream 40 g",
+        "category": "cosmetics-care",
+        "reason": "Label details (ingredients, volume, expiry or origin) are not confirmed from the photos."
+      }
+    ],
+    "zero_price_review": [
+      {
+        "group_id": "P001",
+        "name_en": "Al-Nuaim Sandaliyah Nua'im Attar Roll-On 6 ml",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P045",
+        "name_en": "Paris Collection Cactus Hair Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P044",
+        "name_en": "Palmer's Hair Food Formula 250 g",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P072",
+        "name_en": "Two-Tone Quartz Wristwatch with Gold-Tone Dial",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P067",
+        "name_en": "LISBO Black Square-Toe Slide Sandals with Gold-Tone Trim",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P083",
+        "name_en": "5G TIME Beige Slide Sandals with Wide Straps",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P086",
+        "name_en": "in sole Black Double-Buckle Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P106",
+        "name_en": "Sage Green Long-Sleeve Polo Shirt",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P109",
+        "name_en": "Runwin Beige Long-Sleeve Slim-Fit Shirt 3XL",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P003",
+        "name_en": "Veetgold Snail White Skincare Bottle 7 Days",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P002",
+        "name_en": "Carotone Lotion Bottle",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P004",
+        "name_en": "Veetgold Carrot Oil",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P005",
+        "name_en": "ORS Olive Oil Relaxer Kit",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P006",
+        "name_en": "Cocoderm Cream Jar",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P007",
+        "name_en": "Silla Silla Cream Jar",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P008",
+        "name_en": "Silla Silla and Cocoderm Cream Jars",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P009",
+        "name_en": "Kojie San Skin Lightening Soap",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P010",
+        "name_en": "Jaune d'Oeuf 7 Days Egg Yolk Soap",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P012",
+        "name_en": "Jaune d'Oeuf Face and Body Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P013",
+        "name_en": "Morgan & Thompson Pure Skin Body Cream Tub",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P014",
+        "name_en": "Amaluco-R 4.4% Ointment",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P015",
+        "name_en": "Fokti Proline Fairness Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P017",
+        "name_en": "Reve d'or Eau de Cologne Natural Spray 80 ml",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P018",
+        "name_en": "Sensuel Cream Box",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P020",
+        "name_en": "Oranvate Gel",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P021",
+        "name_en": "Esapharma Movate Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P022",
+        "name_en": "Kenta Bebe Cream Box",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P023",
+        "name_en": "Blue Cosmetic Cream Tube",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P024",
+        "name_en": "New Clear Skin Balance Gel Wrinkle Remover",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P025",
+        "name_en": "Paw Booster Gold Radiance Beautifying Serum",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P026",
+        "name_en": "The Elf Nano White Dose",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P027",
+        "name_en": "Morgan & Thompson Pure Skin Body Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P028",
+        "name_en": "2 in 1 Strong Whitening Gold Body Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P029",
+        "name_en": "White Secret Body Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P030",
+        "name_en": "Jaune d'Oeuf Lait Traitant Clarifiant Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P031",
+        "name_en": "Paw Paw Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P032",
+        "name_en": "Cocoderm Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P033",
+        "name_en": "100% Indian Hemp Hair and Scalp Treatment",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P034",
+        "name_en": "Kuza Hair Cream Jar",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P035",
+        "name_en": "Savon Carotte Carrot Soap",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P036",
+        "name_en": "Veetgold Papaya Super Whitening Oil",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P037",
+        "name_en": "Bint El Sudan Eau de Toilette",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P038",
+        "name_en": "Eau de Cologne Vanilla Box",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P039",
+        "name_en": "Krimi Magic Beauty Cream Jar",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P040",
+        "name_en": "Lait de Beaute Lotion",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P041",
+        "name_en": "Dhiin Dhiin Slimming Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P042",
+        "name_en": "Kush Cream Jar",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P043",
+        "name_en": "Cantu Shea Butter Coconut Curling Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P046",
+        "name_en": "Paris Collection Hair Cream Jar (Light/Gold Variant)",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P047",
+        "name_en": "Paris Collection Hair Cream Jar (Green Variant)",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P048",
+        "name_en": "Paris Collection Moroccan Argan Oil Hair Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P049",
+        "name_en": "Roushun Papaya Cream",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P050",
+        "name_en": "Red Fox Lanolin Hair Food",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P051",
+        "name_en": "DAX Pomade with Lanolin",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P052",
+        "name_en": "Red and Gold Cosmetic Cream Jar",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P053",
+        "name_en": "Beige Flat Sandals with Dark Stone-Tone Buckle",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P054",
+        "name_en": "Brown Wedge Sandals with Buckle Detail",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P055",
+        "name_en": "Black Wedge Sandals with Buckle Detail",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P056",
+        "name_en": "Silver Glitter Sandals with Round Ornament",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P057",
+        "name_en": "Black Glitter Sandals with Round Ornament",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P058",
+        "name_en": "Black Low-Heel Sandals with Silver-Tone Detail",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P059",
+        "name_en": "White and Cream H-Strap Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P060",
+        "name_en": "Gold Bow Square-Toe Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P063",
+        "name_en": "Black and Cream Triangle-Buckle Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P064",
+        "name_en": "Silver Rhinestone Flat Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P065",
+        "name_en": "Silver Rhinestone Heeled Mule Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P066",
+        "name_en": "Black Rhinestone Heeled Mule Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P068",
+        "name_en": "Off-White Lace-Up Shoes",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P069",
+        "name_en": "Black Slide Sandals with Chain Detail",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P070",
+        "name_en": "Gold H-Strap Flat Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P071",
+        "name_en": "Gold Studded Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P073",
+        "name_en": "Packaged Food Pouch with Arabic Label",
+        "category": "market-grocery",
+        "price": 0
+      },
+      {
+        "group_id": "P074",
+        "name_en": "Silver Rhinestone Square-Toe Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P075",
+        "name_en": "Beige Textured Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P076",
+        "name_en": "Brown and Tan Bow Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P077",
+        "name_en": "Tan and Pink Textured Flip-Flops",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P078",
+        "name_en": "Black Woven-Strap Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P079",
+        "name_en": "Gray 5G TIME Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P080",
+        "name_en": "Brown 5G TIME Slide Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P081",
+        "name_en": "Black AL-HAMMADI Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P082",
+        "name_en": "Dark Brown 5G TIME Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P084",
+        "name_en": "Black Insolite Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P085",
+        "name_en": "Black 5G TIME Sandals with Braided-Look Sole",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P087",
+        "name_en": "in sole Black Criss-Cross Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P088",
+        "name_en": "in sole Black Two-Strap Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P089",
+        "name_en": "Black GAMINER Sneaker-Style Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P090",
+        "name_en": "Dark Brown Buckled Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P091",
+        "name_en": "Brown GAMINER Woven Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P092",
+        "name_en": "Black GAMINER Woven Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P093",
+        "name_en": "Gray and Olive GAMINER Sport Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P094",
+        "name_en": "Taupe and Beige GAMINER Sandals",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P095",
+        "name_en": "Black GAMINER Slip-On Loafers",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P096",
+        "name_en": "Black Slip-On Dress Shoes",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P097",
+        "name_en": "White and Light Gray Mesh Lace-Up Sneakers",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P098",
+        "name_en": "Gray Lace-Up Sneakers",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P099",
+        "name_en": "Black Lace-Up Sneakers",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P100",
+        "name_en": "Black Knit Slip-On Sneakers",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P101",
+        "name_en": "Dark Green Scarf or Shawl",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P102",
+        "name_en": "Patterned Scarves Set A",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P103",
+        "name_en": "Patterned Scarves Set B",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P104",
+        "name_en": "Patterned Scarves Set C",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P105",
+        "name_en": "Patterned Scarves Set D",
+        "category": "premium-collections",
+        "price": 0
+      },
+      {
+        "group_id": "P107",
+        "name_en": "Gray Long-Sleeve Button-Down Shirt",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P108",
+        "name_en": "White Long-Sleeve Button-Down Shirt",
+        "category": "thobes-mens-wear",
+        "price": 0
+      },
+      {
+        "group_id": "P011",
+        "name_en": "Kalea Exfoliating Soap Box",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P016A",
+        "name_en": "Civic Lemon Cream 40 g",
+        "category": "cosmetics-care",
+        "price": 0
+      },
+      {
+        "group_id": "P016B",
+        "name_en": "Civic Cream 40 g",
+        "category": "cosmetics-care",
+        "price": 0
+      }
+    ]
+  },
+  "canonical_samples": [
+    {
+      "id": "zoal-draft-20261224-01",
+      "group_id": "P001",
+      "category": "premium-collections",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-01",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-01"
+    },
+    {
+      "id": "zoal-draft-20261224-02",
+      "group_id": "P045",
+      "category": "cosmetics-care",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-02",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-02"
+    },
+    {
+      "id": "zoal-draft-20261224-03",
+      "group_id": "P044",
+      "category": "cosmetics-care",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-03",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-03"
+    },
+    {
+      "id": "zoal-draft-20261224-04",
+      "group_id": "P072",
+      "category": "premium-collections",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-04",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-04"
+    },
+    {
+      "id": "zoal-draft-20261224-05",
+      "group_id": "P067",
+      "category": "thobes-mens-wear",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-05",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-05"
+    },
+    {
+      "id": "zoal-draft-20261224-06",
+      "group_id": "P083",
+      "category": "thobes-mens-wear",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-06",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-06"
+    },
+    {
+      "id": "zoal-draft-20261224-07",
+      "group_id": "P086",
+      "category": "thobes-mens-wear",
+      "en": "https://www.alzoal.sa/store?product=zoal-draft-20261224-07",
+      "ar": "https://www.alzoal.sa/ar/store?product=zoal-draft-20261224-07"
+    }
+  ],
+  "validation": {
+    "title_max_length": 65,
+    "meta_description_max_length": 160,
+    "title_length_violations": [],
+    "meta_description_length_violations": [],
+    "missing_required_field_violations": [],
+    "qa_tag_leaks": [],
+    "keyword_stuffing": {
+      "detected": false,
+      "violations": [],
+      "policy": "No duplicate keywords, at most 12 keywords, and no keyword repeated more than twice in title plus meta description."
+    },
+    "scope_policy": {
+      "national_gcc_expanded_categories": [
+        "thobes-mens-wear",
+        "premium-collections",
+        "bakery-snacks"
+      ],
+      "violations": [],
+      "valid": true
+    },
+    "canonical_check": {
+      "checked_urls": 238,
+      "broken_canonicals": [],
+      "valid": true,
+      "policy": "Each product has one canonical URL per language: /store?product=<id> and /ar/store?product=<id>. Category filters are dropped when a product is open."
+    },
+    "honesty_checks": {
+      "invented_brands": false,
+      "invented_prices": false,
+      "fake_ratings_emitted": false,
+      "zero_price_items_stay_flagged_for_admin_review": 107,
+      "note": "The SEO builder does not change price, stock or rating fields. Product JSON-LD keeps existing rules: zero prices and seeded ratings are omitted."
+    },
+    "mixed_product_review": {
+      "valid": true,
+      "violations": [],
+      "hidden_until_review": [
+        {
+          "group_id": "P008",
+          "title": "Mixed stack: Silla Silla and Cocoderm jars",
+          "manual_work": "Split Silla Silla and Cocoderm into separate cards with single-product photos; confirm brands, labels and price."
+        },
+        {
+          "group_id": "P036",
+          "title": "Veetgold Papaya Super Whitening Oil (multi-bottle photo)",
+          "manual_work": "Replace the three-bottle photo with a clean single-product image; confirm volume, label details and price."
+        },
+        {
+          "group_id": "P102",
+          "title": "Patterned scarves set A (multi-product photos)",
+          "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+        },
+        {
+          "group_id": "P103",
+          "title": "Patterned scarves set B (multi-product photos)",
+          "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+        },
+        {
+          "group_id": "P104",
+          "title": "Patterned scarves set C (multi-product photos)",
+          "manual_work": "Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+        },
+        {
+          "group_id": "P105",
+          "title": "Patterned scarves set D (multi-product photos, includes duplicate/Copy filenames)",
+          "manual_work": "Duplicate Copy files are removed. Split each patterned scarf into its own card with a single-product photo; confirm names, materials and prices."
+        }
+      ],
+      "split_into_clean_cards": [
+        {
+          "source_group_id": "P016",
+          "cards": [
+            {
+              "source_group_id": "P016",
+              "group_id": "P016A",
+              "friendly_id": "zoal-draft-20261224-24a",
+              "name_en": "Civic Lemon Cream 40 g",
+              "name_ar": "كريم سيفيك بالليمون ٤٠ جم",
+              "image_count": 1,
+              "images": [
+                "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220034.webp"
+              ]
+            },
+            {
+              "source_group_id": "P016",
+              "group_id": "P016B",
+              "friendly_id": "zoal-draft-20261224-24b",
+              "name_en": "Civic Cream 40 g",
+              "name_ar": "كريم سيفيك ٤٠ جم",
+              "image_count": 1,
+              "images": [
+                "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220040.webp"
+              ]
+            }
+          ],
+          "excluded_mixed_images": [
+            "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220027.webp",
+            "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220050.webp",
+            "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220057.webp"
+          ],
+          "manual_work": "Two clean single-product photos are now separate cards. Confirm medicine wording, sale eligibility and price before publishing."
+        }
+      ],
+      "policy": "Hidden mixed-product rows stay out of the public catalog. P016 is split into two clean single-product cards using only the clean photos; the three mixed shots are excluded."
+    },
+    "all_valid": true
+  },
+  "scope_rules": {
+    "local_and_diaspora": "Al Hofuf, Al Ahsa, Dammam and the Eastern Province, plus Sudanese community KSA terms only where relevant to the item or category.",
+    "national_gcc_expanded": "KSA/GCC category intent layered on top of local availability for thobes-mens-wear, premium-collections and bakery-snacks. Bakery metadata keeps pickup/local-delivery wording because bakery is not a nationwide shipping category.",
+    "category_mapping": {
+      "thobes-mens-wear": "thobes, men's shirts, footwear and menswear",
+      "premium-collections": "fragrance, watches, scarves, curated fashion and gifts",
+      "bakery-snacks": "bakery and snack items",
+      "coffee-house": "coffee and café drinks",
+      "market-grocery": "Sudanese grocery, pantry and packaged food",
+      "cosmetics-care": "skincare, hair care, soap and beauty products"
+    }
+  }
+}

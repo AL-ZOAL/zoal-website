@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Cookie, 
-  X, 
-  Settings, 
-  ShieldCheck, 
-  BarChart2, 
-  Sparkles, 
-  Sliders, 
+import {
+  Cookie,
+  X,
+  Settings,
+  ShieldCheck,
+  BarChart2,
+  Sparkles,
+  Sliders,
   Lock,
   Check
 } from 'lucide-react';
@@ -19,7 +19,7 @@ export default function CookieConsent() {
 
   const [isVisible, setIsVisible] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  
+
   // Custom preference toggle states
   const [analytics, setAnalytics] = useState(true);
   const [marketing, setMarketing] = useState(true);
@@ -104,7 +104,7 @@ export default function CookieConsent() {
     localStorage.setItem('zoal_cookie_preferences', JSON.stringify(prefs));
     setIsVisible(false);
     setShowModal(false);
-    
+
     // Dispatch event to notify other components
     window.dispatchEvent(new Event('zoal-cookie-preferences-changed'));
   };
@@ -132,65 +132,64 @@ export default function CookieConsent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 30 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto md:left-6 md:bottom-6 md:translate-x-0 md:w-full z-[100] bg-[#030303] text-white border border-[#D4AF37] p-4 sm:p-5 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.1)]"
+            className="fixed inset-x-3 bottom-3 z-[50] max-h-[75dvh] overflow-y-auto rounded-xl border border-[#D4AF37] bg-[#030303] p-3.5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.1)] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-full sm:max-w-md sm:rounded-lg sm:p-5 md:max-w-xl lg:max-w-4xl"
             dir={isAr ? 'rtl' : 'ltr'}
           >
             {/* Top gold accent thread line */}
-            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
 
-            <div className="flex items-start justify-between gap-3 mb-2.5">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] shrink-0 border border-[#D4AF37]/20">
-                  <Cookie className="w-4 h-4" />
+            <div className="flex items-start justify-between gap-3 mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="shrink-0 rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/10 p-1.5 text-[#D4AF37]">
+                  <Cookie className="h-4 w-4" />
                 </div>
-                <h3 className="text-sm font-display font-bold uppercase tracking-wider text-white">
+                <h3 className="truncate text-sm font-display font-bold uppercase tracking-wider text-white">
                   {isAr ? 'الخصوصية وملفات تعريف الارتباط' : 'Privacy & Cookies'}
                 </h3>
               </div>
-              <button 
+              <button
                 onClick={handleEssentialOnly}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center text-zinc-500 hover:text-white transition-colors p-2 rounded-sm shrink-0"
+                className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-sm p-2 text-zinc-500 transition-colors hover:text-white"
                 title={isAr ? 'إغلاق' : 'Close'}
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-zinc-300 text-xs leading-relaxed mb-4 font-sans text-left rtl:text-right">
-              {isAr 
-                ? 'نحن نستخدم ملفات تعريف الارتباط لتحسين تجربة التصفح الخاصة بك، وتخصيص المحتوى، وتحليل حركة مرور الموقع، وتوفير تجربة تسوق أفضل.'
-                : 'We use cookies to improve your browsing experience, personalise content, analyse website traffic, and provide a better shopping experience.'
-              }
+            <p className="mb-3 line-clamp-2 text-xs leading-snug text-zinc-300 text-start sm:line-clamp-none">
+              {isAr
+                ? 'نستخدم ملفات تعريف الارتباط لتحسين تجربة التصفح، وتخصيص المحتوى، وتحليل الزيارات.'
+                : 'We use cookies to improve your browsing experience, personalise content, and analyse traffic.'}
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 border-t border-white/5">
+            <div className="flex flex-col gap-2 border-t border-white/5 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="inline-flex min-h-[40px] items-center self-start text-xs font-mono text-zinc-400 hover:text-[#D4AF37] underline transition-colors cursor-pointer sm:self-center"
+                className="inline-flex min-h-[40px] items-center self-start text-xs font-mono text-zinc-400 underline transition-colors hover:text-[#D4AF37] sm:self-center"
               >
                 {isAr ? 'إعدادات الكوكيز' : 'Cookie Settings'}
               </button>
 
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto justify-end">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={handleEssentialOnly}
-                  className="min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 rounded-md transition-all cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 transition-all hover:border-white/20 hover:text-white whitespace-nowrap"
                 >
                   {isAr ? 'الأساسية فقط' : 'Essential Only'}
                 </button>
                 <button
                   type="button"
                   onClick={handleEssentialOnly}
-                  className="min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 rounded-md transition-all cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-xs font-mono uppercase tracking-wider text-zinc-300 transition-all hover:border-white/20 hover:text-white whitespace-nowrap"
                 >
                   {isAr ? 'رفض الكل' : 'Reject All'}
                 </button>
                 <button
                   type="button"
                   onClick={handleAcceptAll}
-                  className="min-h-[44px] px-4 py-2 text-xs font-mono uppercase tracking-wider text-black font-semibold bg-[#D4AF37] hover:bg-[#e0b83e] rounded-md transition-all cursor-pointer shadow-md shadow-[#D4AF37]/10 whitespace-nowrap"
+                  className="col-span-2 min-h-[40px] rounded-md bg-[#D4AF37] px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider text-black shadow-md shadow-[#D4AF37]/10 transition-all hover:bg-[#e0b83e] whitespace-nowrap sm:col-span-1"
                 >
                   {isAr ? 'قبول الكل' : 'Accept All'}
                 </button>
@@ -203,7 +202,11 @@ export default function CookieConsent() {
       {/* 2. LIGHTWEIGHT PREFERENCES MODAL */}
       <AnimatePresence>
         {showModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" dir={isAr ? 'rtl' : 'ltr'}>
+          <div
+            id="zoal-cookie-preferences-modal"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4"
+            dir={isAr ? 'rtl' : 'ltr'}
+          >
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -220,78 +223,76 @@ export default function CookieConsent() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                              className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-[#0a0a0a] text-white border border-[#D4AF37] p-4 sm:p-6 rounded-lg shadow-2xl"
+              className="relative z-10 w-full max-w-lg max-h-[85dvh] overflow-y-auto overscroll-contain rounded-lg border border-[#D4AF37] bg-[#0a0a0a] p-4 text-white shadow-2xl sm:p-6"
             >
               {/* Top gold bar */}
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
 
               {/* Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37]">
-                    <Settings className="w-4 h-4" />
+              <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-4">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="shrink-0 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 p-2 text-[#D4AF37]">
+                    <Settings className="h-4 w-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-display font-bold uppercase tracking-wider text-white">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-display font-bold uppercase tracking-wider text-white">
                       {isAr ? 'تفضيلات ملفات تعريف الارتباط' : 'Privacy & Cookie Preferences'}
                     </h3>
-                    <p className="text-xs text-zinc-400 font-mono">AL ZOAL AL RAQI Sovereign Experience</p>
+                    <p className="text-xs font-mono text-zinc-400">AL ZOAL AL RAQI Sovereign Experience</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center text-zinc-400 hover:text-white p-2 rounded-sm transition-colors"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-sm p-2 text-zinc-400 transition-colors hover:text-white"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
               {/* Category Toggles List */}
-              <div className="space-y-3 mb-6 max-h-[60vh] overflow-y-auto pr-1">
+              <div className="mb-6 max-h-[60vh] space-y-3 overflow-y-auto pe-1">
                 {/* 1. Essential Cookies */}
-                <div className="p-3.5 rounded-md bg-zinc-900/80 border border-white/10 flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                <div className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-zinc-900/80 p-3.5">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
-                      <span className="text-xs font-semibold text-white uppercase tracking-wider font-mono">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                      <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white">
                         {isAr ? 'ملفات تعريف الارتباط الأساسية' : 'Essential Cookies'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-normal">
-                      {isAr 
+                    <p className="text-[11px] leading-normal text-zinc-400">
+                      {isAr
                         ? 'ضرورية لعمل الموقع بشكل صحيح، بما في ذلك الأمان والسلة وتسجيل الدخول.'
-                        : 'Necessary for the website to function properly, including security, shopping cart, and authentication.'
-                      }
+                        : 'Necessary for the website to function properly, including security, shopping cart, and authentication.'}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-mono uppercase tracking-wider text-[#D4AF37] bg-[#D4AF37]/10 px-2 py-1 rounded border border-[#D4AF37]/20 flex items-center gap-1">
-                    <Lock className="w-3 h-3" />
+                  <span className="shrink-0 rounded border border-[#D4AF37]/20 bg-[#D4AF37]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#D4AF37] flex items-center gap-1">
+                    <Lock className="h-3 w-3" />
                     {isAr ? 'مُفعّلة دائماً' : 'Always Enabled'}
                   </span>
                 </div>
 
                 {/* 2. Analytics Cookies */}
-                <div className="p-3.5 rounded-md bg-zinc-900/50 border border-white/10 flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                <div className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-zinc-900/50 p-3.5">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <BarChart2 className="w-4 h-4 text-zinc-400" />
-                      <span className="text-xs font-semibold text-white uppercase tracking-wider font-mono">
+                      <BarChart2 className="h-4 w-4 shrink-0 text-zinc-400" />
+                      <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white">
                         {isAr ? 'ملفات تحليلات الأداء' : 'Analytics Cookies'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-normal">
-                      {isAr 
+                    <p className="text-[11px] leading-normal text-zinc-400">
+                      {isAr
                         ? 'تساعدنا في فهم كيفية استخدام الزوار للموقع لتحسين الأداء والخدمة.'
-                        : 'Help us understand how visitors interact with the website to improve user experience and performance.'
-                      }
+                        : 'Help us understand how visitors interact with the website to improve user experience and performance.'}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setAnalytics(!analytics)}
                     aria-label={isAr ? 'ملفات تحليلات الأداء' : 'Analytics Cookies'}
-                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center after:absolute after:-inset-3 after:content-['']"
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer self-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none after:absolute after:-inset-3 after:content-['']"
                     style={{ backgroundColor: analytics ? '#D4AF37' : '#27272a' }}
                   >
                     <span
@@ -302,26 +303,25 @@ export default function CookieConsent() {
                 </div>
 
                 {/* 3. Marketing Cookies */}
-                <div className="p-3.5 rounded-md bg-zinc-900/50 border border-white/10 flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                <div className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-zinc-900/50 p-3.5">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-zinc-400" />
-                      <span className="text-xs font-semibold text-white uppercase tracking-wider font-mono">
+                      <Sparkles className="h-4 w-4 shrink-0 text-zinc-400" />
+                      <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white">
                         {isAr ? 'ملفات التسويق' : 'Marketing Cookies'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-normal">
-                      {isAr 
+                    <p className="text-[11px] leading-normal text-zinc-400">
+                      {isAr
                         ? 'تُستخدم لتقديم إعلانات وعروض مخصصة تتناسب مع اهتماماتك.'
-                        : 'Used to deliver tailored advertisements and offer luxury recommendations based on your preferences.'
-                      }
+                        : 'Used to deliver tailored advertisements and offer luxury recommendations based on your preferences.'}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setMarketing(!marketing)}
                     aria-label={isAr ? 'ملفات التسويق' : 'Marketing Cookies'}
-                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center after:absolute after:-inset-3 after:content-['']"
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer self-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none after:absolute after:-inset-3 after:content-['']"
                     style={{ backgroundColor: marketing ? '#D4AF37' : '#27272a' }}
                   >
                     <span
@@ -332,26 +332,25 @@ export default function CookieConsent() {
                 </div>
 
                 {/* 4. Preference Cookies */}
-                <div className="p-3.5 rounded-md bg-zinc-900/50 border border-white/10 flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                <div className="flex items-start justify-between gap-3 rounded-md border border-white/10 bg-zinc-900/50 p-3.5">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <Sliders className="w-4 h-4 text-zinc-400" />
-                      <span className="text-xs font-semibold text-white uppercase tracking-wider font-mono">
+                      <Sliders className="h-4 w-4 shrink-0 text-zinc-400" />
+                      <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white">
                         {isAr ? 'ملفات التفضيلات الشخصية' : 'Preference Cookies'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-normal">
-                      {isAr 
+                    <p className="text-[11px] leading-normal text-zinc-400">
+                      {isAr
                         ? 'تسمح للموقع بتذكر خياراتك مثل اللغة والعملة والنسق المفضل.'
-                        : 'Allow the website to remember choices you make such as language, currency, and theme preferences.'
-                      }
+                        : 'Allow the website to remember choices you make such as language, currency, and theme preferences.'}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPreferences(!preferences)}
                     aria-label={isAr ? 'ملفات التفضيلات الشخصية' : 'Preference Cookies'}
-                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none self-center after:absolute after:-inset-3 after:content-['']"
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer self-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none after:absolute after:-inset-3 after:content-['']"
                     style={{ backgroundColor: preferences ? '#D4AF37' : '#27272a' }}
                   >
                     <span
@@ -363,18 +362,18 @@ export default function CookieConsent() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-4 border-t border-white/10">
+              <div className="flex flex-col gap-2.5 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={handleSaveModalPreferences}
-                  className="w-full sm:w-auto px-4 py-2.5 text-xs font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900 border border-white/15 hover:border-white/30 rounded-md transition-all cursor-pointer text-center"
+                  className="w-full rounded-md border border-white/15 bg-zinc-900 px-4 py-2.5 text-center text-xs font-mono uppercase tracking-wider text-zinc-300 transition-all hover:border-white/30 hover:text-white sm:w-auto"
                 >
                   {isAr ? 'حفظ التفضيلات' : 'Save Preferences'}
                 </button>
                 <button
                   type="button"
                   onClick={handleAcceptAll}
-                  className="w-full sm:w-auto px-5 py-2.5 text-xs font-mono uppercase tracking-wider text-black font-semibold bg-[#D4AF37] hover:bg-[#e0b83e] rounded-md transition-all cursor-pointer shadow-md shadow-[#D4AF37]/10 text-center"
+                  className="w-full rounded-md bg-[#D4AF37] px-5 py-2.5 text-center text-xs font-mono font-semibold uppercase tracking-wider text-black shadow-md shadow-[#D4AF37]/10 transition-all hover:bg-[#e0b83e] sm:w-auto"
                 >
                   {isAr ? 'قبول الكل' : 'Accept All'}
                 </button>

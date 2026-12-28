@@ -132,6 +132,18 @@ export interface Product {
   variantsList?: ProductVariant[];
   reusableAttributes?: ProductAttributes;
   seoMetaKeywords?: string;
+  seo_title_en?: string;
+  seo_title_ar?: string;
+  meta_description_en?: string;
+  meta_description_ar?: string;
+  seo_keywords_en?: string;
+  seo_keywords_ar?: string;
+  image_alt_en?: string;
+  image_alt_ar?: string;
+  image_alts_en?: string[];
+  image_alts_ar?: string[];
+  scope?: 'local_and_diaspora' | 'national_gcc_expanded';
+  seo_category?: string;
   seoSlug?: string;
   seoOpenGraphImage?: string;
   seoCanonicalUrl?: string;

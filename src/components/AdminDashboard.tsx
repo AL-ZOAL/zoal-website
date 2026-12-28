@@ -19,6 +19,7 @@ import { categoryApi } from '../lib/categoryApi';
 import { Product, Order, BusinessCategory, Question, DeliveryType, ProductVariant, Review } from '../types';
 import { useGlobalProducts, updateProductInventory, SafeImage, resolveProductImage, normalizeCategory } from '../imageRegistry';
 import { saveProductToSupabase, deleteProductFromSupabase, triggerProductFetch } from '../lib/productSync';
+import { needsPriceReview, hasValidPublishPrice } from '../lib/catalogPriceReview';
 import { formatCurrency, humanizeStatus } from '../utils';
 import { BRANDING } from '../constants';
 
@@ -1536,9 +1537,8 @@ export default function AdminDashboard({
     }
 
     const nextStatus = formState.status || 'Published';
-    const wasDraft = isEditing && String(editingProduct?.status || '').toLowerCase() === 'draft';
-    if (wasDraft && nextStatus === 'Published' && (parsedPrice === null || Number(parsedPrice) <= 0)) {
-      alert('Validation Error: Enter a price before publishing this Draft.');
+    if (nextStatus === 'Published' && (parsedPrice === null || !hasValidPublishPrice(parsedPrice))) {
+      alert('Validation Error: Enter a price greater than 0.00 SAR before publishing.');
       return;
     }
     
@@ -2382,6 +2382,13 @@ export default function AdminDashboard({
       return;
     }
     if (selectedProductIds.length === 0) return;
+    if (String(newStatus).toLowerCase() === 'published') {
+      const unpricedIds = selectedProductIds.filter(id => needsPriceReview(allProducts.find(p => p.id === id)));
+      if (unpricedIds.length > 0) {
+        alert(`Cannot publish ${unpricedIds.length} product(s) with 0.00 SAR. Set a price before publishing.`);
+        return;
+      }
+    }
     try {
       const customRaw = localStorage.getItem('zoal_custom_products');
       let customProducts = customRaw ? JSON.parse(customRaw) : [];
@@ -2588,12 +2595,14 @@ export default function AdminDashboard({
     let featured = 0;
     let lowStock = 0;
     let outOfStock = 0;
+    let priceReview = 0;
 
     allProducts.forEach(p => {
       // Resolve status safely
       const status = p.status || 'Published';
       if (status.toLowerCase() === 'published' || status.toLowerCase() === 'active') active++;
       if (status.toLowerCase() === 'draft') draft++;
+      if (needsPriceReview(p)) priceReview++;
 
       const isFeatured = p.isFeatured || p.featured || p.popular || false;
       if (isFeatured) featured++;
@@ -2607,7 +2616,7 @@ export default function AdminDashboard({
       }
     });
 
-    return { total, active, draft, featured, lowStock, outOfStock };
+    return { total, active, draft, featured, lowStock, outOfStock, priceReview };
   }, [allProducts]);
 
   const processedProducts = useMemo(() => {
@@ -2711,7 +2720,9 @@ export default function AdminDashboard({
     }
 
     // Apply Status Filter
-    if (filterStatus !== 'all') {
+    if (filterStatus === 'price-review') {
+      list = list.filter(p => needsPriceReview(p));
+    } else if (filterStatus !== 'all') {
       list = list.filter(p => (p.status ?? '').toLowerCase() === filterStatus.toLowerCase());
     }
 
@@ -3697,7 +3708,7 @@ export default function AdminDashboard({
               {pmsSubTab === 'catalog' && (
                 <>
                   {/* Product statistics bento grid */}
-                  <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
                   <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Total Products</span>
                   <div className="flex items-baseline justify-between mt-1">
@@ -3740,7 +3751,41 @@ export default function AdminDashboard({
                     <AlertCircle className={`w-3.5 h-3.5 ${productStats.outOfStock > 0 ? 'text-rose-500' : 'text-zinc-600'}`} />
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => { setFilterStatus(filterStatus === 'price-review' ? 'all' : 'price-review'); setProductCurrentPage(1); }}
+                  className={`bg-zinc-950 p-3 border rounded-xs flex flex-col justify-between text-left cursor-pointer transition-colors ${productStats.priceReview > 0 ? 'border-amber-900/60 hover:border-amber-500/60' : 'border-white/5 hover:border-white/20'}`}
+                >
+                  <span className="text-[8px] font-mono text-amber-500 uppercase tracking-widest">0.00 SAR Review</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className={`text-lg font-bold font-mono ${productStats.priceReview > 0 ? 'text-amber-400' : 'text-zinc-500'}`}>{productStats.priceReview}</span>
+                    <AlertCircle className={`w-3.5 h-3.5 ${productStats.priceReview > 0 ? 'text-amber-500' : 'text-zinc-600'}`} />
+                  </div>
+                </button>
               </div>
+
+              {/* 0.00 SAR Price Review Alert */}
+              {productStats.priceReview > 0 && (
+                <div className="bg-amber-950/20 border border-amber-900/40 p-3.5 rounded-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-left">
+                    <div className="p-1.5 bg-amber-500/10 rounded-full text-amber-500">
+                      <AlertCircle className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-bold text-amber-400 font-mono uppercase tracking-wide">0.00 SAR Price Review Required</p>
+                      <p className="text-[10px] text-zinc-400 leading-snug">
+                        <span className="text-amber-300 font-bold">{productStats.priceReview} item(s)</span> show 0.00 SAR. Set a price before publishing.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { setFilterStatus('price-review'); setProductCurrentPage(1); }}
+                    className="px-2.5 py-1 bg-amber-950/40 hover:bg-amber-900/40 border border-amber-900/40 text-[9px] font-mono text-amber-300 uppercase rounded-xs transition-colors cursor-pointer"
+                  >
+                    Show 0.00 SAR Items
+                  </button>
+                </div>
+              )}
 
               {/* Automatic Low Stock Alerts Center */}
               {productStats.lowStock + productStats.outOfStock > 0 && (
@@ -3960,6 +4005,7 @@ export default function AdminDashboard({
                       className="w-full bg-zinc-950 border border-white/5 text-zinc-300 py-1 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
                       <option value="all">All Statuses</option>
+                      <option value="price-review">0.00 SAR — Needs Price Review</option>
                       <option value="Published">Published / Active</option>
                       <option value="Draft">Draft</option>
                       <option value="Hidden">Hidden</option>
@@ -4258,9 +4304,10 @@ export default function AdminDashboard({
                           const isLowStock = p.inventory <= threshold && p.inventory > 0;
                           const isOutOfStock = p.inventory === 0;
                           const isSelected = selectedProductIds.includes(p.id);
+                          const galleryCount = getExistingProductImages(p).length;
                           
                           return (
-                            <tr key={p.id} className={`hover:bg-white/1.5 duration-150 ${isSelected ? 'bg-gold-pure/5' : ''}`}>
+                            <tr key={p.id} className={`duration-150 ${isSelected ? 'bg-gold-pure/5' : needsPriceReview(p) ? 'bg-amber-950/15 hover:bg-amber-950/25' : 'hover:bg-white/1.5'}`}>
                               <td className="p-4">
                                 <input 
                                   type="checkbox"
@@ -4277,13 +4324,18 @@ export default function AdminDashboard({
                               </td>
                               {visibleColumns.visual && (
                                 <td className="p-4">
-                                  <div className="w-11 h-11 bg-zinc-900 border border-white/10 rounded-xs overflow-hidden flex items-center justify-center relative">
+                                  <div className="w-11 h-11 bg-zinc-900 border border-white/10 rounded-xs overflow-hidden flex items-center justify-center relative" title={`Merged gallery: ${galleryCount} image(s)`}>
                                     <SafeImage 
                                       src={resolveProductImage(p)} 
                                       alt={p.name} 
                                       className="w-full h-full object-cover"
                                       category={normalizeCategory(p.category)}
                                     />
+                                    {galleryCount > 1 && (
+                                      <span className="absolute bottom-0.5 right-0.5 bg-black/85 px-1 text-[6.5px] font-mono text-zinc-200 rounded-xs">
+                                        {galleryCount}
+                                      </span>
+                                    )}
                                     {p.isFeatured && (
                                       <span className="absolute top-0.5 right-0.5 bg-gold-pure text-[6.5px] font-bold text-black px-1 rounded-xs uppercase tracking-tight">
                                         Ftr
@@ -4298,6 +4350,11 @@ export default function AdminDashboard({
                                     <span className="text-[11px] text-white font-bold block hover:text-gold-pure transition-colors">
                                       {p.name}
                                     </span>
+                                    {needsPriceReview(p) && (
+                                      <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-xs border border-amber-500/40 bg-amber-950/40 px-1.5 py-0.5 text-[8px] font-mono font-bold uppercase tracking-wider text-amber-300">
+                                        <AlertCircle className="w-2.5 h-2.5" /> 0.00 SAR — Needs Price Review
+                                      </span>
+                                    )}
                                     {p.nameEn && p.nameEn !== p.name && <span className="text-[9px] text-zinc-400 block">{p.nameEn}</span>}
                                     {p.nameAr && p.nameAr !== p.name && <span className="text-[9.5px] text-zinc-500 font-sans block mt-0.5">{p.nameAr}</span>}
                                     {p.shortDescription && (
@@ -4339,6 +4396,9 @@ export default function AdminDashboard({
                                     </div>
                                   ) : (
                                     <span className="text-white">{formatCurrency(p.price)} SAR</span>
+                                  )}
+                                  {needsPriceReview(p) && (
+                                    <span className="block mt-1 text-[8px] font-bold uppercase tracking-wider text-amber-400">Needs price review</span>
                                   )}
                                   {currentUser?.role !== 'staff' && p.costPrice && (
                                     <span className="block text-[8.5px] text-zinc-600">Cost: {formatCurrency(p.costPrice)}</span>
@@ -4461,12 +4521,14 @@ export default function AdminDashboard({
                       const isLowStock = p.inventory <= threshold && p.inventory > 0;
                       const isOutOfStock = p.inventory === 0;
                       const isSelected = selectedProductIds.includes(p.id);
+                      const galleryCount = getExistingProductImages(p).length;
+                      const priceReview = needsPriceReview(p);
 
                       return (
                         <div 
                           key={p.id} 
                           className={`bg-zinc-950 border transition-all duration-300 p-4 rounded-xs flex flex-col justify-between space-y-4 group relative ${
-                            isSelected ? 'border-gold-pure bg-gold-pure/5' : 'border-white/5 hover:border-gold-pure/40'
+                            isSelected ? 'border-gold-pure bg-gold-pure/5' : priceReview ? 'border-amber-500/40 bg-amber-950/10 hover:border-amber-400' : 'border-white/5 hover:border-gold-pure/40'
                           }`}
                         >
                           {/* Selection Checkbox */}
@@ -4493,6 +4555,11 @@ export default function AdminDashboard({
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               category={normalizeCategory(p.category)}
                             />
+                            {galleryCount > 1 && (
+                              <span className="absolute bottom-2 left-2 bg-black/85 border border-white/10 px-1.5 py-0.5 rounded-xs text-[8px] font-mono text-zinc-200" title={`Merged gallery: ${galleryCount} images`}>
+                                {galleryCount} images
+                              </span>
+                            )}
                             <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                               <span className={`text-[8.5px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-xs bg-black/80 border ${
                                 (p.status || 'Published') === 'Published' ? 'text-emerald-400 border-emerald-500/30' : 'text-zinc-400 border-white/10'
@@ -4515,6 +4582,11 @@ export default function AdminDashboard({
                             <h3 className="text-xs text-white font-bold group-hover:text-gold-pure transition-colors line-clamp-1">
                               {p.name}
                             </h3>
+                            {priceReview && (
+                              <span className="inline-flex items-center gap-1 rounded-xs border border-amber-500/40 bg-amber-950/40 px-1.5 py-0.5 text-[8px] font-mono font-bold uppercase tracking-wider text-amber-300">
+                                <AlertCircle className="w-2.5 h-2.5" /> 0.00 SAR — Needs Price Review
+                              </span>
+                            )}
                             {p.nameAr && p.nameAr !== p.name && <p className="text-[9.5px] text-zinc-500 font-sans text-right">{p.nameAr}</p>}
                             <p className="text-[9px] text-zinc-400 font-mono">
                               SKU: {p.sku || p.id.slice(0, 10).toUpperCase()}
@@ -4533,6 +4605,7 @@ export default function AdminDashboard({
                               ) : (
                                 <p className="font-mono text-xs text-white font-bold">{formatCurrency(p.price)} SAR</p>
                               )}
+                              {priceReview && <p className="text-[8px] font-mono font-bold uppercase text-amber-400 mt-0.5">Needs price review</p>}
                             </div>
                             <div className="text-right">
                               <p className="text-[8px] text-zinc-500 uppercase tracking-widest font-mono">Inventory</p>

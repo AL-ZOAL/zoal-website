@@ -899,6 +899,7 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
                 fontWeight: 400,
               }}
             >
+              <span className="sr-only">ZOAL | زول — </span>
               <span className="block pb-1">
                 <motion.span 
                   key={`l1-${activeSlide}`}

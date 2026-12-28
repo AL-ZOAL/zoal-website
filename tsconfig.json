@@ -26,6 +26,8 @@
   "exclude": [
     "src/app/api",
     "api",
-    "server.ts"
+    "server.ts",
+    "out",
+    "dist"
   ]
 }

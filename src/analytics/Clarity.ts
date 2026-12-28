@@ -1,3 +1,5 @@
+import { canInitializeAnalytics } from './consent';
+
 declare global {
   interface Window {
     clarity?: (...args: any[]) => void;
@@ -8,6 +10,7 @@ let isClarityInitialized = false;
 
 export function initializeClarity(projectId?: string): void {
   if (isClarityInitialized) return;
+  if (!canInitializeAnalytics('analytics')) return;
 
   const activeId = projectId || import.meta.env.VITE_CLARITY_ID;
   if (!activeId) {

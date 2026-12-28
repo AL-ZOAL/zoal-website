@@ -87,6 +87,7 @@ import {
 } from './server/ai_gateway.ts';
 import * as aiTranslationsModule from './server/ai_translations.ts';
 import shippingRoutes from './server/shipping_routes.ts';
+import { canonicalizeCatalogProducts } from './server/productCanonicalization.ts';
 import * as executiveModule from './server/executive.ts';
 import * as analyticsModule from './server/analytics.ts';
 import * as kpiModule from './server/kpi.ts';
@@ -4178,11 +4179,10 @@ const handleGetProducts = async (req: any, res: any) => {
     }
 
     query = query.order(sortField, { ascending });
-    if (includeNonPublic) {
-      query = query.range(offset, offset + limit - 1);
-    }
 
-    const { data: rows, count, error } = await query;
+    // Pagination happens after canonicalization so a merged duplicate row can
+    // never split its canonical card or gallery across two API pages.
+    const { data: rows, error } = await query;
 
     if (error) {
       console.error('❌ Error in GET /api/products:', error.message || error);
@@ -4190,11 +4190,8 @@ const handleGetProducts = async (req: any, res: any) => {
     }
 
     let visibleRows = rows || [];
-    let publicTotal: number | null = null;
     if (!includeNonPublic) {
       visibleRows = visibleRows.filter(isProductRowPublic);
-      publicTotal = visibleRows.length;
-      visibleRows = visibleRows.slice(offset, offset + limit);
     }
 
     let products = visibleRows.map(row => ({ ...row.data, updated_at: row.updated_at, updatedAt: row.updated_at }));
@@ -4233,6 +4230,29 @@ const handleGetProducts = async (req: any, res: any) => {
     // Fallback if still empty (Production or Dev with errors) to avoid blank page
     if (products.length === 0 && !search && !category && offset === 0) {
       products = PRODUCTS.slice(offset, offset + limit);
+    }
+
+    // Apply the reviewed dry-run manifest (out/dedup-manifest.json): one
+    // canonical row per physical product, merged gallery images and reviewed
+    // EN/AR copy. Admin and public requests both use this same catalog path.
+    try {
+      const canonicalResult = canonicalizeCatalogProducts(products as any[]);
+      products = canonicalResult.products;
+    } catch (canonErr) {
+      console.warn('⚠️ Product canonicalization skipped:', canonErr);
+    }
+
+    // Mixed-product cards marked hidden_until_review must never reach the public
+    // catalog, even if a source row was changed to active by mistake. Staff still
+    // receive them here so the review queue can show the hidden cards.
+    if (!includeNonPublic) {
+      products = products.filter((product) => (
+        product
+        && !product.hidden_until_review
+        && product.review_status !== 'hidden_until_review'
+        && isProductStatusActive(product.status)
+        && String(product.visibility || 'Public').trim().toLowerCase() !== 'hidden'
+      ));
     }
 
     // Enrich with canonical relational inventory from zoal_inventory
@@ -4275,9 +4295,8 @@ const handleGetProducts = async (req: any, res: any) => {
       console.warn('⚠️ Could not enrich products with zoal_inventory:', invErr);
     }
 
-    const total = includeNonPublic
-      ? (count !== null ? count : products.length)
-      : (publicTotal !== null ? publicTotal : products.length);
+    const total = products.length;
+    products = products.slice(offset, offset + limit);
 
     return res.json({ 
       products,

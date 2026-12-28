@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Product } from '../types';
 import { useBranding } from './BrandingContext';
-import { BRANDING, ZOAL_BRANCH, ZOAL_SOCIAL_PROFILES } from '../constants';
+import { BRANDING, ZOAL_BRANCH, ZOAL_BRANCHES, ZOAL_BRAND, ZOAL_SOCIAL_PROFILES } from '../constants';
 import { useTranslation } from 'react-i18next';
 import { BlogPost } from '../types/blog';
 import { resolveProductImage } from '../imageRegistry';
 import { localizedPath } from '../lib/languageUrls';
 import { CATEGORY_CONTENT } from '../lib/categoryContent';
+import { buildCatalogSeo } from '../lib/catalogSeo';
 import { getRegionPage } from '../lib/regionalAvailability';
 import type { ContentIssue } from '../lib/contentIssue';
 
@@ -43,8 +44,8 @@ const PAGE_SEO: Record<string, PageSeo> = {
   home: {
     path: '/',
     title: {
-      en: 'ZOAL Al Hofuf | Specialty Coffee, Bakery, Thobes & Fashion',
-      ar: 'زول الهفوف | قهوة مختصة ومخبوزات وثياب وأزياء'
+      en: 'ZOAL | زول | Al Hofuf Coffee, Bakery, Thobes & Fashion',
+      ar: 'ZOAL | زول الهفوف | قهوة مختصة ومخبوزات وثياب وأزياء'
     },
     description: {
       en: 'Visit ZOAL in Al Hofuf for specialty coffee, fresh bakery and snacks, Sudanese thobes, abayas, fashion and grocery essentials. Find our flagship lounge.',
@@ -387,7 +388,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let image = (settings.businessLogo && !isDefaultBrandLogo ? absoluteUrl(settings.businessLogo) : '') || defaultSocialImage;
     let imageAlt = isAr ? `شعار ${settings.businessName}` : `${settings.businessName} logo`;
     let productName = '';
-    let productBrand = settings.businessName;
+    let productBrand = '';
+    let productSeo: Record<string, any> | null = null;
+    let keywords = '';
     let canonicalOverride = '';
 
     if (contentIssue) {
@@ -438,21 +441,46 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         imageAlt = postTitle;
       }
     } else if (selectedProduct) {
-      const arName = selectedProduct.nameAr || (selectedProduct as any).name_ar || '';
-      const arDesc = (selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr || (selectedProduct as any).short_description_ar || '';
+      const productAny = selectedProduct as any;
+      const arName = selectedProduct.nameAr || productAny.name_ar || '';
       productName = isAr && arName ? arName : selectedProduct.name;
-      const rawDescription = isAr
-        ? (arDesc || `${productName} من متجر زول في الهفوف.`)
-        : (selectedProduct.description || selectedProduct.subDescription || `${productName} from the ZOAL store in Al Hofuf.`);
-      title = `${productName} | ${isAr ? 'متجر زول' : 'ZOAL Store'}`;
-      description = trimDescription(rawDescription);
+      const builtSeo = buildCatalogSeo({
+        groupId: productAny.group_id || productAny.product_group_id,
+        category: selectedProduct.category,
+        nameEn: productAny.nameEn || productAny.name_en || selectedProduct.name,
+        nameAr: arName || productAny.name_ar || '',
+        titleEn: productAny.title_en || productAny.titleEn || productAny.nameEn || selectedProduct.name,
+        titleAr: productAny.title_ar || productAny.titleAr || arName || '',
+        shortDescriptionEn: selectedProduct.subDescription || productAny.shortDescription || selectedProduct.description,
+        shortDescriptionAr: productAny.short_description_ar || productAny.shortDescriptionAr,
+        descriptionEn: selectedProduct.description,
+        descriptionAr: productAny.description_ar || productAny.descriptionAr,
+        images: selectedProduct.images || [],
+        imageCount: selectedProduct.images?.length || 1
+      });
+      productSeo = {
+        ...builtSeo,
+        ...(productAny.seo_title_en ? { seo_title_en: productAny.seo_title_en } : {}),
+        ...(productAny.seo_title_ar ? { seo_title_ar: productAny.seo_title_ar } : {}),
+        ...(productAny.meta_description_en ? { meta_description_en: productAny.meta_description_en } : {}),
+        ...(productAny.meta_description_ar ? { meta_description_ar: productAny.meta_description_ar } : {}),
+        ...(productAny.seo_keywords_en ? { seo_keywords_en: productAny.seo_keywords_en } : {}),
+        ...(productAny.seo_keywords_ar ? { seo_keywords_ar: productAny.seo_keywords_ar } : {}),
+        ...(productAny.image_alt_en ? { image_alt_en: productAny.image_alt_en } : {}),
+        ...(productAny.image_alt_ar ? { image_alt_ar: productAny.image_alt_ar } : {}),
+        ...(Array.isArray(productAny.image_alts_en) && productAny.image_alts_en.length ? { image_alts_en: productAny.image_alts_en } : {}),
+        ...(Array.isArray(productAny.image_alts_ar) && productAny.image_alts_ar.length ? { image_alts_ar: productAny.image_alts_ar } : {})
+      };
+      title = isAr ? productSeo.seo_title_ar : productSeo.seo_title_en;
+      description = trimDescription(isAr ? productSeo.meta_description_ar : productSeo.meta_description_en, 160);
+      keywords = isAr ? productSeo.seo_keywords_ar : productSeo.seo_keywords_en;
       path = `/store?product=${encodeURIComponent(selectedProduct.id)}`;
       label = productName;
       indexable = true;
       ogType = 'product';
       const productImage = selectedProduct.seoOpenGraphImage || resolveProductImage(selectedProduct);
       image = absoluteUrl(productImage) || image;
-      imageAlt = productName;
+      imageAlt = isAr ? productSeo.image_alt_ar : productSeo.image_alt_en;
       if (selectedProduct.brand) productBrand = selectedProduct.brand;
     }
 
@@ -484,6 +512,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     };
 
     setMeta('name', 'description', description);
+    setMeta('name', 'keywords', keywords);
     setMeta('name', 'robots', indexable
       ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
       : 'noindex, nofollow');
@@ -493,7 +522,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:image', image);
     setMeta('property', 'og:image:alt', imageAlt);
-    setMeta('property', 'og:site_name', settings.businessName);
+    setMeta('property', 'og:site_name', ZOAL_BRAND.canonicalName);
     setMeta('property', 'og:locale', isAr ? 'ar_SA' : 'en_US');
     setMeta('property', 'og:locale:alternate', isAr ? 'en_US' : 'ar_SA');
     setMeta('name', 'twitter:card', 'summary_large_image');
@@ -552,17 +581,34 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       postalCode: ZOAL_BRANCH.postalCode,
       addressCountry: ZOAL_BRANCH.addressCountry
     };
+    const branchLocations = ZOAL_BRANCHES.map((branch) => ({
+      '@type': 'Store',
+      '@id': `${origin}/#location-${branch.id}`,
+      name: branch.name,
+      address: {
+        '@type': 'PostalAddress',
+        ...('streetAddress' in branch ? { streetAddress: branch.streetAddress } : {}),
+        addressLocality: branch.addressLocality,
+        addressRegion: branch.addressRegion,
+        ...('postalCode' in branch ? { postalCode: branch.postalCode } : {}),
+        addressCountry: branch.addressCountry
+      },
+      ...('lat' in branch ? { geo: { '@type': 'GeoCoordinates', latitude: branch.lat, longitude: branch.lng } } : {}),
+      parentOrganization: { '@id': `${origin}/#organization` }
+    }));
     const sameAs = [...new Set([...ZOAL_SOCIAL_PROFILES, settings.instagram, settings.twitter].filter(Boolean))];
     const orgSchema = {
       '@context': 'https://schema.org',
       '@type': ['Organization', 'Store'],
       '@id': `${origin}/#organization`,
-      name: settings.businessName,
+      name: ZOAL_BRAND.canonicalName,
+      alternateName: [...ZOAL_BRAND.alternateNames],
       url: origin,
       logo: { '@type': 'ImageObject', url: absoluteUrl(settings.favicon || settings.businessLogo) },
       email: settings.email || undefined,
       telephone: settings.phone || undefined,
       address: postalAddress,
+      location: branchLocations,
       contactPoint: {
         '@type': 'ContactPoint',
         telephone: settings.phone || undefined,
@@ -578,8 +624,8 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       '@id': `${origin}/#website`,
-      name: settings.businessName || 'ZOAL',
-      alternateName: ['ZOAL', 'زول'],
+      name: ZOAL_BRAND.canonicalName,
+      alternateName: [...ZOAL_BRAND.alternateNames],
       url: origin,
       inLanguage: ['en', 'ar'],
       publisher: { '@id': `${origin}/#organization` }
@@ -589,14 +635,15 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       '@context': 'https://schema.org',
       '@type': ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore'],
       '@id': `${origin}/#localbusiness`,
-      name: settings.businessName || 'AL ZOAL Enterprise',
-      alternateName: ['ZOAL', 'زول'],
+      name: ZOAL_BRAND.canonicalName,
+      alternateName: [...ZOAL_BRAND.alternateNames],
       url: origin,
       image: businessLogoUrl,
       logo: { '@type': 'ImageObject', url: businessLogoUrl },
       telephone: settings.phone || undefined,
       email: settings.email || undefined,
       address: postalAddress,
+      location: branchLocations,
       geo: {
         '@type': 'GeoCoordinates',
         latitude: ZOAL_BRANCH.lat,
@@ -610,7 +657,12 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       }],
       priceRange: 'SAR',
       currenciesAccepted: 'SAR',
-      areaServed: { '@type': 'Country', name: 'Saudi Arabia' },
+      areaServed: [
+        { '@type': 'City', name: 'Al Hofuf' },
+        { '@type': 'AdministrativeArea', name: 'Al Ahsa' },
+        { '@type': 'City', name: 'Dammam' },
+        { '@type': 'Country', name: 'Saudi Arabia' }
+      ],
       hasMap: `https://www.google.com/maps/search/?api=1&query=${ZOAL_BRANCH.lat},${ZOAL_BRANCH.lng}`,
       sameAs,
       parentOrganization: { '@id': `${origin}/#organization` }
@@ -629,7 +681,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         isPartOf: { '@id': `${origin}/#website` },
         publisher: { '@id': `${origin}/#organization` },
         about: regionPage.hasPhysicalStore
-          ? { '@type': 'Store', '@id': `${origin}/#localbusiness`, name: settings.businessName }
+          ? { '@type': 'Store', '@id': `${origin}/#localbusiness`, name: ZOAL_BRAND.canonicalName }
           : {
               '@type': 'City',
               name: regionPage.cityName[lang],
@@ -671,6 +723,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       injectJsonLd('schema-breadcrumb', {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
+        name: ZOAL_BRAND.canonicalName,
         itemListElement: crumbs
       });
     }
@@ -704,7 +757,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
 
     if (selectedProduct) {
       const price = Number(selectedProduct.salePrice || selectedProduct.price || 0);
-      const hasRealPrice = price > 0;
+      const hasRealPrice = price > 0 && (selectedProduct as any).price_needs_review !== true;
       const hasStockState = typeof selectedProduct.inventory === 'number' && Number.isFinite(selectedProduct.inventory);
       // Price and stock are published only when they are real values. Ratings from
       // seeded demo reviews are not published as structured data.
@@ -715,15 +768,30 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         ...(hasRealPrice ? { price: price.toFixed(2) } : {}),
         ...(hasStockState ? { availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
         itemCondition: 'https://schema.org/NewCondition',
-        seller: { '@id': `${origin}/#localbusiness`, name: settings.businessName }
+        seller: { '@id': `${origin}/#localbusiness`, name: ZOAL_BRAND.canonicalName }
       } : undefined;
+      const productAltList = productSeo
+        ? (isAr ? productSeo.image_alts_ar : productSeo.image_alts_en) || []
+        : [];
+      const altProductName = isAr
+        ? ((selectedProduct as any).name || (selectedProduct as any).name_en || (selectedProduct as any).nameEn || '')
+        : (selectedProduct.nameAr || (selectedProduct as any).name_ar || '');
       const productSchema: Record<string, any> = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         '@id': `${pageUrl}#product`,
         url: pageUrl,
         name: productName,
-        image: (selectedProduct.images?.length ? selectedProduct.images : [image]).map(absoluteUrl).filter(Boolean),
+        ...(altProductName && altProductName !== productName ? { alternateName: altProductName } : {}),
+        image: (selectedProduct.images?.length ? selectedProduct.images : [image])
+          .map(absoluteUrl)
+          .filter(Boolean)
+          .map((url: string, index: number) => ({
+            '@type': 'ImageObject',
+            url,
+            name: productAltList[index] || imageAlt,
+            caption: productAltList[index] || imageAlt
+          })),
         description: trimDescription(
           (isAr && ((selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr)) ||
             selectedProduct.description ||
@@ -732,7 +800,12 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
           500
         ),
         sku: selectedProduct.sku || `ZOAL-${selectedProduct.id.slice(0, 8).toUpperCase()}`,
-        brand: { '@type': 'Brand', name: productBrand },
+        ...(productBrand ? { brand: { '@type': 'Brand', name: productBrand } } : {}),
+        ...(productSeo ? {
+          category: isAr ? productSeo.category_label_ar : productSeo.category_label_en,
+          keywords: isAr ? productSeo.seo_keywords_ar : productSeo.seo_keywords_en,
+          inLanguage: isAr ? 'ar-SA' : 'en'
+        } : {}),
         offers
       };
       injectJsonLd('schema-product', productSchema);

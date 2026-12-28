@@ -1,3 +1,5 @@
+import { canInitializeAnalytics } from './consent';
+
 declare global {
   interface Window {
     fbq?: any;
@@ -9,6 +11,7 @@ let isMetaPixelInitialized = false;
 
 export function initializeMetaPixel(pixelId?: string): void {
   if (isMetaPixelInitialized) return;
+  if (!canInitializeAnalytics('marketing')) return;
 
   const activeId = pixelId || import.meta.env.VITE_META_PIXEL_ID;
   if (!activeId) {

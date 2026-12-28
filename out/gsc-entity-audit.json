@@ -1,0 +1,316 @@
+{
+  "generated_at": "2026-12-28T06:34:47.444Z",
+  "site": "https://www.alzoal.sa",
+  "brand_entity": {
+    "canonical_name": "ZOAL | زول",
+    "alternate_name": [
+      "AL-ZOAL",
+      "متجر زول",
+      "زول"
+    ],
+    "phonetic_typo_aliases_in_about_copy_only": [
+      "زاله",
+      "محل ازال"
+    ],
+    "geometric_focus": [
+      "Al Hofuf",
+      "Al Ahsa",
+      "Dammam",
+      "Saudi Arabia",
+      "GCC"
+    ]
+  },
+  "query_policy": {
+    "keep_and_reinforce": [
+      "zoal",
+      "زول",
+      "متجر زول"
+    ],
+    "controlled_alias_typo_coverage": [
+      "زاله",
+      "محل ازال"
+    ],
+    "exclude_from_target_keywords_and_no_landing_pages": [
+      "فروع شركة الزامل",
+      "zealous north near me",
+      "الزلال",
+      "أزول جازان"
+    ]
+  },
+  "checks": {
+    "all_valid": true,
+    "canonical_and_hreflang_ok": true,
+    "schema_ok": true,
+    "sitemap_and_robots_ok": true,
+    "route_checks": [
+      {
+        "label": "home_en",
+        "path": "/",
+        "query": {},
+        "lang": "en",
+        "status": 200,
+        "title": "ZOAL | زول | Al Hofuf Coffee, Bakery, Thobes & Fashion",
+        "canonical": "https://www.alzoal.sa/",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/",
+          "ar": "https://www.alzoal.sa/ar",
+          "x-default": "https://www.alzoal.sa/"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "ZOAL | زول | Al Hofuf Coffee, Bakery, Thobes & Fashion",
+        "og_url": "https://www.alzoal.sa/",
+        "h1_has_brand": true
+      },
+      {
+        "label": "home_ar",
+        "path": "/ar",
+        "query": {},
+        "lang": "ar",
+        "status": 200,
+        "title": "ZOAL | زول الهفوف | قهوة مختصة ومخبوزات وثياب وأزياء",
+        "canonical": "https://www.alzoal.sa/ar",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/",
+          "ar": "https://www.alzoal.sa/ar",
+          "x-default": "https://www.alzoal.sa/"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "ZOAL | زول الهفوف | قهوة مختصة ومخبوزات وثياب وأزياء",
+        "og_url": "https://www.alzoal.sa/ar",
+        "h1_has_brand": true
+      },
+      {
+        "label": "about_en",
+        "path": "/about",
+        "query": {},
+        "lang": "en",
+        "status": 200,
+        "title": "Our Story & Heritage | ZOAL",
+        "canonical": "https://www.alzoal.sa/about",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/about",
+          "ar": "https://www.alzoal.sa/ar/about",
+          "x-default": "https://www.alzoal.sa/about"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "Our Story & Heritage | ZOAL",
+        "og_url": "https://www.alzoal.sa/about",
+        "h1_has_brand": true
+      },
+      {
+        "label": "about_ar",
+        "path": "/ar/about",
+        "query": {},
+        "lang": "ar",
+        "status": 200,
+        "title": "قصتنا وإرثنا | زول",
+        "canonical": "https://www.alzoal.sa/ar/about",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/about",
+          "ar": "https://www.alzoal.sa/ar/about",
+          "x-default": "https://www.alzoal.sa/about"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "قصتنا وإرثنا | زول",
+        "og_url": "https://www.alzoal.sa/ar/about",
+        "h1_has_brand": true
+      },
+      {
+        "label": "branches_en",
+        "path": "/branches",
+        "query": {},
+        "lang": "en",
+        "status": 200,
+        "title": "Store Locations & Branches | ZOAL",
+        "canonical": "https://www.alzoal.sa/branches",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/branches",
+          "ar": "https://www.alzoal.sa/ar/branches",
+          "x-default": "https://www.alzoal.sa/branches"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "Store Locations & Branches | ZOAL",
+        "og_url": "https://www.alzoal.sa/branches",
+        "h1_has_brand": true
+      },
+      {
+        "label": "store_en",
+        "path": "/store",
+        "query": {},
+        "lang": "en",
+        "status": 200,
+        "title": "Shop All Collections in Al Hofuf | ZOAL Store",
+        "canonical": "https://www.alzoal.sa/store",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/store",
+          "ar": "https://www.alzoal.sa/ar/store",
+          "x-default": "https://www.alzoal.sa/store"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "Shop All Collections in Al Hofuf | ZOAL Store",
+        "og_url": "https://www.alzoal.sa/store",
+        "h1_has_brand": true
+      },
+      {
+        "label": "product_zero_price_en",
+        "path": "/store",
+        "query": {
+          "product": "c1"
+        },
+        "lang": "en",
+        "status": 200,
+        "title": "ZOAL Royal Saffron Gold Latte | ZOAL Al Hofuf",
+        "canonical": "https://www.alzoal.sa/store?product=c1",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "https://www.alzoal.sa/store?product=c1",
+          "ar": "https://www.alzoal.sa/ar/store?product=c1",
+          "x-default": "https://www.alzoal.sa/store?product=c1"
+        },
+        "hreflang_ok": true,
+        "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "ZOAL Royal Saffron Gold Latte | ZOAL Al Hofuf",
+        "og_url": "https://www.alzoal.sa/store?product=c1",
+        "h1_has_brand": true
+      },
+      {
+        "label": "admin_private",
+        "path": "/admin",
+        "query": {},
+        "lang": "en",
+        "status": 200,
+        "title": "Admin Portal | ZOAL",
+        "canonical": "https://www.alzoal.sa/admin",
+        "canonical_ok": true,
+        "hreflang": {
+          "en": "",
+          "ar": "",
+          "x-default": ""
+        },
+        "hreflang_ok": true,
+        "robots": "noindex, nofollow",
+        "og_site_name": "ZOAL | زول",
+        "og_title": "Admin Portal | ZOAL",
+        "og_url": "https://www.alzoal.sa/admin",
+        "h1_has_brand": true
+      }
+    ],
+    "schema_checks": {
+      "website_name_canonical": true,
+      "organization_name_canonical": true,
+      "store_name_canonical": true,
+      "alternate_names_exact": true,
+      "organization_type_includes_organization_and_store": true,
+      "store_type_includes_store": true,
+      "breadcrumb_type": true,
+      "breadcrumb_name_canonical": true,
+      "branch_addresses": [
+        {
+          "expected_locality": "Al Hofuf",
+          "expected_region": "Al Ahsa",
+          "expected_country": "SA",
+          "found": true,
+          "actual": {
+            "name": "ZOAL Al Hofuf Flagship Lounge",
+            "@type": "Store",
+            "addressLocality": "Al Hofuf",
+            "addressRegion": "Al Ahsa",
+            "addressCountry": "SA"
+          },
+          "ok": true
+        },
+        {
+          "expected_locality": "Dammam",
+          "expected_region": "Eastern Province",
+          "expected_country": "SA",
+          "found": true,
+          "actual": {
+            "name": "ZOAL Dammam Service Location",
+            "@type": "Store",
+            "addressLocality": "Dammam",
+            "addressRegion": "Eastern Province",
+            "addressCountry": "SA"
+          },
+          "ok": true
+        }
+      ],
+      "excluded_queries_absent_from_schema": true,
+      "product_offers_price_omitted_for_zero_price": true,
+      "product_offers_present_without_price": true,
+      "product_has_no_seeded_rating": true,
+      "product_brand_not_invented": true,
+      "product_url": "https://www.alzoal.sa/store?product=c1"
+    },
+    "robots_checks": {
+      "allows_public": true,
+      "blocks_private": true,
+      "sitemap_declared": true
+    },
+    "sitemap_checks": {
+      "dynamic_url_count": 74,
+      "static_url_count": 74,
+      "static_matches_dynamic": true,
+      "has_arabic_home": true,
+      "has_english_home": true,
+      "has_all_hreflangs": true,
+      "excludes_private_routes": true
+    },
+    "schema_validation_notes": [
+      "Organization, Store, WebSite and LocalBusiness use the canonical name \"ZOAL | زول\".",
+      "Organization, Store, WebSite and LocalBusiness use alternateName [\"AL-ZOAL\", \"متجر زول\", \"زول\"].",
+      "Organization and LocalBusiness list Al Hofuf (Al Ahsa) and Dammam locations with addressLocality, addressRegion and addressCountry \"SA\".",
+      "BreadcrumbList is emitted on indexable pages and carries the canonical brand name.",
+      "Product schema emits offers.price only when the price is above 0.00 SAR and the item is not flagged for price review.",
+      "Dammam is modeled as a service location with city-level address data because the public delivery page does not list a physical storefront.",
+      "Excluded collision queries do not appear in structured data, titles, meta tags or landing pages."
+    ],
+    "metadata_notes": [
+      "Home title and Open Graph title lead with \"ZOAL | زول\" and include Al Hofuf.",
+      "Home H1 includes the brand text \"ZOAL | زول\" for crawlers and screen readers.",
+      "Open Graph site name uses \"ZOAL | زول\" on the server and in the client SEO component.",
+      "English and Arabic home, about, branches, store and product URLs use clean / and /ar paths with matching canonical and hreflang tags.",
+      "Private routes such as /admin stay noindex and are excluded from the sitemap and alternate-language links."
+    ]
+  },
+  "remaining_low_ctr_colliding_query_recommendations": [
+    {
+      "query": "فروع شركة الزامل",
+      "action": "Do not target it and do not create a page. Keep \"الزامل\" out of titles, keywords, copy and schema. In Search Console, classify it as unrelated brand traffic."
+    },
+    {
+      "query": "zealous north near me",
+      "action": "Do not target it. Keep the exact brand \"ZOAL | زول\" in title and schema. Monitor Search Console and ignore unrelated local-intent results."
+    },
+    {
+      "query": "الزلال",
+      "action": "Do not target it and do not create an alias. Keep the word out of metadata and body copy. Review impressions monthly."
+    },
+    {
+      "query": "أزول جازان",
+      "action": "Do not target it and do not create a Jazan page or alias. Keep geo signals focused on Al Hofuf, Al Ahsa, Dammam and KSA/GCC category intent."
+    },
+    {
+      "query": "زاله / محل ازال",
+      "action": "Keep these phonetic typos only in About copy. Do not create doorway pages. Check whether GSC starts matching them to the About page."
+    }
+  ]
+}

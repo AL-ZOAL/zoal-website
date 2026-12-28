@@ -1,3 +1,5 @@
+import { canInitializeAnalytics } from './consent';
+
 declare global {
   interface Window {
     dataLayer?: any[];
@@ -9,6 +11,7 @@ let isGoogleAnalyticsInitialized = false;
 
 export function initializeGoogleAnalytics(measurementId?: string): void {
   if (isGoogleAnalyticsInitialized) return;
+  if (!canInitializeAnalytics('analytics')) return;
 
   const activeId = measurementId || import.meta.env.VITE_GOOGLE_ANALYTICS_ID;
   if (!activeId) {

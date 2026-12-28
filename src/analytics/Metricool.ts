@@ -1,3 +1,5 @@
+import { canInitializeAnalytics } from './consent';
+
 declare global {
   interface Window {
     beTracker?: {
@@ -12,6 +14,7 @@ export function initializeMetricool(): void {
   if (isMetricoolInitialized) {
     return;
   }
+  if (!canInitializeAnalytics('analytics')) return;
 
   const hash = '480823f215e78b547cfc037137c22a28';
   if (!hash) {

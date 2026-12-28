@@ -32,6 +32,15 @@ export default function ProductDetail({
 }: ProductDetailProps) {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
+  const productImages = (product.images && product.images.length > 0) ? product.images : [];
+  const productSeoImageAlt = (index = 0) => {
+    const anyProduct = product as any;
+    const alts = isAr ? anyProduct.image_alts_ar : anyProduct.image_alts_en;
+    const primary = isAr
+      ? (anyProduct.image_alt_ar || anyProduct.image_alt_en)
+      : (anyProduct.image_alt_en || anyProduct.image_alt_ar);
+    return (Array.isArray(alts) && alts[index]) || primary || (isAr && product.nameAr ? product.nameAr : product.name);
+  };
 
   const getLocalizedOption = (opt: string) => {
     if (!isAr) return opt;
@@ -89,6 +98,7 @@ export default function ProductDetail({
 
   const allProducts = useGlobalProducts();
   const [activeImg, setActiveImg] = useState(getInitialImage());
+  const activeImageIndex = Math.max(0, productImages.indexOf(activeImg));
   const [quantity, setQuantity] = useState(1);
   const [selectedOption, setSelectedOption] = useState('');
   const [zoomStyle, setZoomStyle] = useState({ display: 'none', backgroundPosition: '0% 0%' });
@@ -527,7 +537,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
             >
               <SafeImage
                 src={activeImg}
-                alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : product.name}
+                alt={productSeoImageAlt(activeImageIndex)}
                 className={`w-full h-full ${
                   product.category === 'market'
                     ? 'object-contain'
@@ -564,7 +574,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
                       : 'border-white/5 opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <SafeImage src={img} alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR Thumbnail" : `Thumb ${i}`} className="w-full h-full object-contain" category={product.category} disableFallback={true} />
+                  <SafeImage src={img} alt={productSeoImageAlt(i)} className="w-full h-full object-contain" category={product.category} disableFallback={true} />
                 </button>
               ))}
             </div>
@@ -828,7 +838,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
             }`}>
               <SafeImage
                 src={(product.images && product.images.length > 1 ? product.images[1] : null) || activeImg}
-                alt={product.name}
+                alt={productSeoImageAlt(productImages.length > 1 ? 1 : activeImageIndex)}
                 className={product.category === 'market' 
                   ? "w-full h-full object-contain opacity-100" 
                   : "w-full h-full object-cover opacity-80 mix-blend-lighten"

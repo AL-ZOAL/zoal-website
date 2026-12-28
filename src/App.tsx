@@ -25,6 +25,7 @@ import { useNotificationEngine } from './lib/notificationStore';
 import EnterpriseNotificationToast from './components/EnterpriseNotificationToast';
 import { filterNotificationsByRole } from './rbac/notificationRbac';
 import AdminDashboardErrorBoundary from './components/common/AdminDashboardErrorBoundary';
+import WhatsAppToggle from './components/WhatsAppToggle';
 
 // Dynamic / Low Priority Viewport Imports (Code Splitting & Bundle Size Optimization with Robust Retry Logic)
 const lazyWithRetry = (importFn: () => Promise<any>) => {
@@ -2043,6 +2044,24 @@ function AppContent() {
       {/* BOUTIQUE FOOTER SECTOR */}
       {currentPage !== 'admin' && (
         <Footer setCurrentPage={navigateTo} setSelectedCategoryFilter={setSelectedCategoryFilter} />
+      )}
+
+      {currentPage !== 'admin' && (
+        <WhatsAppToggle
+          isAr={i18n.language === 'ar'}
+          phone={settings.phone}
+          currentPage={currentPage}
+          isStorePage={currentPage === 'store' && !selectedProduct}
+          productName={
+            selectedProduct
+              ? t(`products.${selectedProduct.id}.name`, {
+                  defaultValue:
+                    (i18n.language === 'ar' && (selectedProduct as any).nameAr) ||
+                    selectedProduct.name,
+                })
+              : undefined
+          }
+        />
       )}
 
       {/* PRIVILEGED LOGIN MODAL */}

@@ -1,4 +1,5 @@
 import { supabaseClient } from '../lib/supabaseClient';
+import { canInitializeAnalytics } from './consent';
 
 declare global {
   interface Window {
@@ -10,30 +11,18 @@ declare global {
 let isGoogleTagManagerLoaded = false;
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]{5,10}$/;
 
-function hasAnalyticsOrMarketingConsent(): boolean {
-  try {
-    const raw = localStorage.getItem('zoal_cookie_preferences');
-    if (!raw) return false;
-    const preferences = JSON.parse(raw);
-    return preferences?.accepted === true && (
-      preferences?.analytics === true || preferences?.marketing === true
-    );
-  } catch {
-    return false;
-  }
-}
-
 async function getPersistedGtmContainerId(): Promise<string> {
   try {
+    if (!canInitializeAnalytics('any')) return '';
+
     const { data, error } = await supabaseClient
       .from('zoal_gtm_settings')
-      .select('container_id, enabled, consent_required')
+      .select('container_id, enabled')
       .eq('enabled', true)
       .limit(1)
       .maybeSingle();
 
     if (error || !data?.enabled) return '';
-    if (data.consent_required !== false && !hasAnalyticsOrMarketingConsent()) return '';
 
     const value = typeof data.container_id === 'string' ? data.container_id.trim().toUpperCase() : '';
     return GTM_ID_PATTERN.test(value) ? value : '';
@@ -44,7 +33,7 @@ async function getPersistedGtmContainerId(): Promise<string> {
 
 export async function initializeGoogleTagManager(): Promise<void> {
   if (typeof window === 'undefined' || isGoogleTagManagerLoaded) return;
-  if (!hasAnalyticsOrMarketingConsent()) return;
+  if (!canInitializeAnalytics('any')) return;
 
   const containerId = await getPersistedGtmContainerId();
   if (!containerId || document.getElementById('zoal-gtm-loader')) return;

@@ -245,6 +245,9 @@ export async function triggerRetryLoop() {
 // Server data is authoritative. Unsynced local product records are never merged
 // into the customer-facing catalog.
 function mergeProductsConflictFree(serverProducts: Product[], _localProducts: Product[]): Product[] {
+  // /api/products already returns the canonical deduplicated catalog. Keep its
+  // names and merged galleries as-is so storefront and admin show the same cards.
+  // Running a second client-side dedup would re-merge split cards such as P016A/P016B.
   return serverProducts.filter(p => p && p.id);
 }
 

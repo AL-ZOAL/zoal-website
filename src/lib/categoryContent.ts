@@ -47,12 +47,12 @@ export const CATEGORY_CONTENT: Record<StoreCategoryId, CategoryCopy> = {
   bakery: {
     label: { en: 'Bakery & Snacks', ar: 'المخبوزات والوجبات الخفيفة' },
     title: {
-      en: 'Sudanese Bakery & Snacks in Al Hofuf | ZOAL',
-      ar: 'مخبوزات ووجبات خفيفة سودانية في الهفوف | زول'
+      en: 'Bakery & Snacks in Al Hofuf, Saudi Arabia & GCC | ZOAL',
+      ar: 'مخبوزات ووجبات خفيفة في الهفوف والسعودية والخليج | زول'
     },
     description: {
-      en: 'Fresh Sudanese bakery in Al Hofuf: traditional Hoboz bread, saffron Ghoriba biscuits and spiced Sambuxas baked at the ZOAL flagship lounge.',
-      ar: 'مخبوزات سودانية طازجة في الهفوف: خبز الهبوز التقليدي، وغريبة الزعفران، والسمبوكس المحمّص من صالة زول الرئيسية.'
+      en: 'Explore Sudanese bakery and snacks at ZOAL: Hoboz bread, saffron Ghoriba biscuits and spiced Sambuxas. Pickup or local delivery in Al Hofuf; menu discovery for Saudi Arabia and GCC.',
+      ar: 'تعرّف على المخبوزات والوجبات الخفيفة السودانية من زول: خبز الهبوز، وغريبة الزعفران، والسمبوكس. الاستلام أو التوصيل المحلي في الهفوف، واكتشاف القائمة للسعودية والخليج.'
     },
     intro: {
       en: 'The bakery counter offers Hoboz bread, Ghoriba biscuits and Sambuxas at the Al Hofuf flagship lounge. Bakery items are local-only: pick them up at the lounge or request local delivery inside the Al Hofuf zone.',
@@ -63,8 +63,8 @@ export const CATEGORY_CONTENT: Record<StoreCategoryId, CategoryCopy> = {
       ar: 'الاستلام من الهفوف أو التوصيل المحلي داخل نطاق الهفوف. غير متاح للتوصيل إلى الأحساء أو الدمام.'
     },
     keywords: {
-      en: 'Sudanese bakery Al Hofuf, bakery Al Hofuf, Hoboz bread, Ghoriba, Sambuxa, ZOAL',
-      ar: 'مخبوزات سودانية, مخبز الهفوف, خبز الهبوز, غريبة الزعفران, سمبوكس, زول'
+      en: 'Sudanese bakery, bakery Saudi Arabia, snacks GCC, Hoboz bread, Ghoriba, Sambuxa, bakery Al Hofuf, ZOAL',
+      ar: 'مخبوزات سودانية, مخبوزات السعودية, وجبات خفيفة, خبز الهبوز, غريبة الزعفران, سمبوكس, زول'
     }
   },
   market: {
@@ -93,12 +93,12 @@ export const CATEGORY_CONTENT: Record<StoreCategoryId, CategoryCopy> = {
   fashion: {
     label: { en: 'Abayas & Fashion', ar: 'العبايات والأزياء' },
     title: {
-      en: 'Abayas & Sudanese Fashion in Al Hofuf | ZOAL',
-      ar: 'عبايات وأزياء سودانية في الهفوف | زول'
+      en: 'Premium Collections in Al Hofuf, Saudi Arabia & GCC | ZOAL',
+      ar: 'مجموعات مختارة في الهفوف والسعودية والخليج | زول'
     },
     description: {
-      en: 'Discover women’s fashion in Al Hofuf: imported Sudanese Toob dresses and a silk abaya with gold embroidery from the ZOAL flagship lounge.',
-      ar: 'اكتشف أزياء زول النسائية في الهفوف: الثوب السوداني المستورد والعباية الحريرية المطرزة بخيوط الذهب من صالة زول الرئيسية.'
+      en: 'Discover curated fashion and gifts at ZOAL: imported Sudanese Toob, silk abayas and accessories from Al Hofuf for shoppers across Saudi Arabia and the GCC.',
+      ar: 'اكتشف الأزياء والمختارات من زول: الثوب السوداني المستورد، والعبايات الحريرية، والإكسسوارات من الهفوف للمتسوقين في السعودية والخليج.'
     },
     intro: {
       en: 'The fashion collection includes the imported Sudanese Toob and the Royal Silk Abaya. Both are marked nationwide shipping in the catalog and are available at the Al Hofuf flagship lounge.',
@@ -109,19 +109,19 @@ export const CATEGORY_CONTENT: Record<StoreCategoryId, CategoryCopy> = {
       ar: 'متاح للاستلام من الهفوف. المنتجات مسجلة للشحن الوطني، وتظهر خيارات التوصيل لعنوانك عند إتمام الطلب.'
     },
     keywords: {
-      en: 'abayas Al Hofuf, Sudanese Toob, women fashion Al Hofuf, silk abaya, ZOAL',
-      ar: 'عبايات الهفوف, أزياء سودانية, ثوب سوداني, أزياء نسائية, زول'
+      en: 'premium collections KSA, curated gifts Saudi Arabia, heritage lifestyle GCC, Sudanese Toob, silk abaya, ZOAL',
+      ar: 'مجموعات فاخرة, هدايا مختارة, أزياء سودانية, ثوب سوداني, عباية حريرية, السعودية والخليج, زول'
     }
   },
   thobes: {
     label: { en: "Thobes & Men's Wear", ar: 'الثياب والملابس الرجالية' },
     title: {
-      en: "Sudanese Thobes & Men's Wear in Al Hofuf | ZOAL",
-      ar: 'ثياب سودانية وملابس رجالية في الهفوف | زول'
+      en: "Thobes & Men's Wear in Al Hofuf, Saudi Arabia & GCC | ZOAL",
+      ar: 'ثياب وملابس رجالية في الهفوف والسعودية والخليج | زول'
     },
     description: {
-      en: 'Shop Sudanese thobes in Al Hofuf: the Luxury Sudanese White Thobe and the Modern Heritage Men’s Thobe at the ZOAL flagship lounge.',
-      ar: 'تسوق الثياب السودانية في الهفوف: الثوب السوداني الأبيض الفاخر وثوب التراث العصري للرجال من صالة زول الرئيسية.'
+      en: "Shop thobes, shirts, footwear and men's wear at ZOAL in Al Hofuf for shoppers across Saudi Arabia and the GCC.",
+      ar: 'تسوق الثياب والقمصان والأحذية والملابس الرجالية من زول في الهفوف للمتسوقين في السعودية ودول الخليج.'
     },
     intro: {
       en: 'Our thobes collection includes the Luxury Sudanese White Thobe and the Modern Heritage Men’s Thobe. Both are marked nationwide shipping in the catalog and are available at the Al Hofuf flagship lounge.',
@@ -132,8 +132,8 @@ export const CATEGORY_CONTENT: Record<StoreCategoryId, CategoryCopy> = {
       ar: 'متاح للاستلام من الهفوف. المنتجات مسجلة للشحن الوطني، وتظهر خيارات التوصيل لعنوانك عند إتمام الطلب.'
     },
     keywords: {
-      en: 'Sudanese thobes Al Hofuf, men traditional wear Al Hofuf, white thobe, ZOAL',
-      ar: 'ثياب سودانية, ثوب الهفوف, ملابس رجالية, زول'
+      en: 'thobes Saudi Arabia, menswear GCC, men shirts KSA, footwear Saudi Arabia, ثوب رجالي, ملابس رجالية, ZOAL',
+      ar: 'ثوب رجالي, ملابس رجالية, أحذية, السعودية, دول الخليج, زول'
     }
   }
 };
