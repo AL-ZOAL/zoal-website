@@ -2,7 +2,7 @@ import React from 'react';
 import { ShoppingBag, Trash2, ShieldCheck, MoveRight, ArrowLeft } from 'lucide-react';
 import { CartItem, Product } from '../types';
 import { useTranslation } from 'react-i18next';
-import { SafeImage } from '../imageRegistry';
+import { SafeImage, getLocalizedProductName } from '../imageRegistry';
 import { formatCurrency, localizedOptionLabel } from '../utils';
 
 interface CartProps {
@@ -110,7 +110,7 @@ export default function Cart({
                     }}
                     role="button"
                     tabIndex={0}
-                    aria-label={`View details for ${i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || item.product.name) : (item.product.nameEn || item.product.name)}`}
+                    aria-label={`View details for ${getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')}`}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -150,7 +150,7 @@ export default function Cart({
                       }}
                       className="text-white text-xs sm:text-xs sm:font-display sm:uppercase tracking-wide sm:tracking-wider font-semibold line-clamp-1 sm:line-clamp-2 leading-tight cursor-pointer hover:text-gold-pure transition-colors inline-block w-fit"
                     >
-                      {i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || t(`products.${item.product.id}.name`, { defaultValue: item.product.name })) : (item.product.nameEn || item.product.name)}
+                      {getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')}
                     </h3>
                     {item.selectedOption && (
                       <span className="text-[10px] sm:text-[10px] text-neutral-400 sm:text-zinc-500 block font-sans leading-tight truncate">{t('cart.option_prefix', { defaultValue: 'Option:' })} {localizedOptionLabel(item.selectedOption)}</span>
