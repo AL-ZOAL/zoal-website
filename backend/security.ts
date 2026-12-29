@@ -3,6 +3,8 @@ import { createHash } from 'crypto';
 import { isTrustedOrigin } from './csrf_origin.ts';
 import { localizedPath } from '../src/lib/languageUrls.ts';
 import { PRODUCTS, ARTICLES } from '../src/data.ts';
+import { isProductSeoIndexable } from '../src/lib/productSeo.ts';
+import { isProductRowPublic } from '../src/lib/productVisibility.ts';
 
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
  const isProd = process.env.NODE_ENV === 'production';
@@ -281,10 +283,52 @@ function escapeXml(value: string): string {
   .replace(/'/g, '&apos;');
 }
 
-export function serveSitemapXml(req: Request, res: Response) {
+export async function serveSitemapXml(req: Request, res: Response) {
  const host = req.headers.host || 'www.alzoal.sa';
  const protocol = requestProtocol(req);
  const domain = `${protocol}://${host}`;
+
+ // Resolve Supabase URL from server-side or public env (URL only, never secret).
+ const supabaseUrl = String(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+ // Service role key stays server-side only.
+ const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.supabase_service_role || '').trim();
+
+ // Fetch eligible live product IDs from Supabase when credentials are available.
+ let liveProductIds: string[] = [];
+ if (supabaseUrl && serviceKey) {
+  try {
+   const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/zoal_supabase_products?select=id,friendly_id,is_active,price,data&is_active=eq.true&limit=500`;
+   const resp = await fetch(endpoint, {
+    headers: {
+     apikey: serviceKey,
+     Authorization: `Bearer ${serviceKey}`,
+     'Content-Type': 'application/json'
+    }
+   });
+   if (resp.ok) {
+    const rows = await resp.json();
+    if (Array.isArray(rows)) {
+     for (const row of rows) {
+      if (!isProductRowPublic(row)) continue;
+      let data = row?.data;
+      if (typeof data === 'string') {
+       try { data = JSON.parse(data); } catch (e) { data = null; }
+      }
+      const price = row?.price;
+      if (!isProductSeoIndexable(data, price)) continue;
+      const id = String(row?.friendly_id || row?.id || data?.id || '').trim();
+      if (id) liveProductIds.push(id);
+     }
+    }
+   }
+  } catch (err) {
+   console.warn('⚠️ Sitemap: failed to fetch live products:', (err as any)?.message || err);
+  }
+ }
+
+ // Static products are included only when SEO-indexable (price > 0, media approved).
+ const staticEligibleProductIds = PRODUCTS.filter((p) => isProductSeoIndexable(p as any, p.price)).map((p) => p.id);
+
  const entries: Array<{ path: string; changefreq: string; priority: string }> = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
   { path: '/store', changefreq: 'daily', priority: '0.9' },
@@ -308,8 +352,8 @@ export function serveSitemapXml(req: Request, res: Response) {
    changefreq: 'weekly',
    priority: '0.8'
   })),
-  ...PRODUCTS.map((product) => ({
-   path: `/store?product=${encodeURIComponent(product.id)}`,
+  ...[...new Set([...liveProductIds, ...staticEligibleProductIds])].map((productId) => ({
+   path: `/store?product=${encodeURIComponent(productId)}`,
    changefreq: 'weekly',
    priority: '0.7'
   })),
