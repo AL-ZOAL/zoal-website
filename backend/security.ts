@@ -339,8 +339,11 @@ async function fetchLiveSitemapProductIds(supabaseUrl: string, key: string): Pro
  const ids: string[] = [];
  for (const row of rows) {
   if (!isProductRowPublic(row)) continue;
-  const data = row.data && typeof row.data === 'object' ? row.data : {};
-  if (!isProductSeoIndexable(data, row.price)) continue;
+  let data: any = row.data && typeof row.data === 'object' ? row.data : {};
+  if (typeof row.data === 'string') {
+   try { data = JSON.parse(row.data); } catch { data = {}; }
+  }
+  if (!data || typeof data !== 'object' || !isProductSeoIndexable(data, row.price)) continue;
   const id = String(row.friendly_id || data.friendly_id || data.id || row.id || '').trim();
   if (id) ids.push(id);
  }
@@ -383,7 +386,7 @@ function buildSitemapXml(productIds: string[]): string {
  return `${lines.join('\n')}\n`;
 }
 
-export function serveSitemapXml(_req: Request, res: Response) {
+export async function serveSitemapXml(_req: Request, res: Response) {
  const send = (productIds: string[]) => {
   res.header('Content-Type', 'application/xml; charset=utf-8');
   res.header('Cache-Control', 'public, max-age=3600');
@@ -391,16 +394,17 @@ export function serveSitemapXml(_req: Request, res: Response) {
  };
  const supabaseUrl = String(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.supabase_service_role || '').trim();
- // Offline/unit renders keep a synchronous fallback. Live deployments read the
- // catalog from Supabase REST so drafts, 0.00 SAR rows and pending media stay out.
+ // Offline/unit renders keep a static fallback. Live deployments await the
+ // catalog read so the response includes eligible products before it is sent.
  if (!supabaseUrl || !serviceKey) {
   send(eligibleStaticProductIds());
   return;
  }
- void fetchLiveSitemapProductIds(supabaseUrl, serviceKey)
-  .then(send)
-  .catch((error) => {
-   console.warn('⚠️ Sitemap: live catalog read failed, using eligible static products:', error?.message || error);
-   send(eligibleStaticProductIds());
-  });
+ try {
+  const productIds = await fetchLiveSitemapProductIds(supabaseUrl, serviceKey);
+  send(productIds);
+ } catch (error: any) {
+  console.warn('⚠️ Sitemap: live catalog read failed, using eligible static products:', error?.message || error);
+  send(eligibleStaticProductIds());
+ }
 }
