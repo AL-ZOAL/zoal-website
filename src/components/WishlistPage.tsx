@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { Product } from '../types';
-import { useGlobalProducts } from '../imageRegistry';
+import { useGlobalProducts, getLocalizedProductName } from '../imageRegistry';
 import { ShoppingBag, ArrowLeft, Trash2, Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SafeImage } from '../imageRegistry';
@@ -409,7 +409,7 @@ export default function WishlistPage({
                       className="w-14 h-14 sm:w-20 sm:h-20 relative rounded-md sm:rounded-xs overflow-hidden flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
                       role="button"
                       tabIndex={0}
-                      aria-label={`View details for ${i18n.language === 'ar' ? t(`products.${p.id}.name`, { defaultValue: p.name }) : p.name}`}
+                      aria-label={`View details for ${getLocalizedProductName(p, i18n.language === 'ar' ? 'ar' : 'en')}`}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -443,7 +443,7 @@ export default function WishlistPage({
                         }}
                         className="text-white text-xs sm:text-sm font-semibold sm:font-display sm:uppercase tracking-wide sm:tracking-wider line-clamp-1 sm:line-clamp-2 leading-tight cursor-pointer hover:text-gold-pure transition-colors inline-block w-fit"
                       >
-                        {i18n.language === 'ar' ? t(`products.${p.id}.name`, { defaultValue: p.name }) : p.name}
+                        {getLocalizedProductName(p, i18n.language === 'ar' ? 'ar' : 'en')}
                       </h4>
                       <span className="text-gold-pure text-xs sm:text-xs font-bold mt-0.5 sm:mt-1 block tabular-nums-fix leading-tight">
                         {formatCurrency(p.price)} {t('app.sar')}
