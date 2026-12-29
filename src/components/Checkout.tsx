@@ -2717,7 +2717,7 @@ export default function Checkout({
                     <div className="w-10 h-10 sm:w-12 sm:h-12 relative rounded-xs overflow-hidden shrink-0 flex items-center justify-center">
                       <SafeImage 
                         product={item.product} 
-                        alt={item.product.name} 
+                        alt={getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')} 
                         className="w-full h-full object-cover" 
                       />
                     </div>
