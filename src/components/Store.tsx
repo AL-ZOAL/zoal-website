@@ -6,7 +6,7 @@ import { Product, BusinessCategory } from '../types';
 import ScrollZoomImage from './ScrollZoomImage';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { SafeImage, useGlobalProductsWithStatus, useGlobalImages, resolveProductImage, normalizeCategory } from '../imageRegistry';
+import { SafeImage, useGlobalProductsWithStatus, useGlobalImages, resolveProductImage, normalizeCategory, getLocalizedProductName } from '../imageRegistry';
 import { formatCurrency, arabicProductDescription } from '../utils';
 import { categoryApi } from '../lib/categoryApi';
 import { CATEGORY_CONTENT } from '../lib/categoryContent';
@@ -627,7 +627,7 @@ export default React.memo(function Store({
                     }`}>
                       <SafeImage
                         product={product}
-                        alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : product.name}
+                        alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}
                         className={product.category === 'market' ? "w-full h-full object-contain" : "w-full h-full object-cover"}
                         category={normalizeCategory(product.category)}
                         priority={idx < 6}
@@ -643,7 +643,7 @@ export default React.memo(function Store({
                         onClick={(e) => handleQuickViewOpen(product, e)}
                         className="w-10 h-10 rounded-full bg-white text-black hover:bg-gold-pure hover:text-black duration-300 flex items-center justify-center cursor-pointer shadow-lg"
                         title={t('store.quick_view', { defaultValue: 'Quick Preview' })}
-                        aria-label={t('store.quick_view_aria', { name: product.name, defaultValue: `Quick preview for ${product.name}` })}
+                        aria-label={t('store.quick_view_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Quick preview for ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}` })}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -658,7 +658,7 @@ export default React.memo(function Store({
                           hasInWishlist ? 'bg-rose-600 text-white' : 'bg-black/60 text-white hover:bg-white hover:text-black'
                         }`}
                         title={hasInWishlist ? t('store.wishlist_remove', { defaultValue: "Remove from wishlist" }) : t('store.wishlist_add', { defaultValue: "Add to wishlist" })}
-                        aria-label={hasInWishlist ? t('store.wishlist_remove_aria', { name: product.name, defaultValue: `Remove ${product.name} from wishlist` }) : t('store.wishlist_add_aria', { name: product.name, defaultValue: `Add ${product.name} to wishlist` })}
+                        aria-label={hasInWishlist ? t('store.wishlist_remove_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Remove ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} from wishlist` }) : t('store.wishlist_add_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Add ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} to wishlist` })}
                         aria-pressed={hasInWishlist}
                       >
                         <Heart className="w-4 h-4 fill-current" />
@@ -692,7 +692,7 @@ export default React.memo(function Store({
                             : 'bg-black/80 border-white/5 text-white hover:bg-gold-pure hover:border-[#D4AF37] hover:text-black mt-0'
                         }`}
                         title={t('store.add_to_cart_btn', { defaultValue: 'Add to Shopping Bag' })}
-                        aria-label={t('store.add_to_cart_aria', { name: product.name, defaultValue: `Add ${product.name} to shopping bag` })}
+                        aria-label={t('store.add_to_cart_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Add ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} to shopping bag` })}
                         id={`direct-buy-btn-${product.id}`}
                       >
                         {addingId === product.id ? (
@@ -719,7 +719,7 @@ export default React.memo(function Store({
                           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onProductSelect(product); }}
                           className="hover:text-gold-pure transition-colors"
                         >
-                          {i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}
+                          {getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}
                         </a>
                       </h3>
                       <p className="hidden sm:block text-zinc-500 text-[10px] sm:text-[10.5px] font-sans mt-1 sm:mt-1 line-clamp-2 leading-snug font-light sm:min-h-0">
@@ -768,7 +768,7 @@ export default React.memo(function Store({
               <div className="aspect-square rounded-sm overflow-hidden bg-black border border-white/5 h-[260px]">
                 <SafeImage
                   product={quickViewProduct}
-                  alt={quickViewProduct.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : (i18n.language === 'ar' ? t(`products.${quickViewProduct.id}.name`, { defaultValue: quickViewProduct.name }) : quickViewProduct.name)}
+                  alt={quickViewProduct.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(quickViewProduct, i18n.language === 'ar' ? 'ar' : 'en')}
                   className="w-full h-full object-cover"
                   category={normalizeCategory(quickViewProduct.category)}
                   disableFallback={true}
@@ -782,7 +782,7 @@ export default React.memo(function Store({
                     {t(`store.category.${quickViewProduct.category}`, { defaultValue: quickViewProduct.category.replace('_', ' ') })}
                   </span>
                   <h3 className="text-white text-base sm:text-lg font-display uppercase tracking-widest font-semibold mt-2">
-                    {i18n.language === 'ar' ? (quickViewProduct.title_ar || quickViewProduct.nameAr || t(`products.${quickViewProduct.id}.name`, { defaultValue: quickViewProduct.name })) : (quickViewProduct.nameEn || quickViewProduct.name)}
+                    {getLocalizedProductName(quickViewProduct, i18n.language === 'ar' ? 'ar' : 'en')}
                   </h3>
                   <p className="text-gold-pure font-sans text-xs tracking-normal mt-1 tabular-nums-fix">
                     {formatCurrency(quickViewProduct.price)} {t('app.sar')}

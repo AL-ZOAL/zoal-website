@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { BusinessCategory, Product } from './types';
 import { deleteProductFromSupabase, cleanupProductOrphans } from './lib/productSync';
+import { getLocalizedProductName } from './lib/productLocalization';
+export { getLocalizedProductName } from './lib/productLocalization';
 
 // Centralised registry mapping all local asset paths to their high-quality default fallbacks
 export const IMAGE_FALLBACKS: Record<string, string> = {
@@ -1242,6 +1244,9 @@ export function useGlobalProducts(): Product[] {
       // Handle name translations
       if (p.name_en && !p.nameEn) normalizedProduct.nameEn = p.name_en;
       if (p.name_ar && !p.nameAr) normalizedProduct.nameAr = p.name_ar;
+      if (p.title_ar && !p.titleAr) normalizedProduct.titleAr = p.title_ar;
+      if (p.description_ar && !p.descriptionAr) normalizedProduct.descriptionAr = p.description_ar;
+      if (p.short_description_ar && !p.shortDescriptionAr) normalizedProduct.shortDescriptionAr = p.short_description_ar;
 
       // Product image fields remain authoritative from the server catalog.
       // Local overrides may not replace customer-facing image fields.

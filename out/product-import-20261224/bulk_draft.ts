@@ -215,7 +215,6 @@ async function main() {
         method: 'Bulk draft; not individually verified.',
         visual_duplicate_check: 'NOT TESTED',
       },
-      id: id,
       createdAt: now.slice(0,10),
       updatedAt: now,
       updated_at: now,

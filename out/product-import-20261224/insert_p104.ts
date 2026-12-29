@@ -64,7 +64,7 @@ async function main() {
     seoSchemaProductData: null, seoCanonicalUrl: `https://www.alzoal.sa/store/${slug}`,
     delivery_note: 'Delivery, warehouse, stock and price are not verified.',
     duplicate_check: { status: 'NO_MATCH_FOUND_BY_NAME_AND_SKU_IN_LIVE_PUBLIC_CATALOG', checked_against: ['Legit Update','bakery','soap','coffe','dark coffe'], method: 'Bulk draft; not individually verified.', visual_duplicate_check: 'NOT TESTED' },
-    id, createdAt: now.slice(0,10), updatedAt: now, updated_at: now,
+    createdAt: now.slice(0,10), updatedAt: now, updated_at: now,
     storage_bucket: 'products', storage_prefix: `${STORAGE_PREFIX}/${slug}`,
   };
 

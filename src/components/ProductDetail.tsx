@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Product, Review, BusinessCategory, Order } from '../types';
 import ScrollZoomImage from './ScrollZoomImage';
 import { useTranslation } from 'react-i18next';
-import { SafeImage, getFallbackImage, useGlobalProducts, resolveProductImage } from '../imageRegistry';
+import { SafeImage, getFallbackImage, useGlobalProducts, resolveProductImage, getLocalizedProductName } from '../imageRegistry';
 import { formatCurrency, arabicProductDescription } from '../utils';
 
 interface ProductDetailProps {
@@ -527,7 +527,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
             >
               <SafeImage
                 src={activeImg}
-                alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : product.name}
+                alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}
                 className={`w-full h-full ${
                   product.category === 'market'
                     ? 'object-contain'
@@ -585,7 +585,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
                   return `${categoryName} ${t('product_detail.collection_label', { defaultValue: 'COLLECTION' })}`;
                 })()}
               </span>
-              <h1 className="text-2xl sm:text-5xl font-semibold tracking-wide uppercase font-display text-white leading-tight line-clamp-2">{i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}</h1>
+              <h1 className="text-2xl sm:text-5xl font-semibold tracking-wide uppercase font-display text-white leading-tight line-clamp-2">{getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}</h1>
               
               {localReviews.length > 0 ? (
                 <div className="flex items-center space-x-2">
@@ -1260,7 +1260,7 @@ const RelatedProductCard = React.memo<RelatedProductCardProps>(({
       aria-current={ariaCurrent}
       role="group"
       aria-roledescription="slide"
-      aria-label={i18n.language === 'ar' ? (rel.title_ar || rel.nameAr || rel.name) : (rel.nameEn || rel.name)}
+      aria-label={getLocalizedProductName(rel, i18n.language === 'ar' ? 'ar' : 'en')}
     >
       <div 
         className="w-full aspect-[4/5] mb-4 md:mb-6 overflow-hidden rounded-xs cursor-pointer relative"
@@ -1283,7 +1283,7 @@ const RelatedProductCard = React.memo<RelatedProductCardProps>(({
           className="text-white text-xs md:text-sm font-display uppercase tracking-wider cursor-pointer group-hover:text-gold-pure transition-colors line-clamp-1"
           onClick={() => onProductSelect(rel)}
         >
-          {i18n.language === 'ar' ? (rel.title_ar || rel.nameAr || t(`products.${rel.id}.name`, { defaultValue: rel.name })) : (rel.nameEn || rel.name)}
+          {getLocalizedProductName(rel, i18n.language === 'ar' ? 'ar' : 'en')}
         </h4>
         <p className="text-gold-pure font-sans text-base md:text-lg font-light tabular-nums-fix">{formatCurrency(rel.price)} <span className="text-xs md:text-sm">{t('app.sar')}</span></p>
       </div>

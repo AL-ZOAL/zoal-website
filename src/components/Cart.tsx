@@ -2,7 +2,7 @@ import React from 'react';
 import { ShoppingBag, Trash2, ShieldCheck, MoveRight, ArrowLeft } from 'lucide-react';
 import { CartItem, Product } from '../types';
 import { useTranslation } from 'react-i18next';
-import { SafeImage } from '../imageRegistry';
+import { SafeImage, getLocalizedProductName } from '../imageRegistry';
 import { formatCurrency, localizedOptionLabel } from '../utils';
 
 interface CartProps {
@@ -110,7 +110,7 @@ export default function Cart({
                     }}
                     role="button"
                     tabIndex={0}
-                    aria-label={`View details for ${i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || item.product.name) : (item.product.nameEn || item.product.name)}`}
+                    aria-label={`View details for ${getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')}`}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -123,7 +123,7 @@ export default function Cart({
                     }}
                     className="w-14 h-14 sm:w-20 sm:h-20 rounded-md sm:rounded-xs overflow-hidden shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
                   >
-                    <SafeImage product={item.product} alt={item.product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : (i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || t(`products.${item.product.id}.name`, { defaultValue: item.product.name })) : (item.product.nameEn || item.product.name))} className={item.product.category === 'market' ? "w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" : "w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"} containerClassName="w-full h-full relative" category={item.product.category} />
+                    <SafeImage product={item.product} alt={item.product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')} className={item.product.category === 'market' ? "w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" : "w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"} containerClassName="w-full h-full relative" category={item.product.category} />
                   </div>
                   <div className="min-w-0 flex-1 flex flex-col justify-center gap-0.5 sm:gap-1">
                     <span className="text-[9px] sm:text-[8px] uppercase tracking-wider sm:tracking-widest text-neutral-400 sm:text-gold-pure block leading-tight truncate">{t(`store.category.${item.product.category}`, { defaultValue: item.product.category.replace('_', ' ') })}</span>
@@ -137,7 +137,7 @@ export default function Cart({
                       }}
                       role="button"
                       tabIndex={0}
-                      aria-label={`View details for ${i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || item.product.name) : (item.product.nameEn || item.product.name)}`}
+                      aria-label={`View details for ${getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')}`}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -150,7 +150,7 @@ export default function Cart({
                       }}
                       className="text-white text-xs sm:text-xs sm:font-display sm:uppercase tracking-wide sm:tracking-wider font-semibold line-clamp-1 sm:line-clamp-2 leading-tight cursor-pointer hover:text-gold-pure transition-colors inline-block w-fit"
                     >
-                      {i18n.language === 'ar' ? (item.product.title_ar || item.product.nameAr || t(`products.${item.product.id}.name`, { defaultValue: item.product.name })) : (item.product.nameEn || item.product.name)}
+                      {getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')}
                     </h3>
                     {item.selectedOption && (
                       <span className="text-[10px] sm:text-[10px] text-neutral-400 sm:text-zinc-500 block font-sans leading-tight truncate">{t('cart.option_prefix', { defaultValue: 'Option:' })} {localizedOptionLabel(item.selectedOption)}</span>
