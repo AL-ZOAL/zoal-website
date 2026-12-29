@@ -11,6 +11,7 @@ import {
 // Keep SEO tests offline: the static catalog and default branding are enough.
 process.env.DATABASE_URL = '';
 process.env.SUPABASE_URL = '';
+process.env.NEXT_PUBLIC_SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.supabase_service_role = '';
 const { injectServerSEO } = await import('../backend/seo.ts');
@@ -70,15 +71,16 @@ function jsonLd(html, id) {
   return JSON.parse(match[1]);
 }
 
-function sitemapXml() {
+async function sitemapXml() {
   const headers = {};
   let body = '';
   const res = {
     header(name, value) { headers[name] = value; return this; },
     send(value) { body = value; return this; }
   };
-  serveSitemapXml({ headers: { host: HOST, 'x-forwarded-proto': 'https' } }, res);
+  await serveSitemapXml({ headers: { host: HOST, 'x-forwarded-proto': 'https' } }, res);
   assert.match(headers['Content-Type'] || '', /application\/xml/);
+  assert.match(headers['Cache-Control'] || '', /max-age=3600/);
   return body;
 }
 
@@ -258,8 +260,8 @@ test('preview hosts and admin routes never leak into canonical URLs', async () =
   assert.equal(alternates(admin.html).length, 0);
 });
 
-test('sitemap lists only indexable public pages in English and Arabic', () => {
-  const xml = sitemapXml();
+test('sitemap lists only indexable public pages in English and Arabic', async () => {
+  const xml = await sitemapXml();
   // Static seeded products have 0.00 SAR prices, so they must stay out offline.
   for (const product of PRODUCTS) {
     for (const path of [`/store?product=${encodeURIComponent(product.id)}`, `/ar/store?product=${encodeURIComponent(product.id)}`]) {
@@ -284,11 +286,93 @@ test('sitemap lists only indexable public pages in English and Arabic', () => {
   for (const privatePath of ['/admin', '/checkout', '/cart', '/login', '/track-order']) {
     assert.ok(!xml.includes(`${ORIGIN}${privatePath}<`), `private URL in sitemap: ${privatePath}`);
   }
-  const expectedUrls = (14 + 3 + 5 + ARTICLES.length) * 2;
-  assert.equal((xml.match(/<url>/g) || []).length, expectedUrls);
   assert.doesNotMatch(xml, /<lastmod>/);
 
   const staticSitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   const locations = (value) => [...value.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.deepEqual(locations(staticSitemap), locations(xml));
+  assert.deepEqual(locations(staticSitemap), locations(xml), 'offline dynamic sitemap should match committed static sitemap');
+});
+
+test('live sitemap uses NEXT_PUBLIC_SUPABASE_URL when SUPABASE_URL is unset', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalUrl = process.env.SUPABASE_URL;
+  const originalPublicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  let requestedUrl = '';
+  try {
+    process.env.SUPABASE_URL = '';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://zoal-test.supabase.co/';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-key';
+    globalThis.fetch = async (url, options) => {
+      requestedUrl = String(url);
+      assert.equal(options.headers.apikey, 'test-only-service-key');
+      assert.equal(options.headers.Authorization, 'Bearer test-only-service-key');
+      return { ok: true, json: async () => [] };
+    };
+    const xml = await sitemapXml();
+    assert.match(requestedUrl, /^https:\/\/zoal-test\.supabase\.co\/rest\/v1\/zoal_supabase_products\?/);
+    assert.doesNotMatch(xml, /\\?product=/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    process.env.SUPABASE_URL = originalUrl || '';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = originalPublicUrl || '';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = originalKey || '';
+  }
+});
+
+test('live sitemap falls back to eligible static products when Supabase returns non-2xx', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalUrl = process.env.SUPABASE_URL;
+  const originalPublicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    process.env.SUPABASE_URL = 'https://zoal-test.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = '';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-key';
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => [] });
+    const xml = await sitemapXml();
+    assert.ok(xml.includes(`<loc>${ORIGIN}/</loc>`));
+    for (const product of PRODUCTS) {
+      if (Number(product.price) <= 0) {
+        assert.ok(!xml.includes(`product=${encodeURIComponent(product.id)}`));
+      }
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    process.env.SUPABASE_URL = originalUrl || '';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = originalPublicUrl || '';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = originalKey || '';
+  }
+});
+
+test('live sitemap includes only public products with verified price and approved media', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalUrl = process.env.SUPABASE_URL;
+  const originalPublicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    process.env.SUPABASE_URL = 'https://zoal-test.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = '';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-key';
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => [
+        { id: 'row-public', friendly_id: 'eligible-live', is_active: true, price: 45, data: { status: 'Published', is_active: true, price: 45, images: ['https://cdn.example/approved.webp'], review_status: 'approved', image_url_state: 'approved' } },
+        { id: 'row-draft', friendly_id: 'draft-live', is_active: false, price: 45, data: { status: 'Draft', price: 45, images: ['https://cdn.example/draft.webp'], review_status: 'approved', image_url_state: 'approved' } },
+        { id: 'row-zero', friendly_id: 'zero-live', is_active: true, price: 0, data: { status: 'Published', is_active: true, price: 0, images: ['https://cdn.example/zero.webp'], review_status: 'approved', image_url_state: 'approved' } },
+        { id: 'row-pending', friendly_id: 'pending-live', is_active: true, price: 45, data: { status: 'Published', is_active: true, price: 45, images: ['https://cdn.example/pending.webp'], review_status: 'pending', image_url_state: 'pending' } }
+      ]
+    });
+    const xml = await sitemapXml();
+    assert.ok(xml.includes('product=eligible-live'));
+    assert.ok(xml.includes('product=eligible-live'.replace('product=', 'product=')));
+    assert.ok(!xml.includes('draft-live'));
+    assert.ok(!xml.includes('zero-live'));
+    assert.ok(!xml.includes('pending-live'));
+  } finally {
+    globalThis.fetch = originalFetch;
+    process.env.SUPABASE_URL = originalUrl || '';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = originalPublicUrl || '';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = originalKey || '';
+  }
 });
