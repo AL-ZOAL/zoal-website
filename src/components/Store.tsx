@@ -658,7 +658,7 @@ export default React.memo(function Store({
                           hasInWishlist ? 'bg-rose-600 text-white' : 'bg-black/60 text-white hover:bg-white hover:text-black'
                         }`}
                         title={hasInWishlist ? t('store.wishlist_remove', { defaultValue: "Remove from wishlist" }) : t('store.wishlist_add', { defaultValue: "Add to wishlist" })}
-                        aria-label={hasInWishlist ? t('store.wishlist_remove_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Remove ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} from wishlist` }) : t('store.wishlist_add_aria', { name: product.name, defaultValue: `Add ${product.name} to wishlist` })}
+                        aria-label={hasInWishlist ? t('store.wishlist_remove_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Remove ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} from wishlist` }) : t('store.wishlist_add_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Add ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} to wishlist` })}
                         aria-pressed={hasInWishlist}
                       >
                         <Heart className="w-4 h-4 fill-current" />
@@ -768,7 +768,7 @@ export default React.memo(function Store({
               <div className="aspect-square rounded-sm overflow-hidden bg-black border border-white/5 h-[260px]">
                 <SafeImage
                   product={quickViewProduct}
-                  alt={quickViewProduct.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : (i18n.language === 'ar' ? t(`products.${quickViewProduct.id}.name`, { defaultValue: quickViewProduct.name }) : quickViewProduct.name)}
+                  alt={quickViewProduct.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(quickViewProduct, i18n.language === 'ar' ? 'ar' : 'en')}
                   className="w-full h-full object-cover"
                   category={normalizeCategory(quickViewProduct.category)}
                   disableFallback={true}
