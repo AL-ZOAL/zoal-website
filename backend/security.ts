@@ -389,7 +389,7 @@ export function serveSitemapXml(_req: Request, res: Response) {
   res.header('Cache-Control', 'public, max-age=3600');
   res.send(buildSitemapXml(productIds));
  };
- const supabaseUrl = String(process.env.SUPABASE_URL || '').trim();
+ const supabaseUrl = String(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.supabase_service_role || '').trim();
  // Offline/unit renders keep a synchronous fallback. Live deployments read the
  // catalog from Supabase REST so drafts, 0.00 SAR rows and pending media stay out.
