@@ -389,7 +389,7 @@ export default function WishlistPage({
                           e.stopPropagation();
                           handleToggleSelect(p.id);
                         }}
-                        aria-label={isSelected ? `Deselect ${p.name}` : `Select ${p.name}`}
+                        aria-label={isSelected ? `Deselect ${getLocalizedProductName(p, i18n.language === 'ar' ? 'ar' : 'en')}` : `Select ${getLocalizedProductName(p, i18n.language === 'ar' ? 'ar' : 'en')}`}
                         className={`w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-xs border flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                           isSelected
                             ? 'bg-gold-pure border-gold-pure text-black shadow-[0_0_8px_rgba(212,175,55,0.3)]'
