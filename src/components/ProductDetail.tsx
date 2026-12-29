@@ -527,7 +527,7 @@ Please confirm availability at your nearest flagship boutique. Thank you.`;
             >
               <SafeImage
                 src={activeImg}
-                alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : product.name}
+                alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}
                 className={`w-full h-full ${
                   product.category === 'market'
                     ? 'object-contain'
@@ -1260,7 +1260,7 @@ const RelatedProductCard = React.memo<RelatedProductCardProps>(({
       aria-current={ariaCurrent}
       role="group"
       aria-roledescription="slide"
-      aria-label={i18n.language === 'ar' ? (rel.title_ar || rel.nameAr || rel.name) : (rel.nameEn || rel.name)}
+      aria-label={getLocalizedProductName(rel, i18n.language === 'ar' ? 'ar' : 'en')}
     >
       <div 
         className="w-full aspect-[4/5] mb-4 md:mb-6 overflow-hidden rounded-xs cursor-pointer relative"
