@@ -3,6 +3,8 @@ import { ChevronDown, Sparkles, MapPin, Coffee, Shirt, Home, Cookie, Cake, Shopp
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BusinessCategory } from '../types';
+import OurSpacesCarousel from './OurSpacesCarousel';
+import type { OurSpacesPillar } from './OurSpacesCarousel';
 import { supabaseClient } from '../lib/supabaseClient';
 
 const OUR_SPACE_STATIC = {
@@ -1011,83 +1013,14 @@ export default React.memo(function Hero({ setCurrentPage, setSelectedCategoryFil
               {t('home.hero.our_spaces')}
             </motion.div>
             
-            {/* Staggered container for pillars */}
-            <div 
-              className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 gap-2 sm:gap-4 h-full"
-            >
-              {pillars.map((p, idx) => {
-                const IconComp = p.icon;
-                
-                // If there's an odd number of pillars (e.g. 5), the last one spans 2 columns
-                const isLastAndOdd = idx === pillars.length - 1 && pillars.length % 2 !== 0;
-                const gridClass = isLastAndOdd ? "col-span-2 md:col-span-2" : "";
-                
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      if (setSelectedCategoryFilter) {
-                        setSelectedCategoryFilter(p.id);
-                      }
-                      setCurrentPage('store');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    aria-label={t('home.hero.explore_pillar', { name: p.name })}
-                    className={`group relative h-[96px] min-[375px]:h-[106px] sm:min-h-[168px] md:h-48 overflow-hidden bg-[#0b0a09] p-2.5 sm:p-5 md:p-6 text-left rtl:text-right transition-[transform,box-shadow] duration-400 hover:shadow-[0_14px_34px_rgba(0,0,0,0.55)] hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between ${gridClass}`}
-                  >
-                    {/* Warm fallback surface so the tile reads as a finished card when no photo loads */}
-                    <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
-
-                    {/* Protected Static Image for OUR SPACE */}
-                    <div className="absolute inset-0 z-0 overflow-hidden">
-                      <img
-                        src={p.img}
-                        alt={p.name}
-                        className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-all duration-400 scale-100 group-hover:scale-[1.03] select-none pointer-events-none"
-                        loading="eager"
-                        onError={(e) => {
-                          const el = e.currentTarget;
-                          const fallback = OUR_SPACE_FALLBACK[p.id];
-                          // Swap a broken bundled file for the local backup once, then hide it.
-                          if (el.dataset.fallbackApplied !== '1' && fallback) {
-                            el.dataset.fallbackApplied = '1';
-                            el.src = fallback;
-                            return;
-                          }
-                          el.style.display = 'none';
-                        }}
-                      />
-                    </div>
-                    
-                    <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10" />
-                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
-
-                    <div className="relative z-20 flex justify-between items-start w-full">
-                      <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold group-hover:text-[#D4AF37] transition-colors mt-0.5 sm:mt-1">
-                        0{idx + 1}
-                      </span>
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <span className="opacity-0 translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-400 text-[#D4AF37] text-[8px] sm:text-[9px] uppercase tracking-widest font-mono hidden sm:inline-block mt-0.5">
-                          {t('home.actions.explore')} &rarr;
-                        </span>
-                        <div className="p-1 sm:p-2 rounded-full bg-black/40 border border-white/10 group-hover:border-[#D4AF37]/50 backdrop-blur-sm transition-all duration-400 group-hover:bg-[#D4AF37]/10 flex items-center justify-center">
-                          <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300 group-hover:text-[#D4AF37] transition-colors" aria-hidden="true" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="relative z-20 mt-auto pt-1 sm:pt-4">
-                      <h3 className="text-white text-[9.5px] min-[375px]:text-[10.5px] sm:text-[13px] md:text-sm font-display uppercase tracking-widest font-bold group-hover:text-[#D4AF37] duration-400 leading-tight block line-clamp-2">
-                        {p.name}
-                      </h3>
-                      <p className="hidden sm:block text-zinc-400 text-[10px] md:text-[11px] font-sans truncate mt-1.5 group-hover:text-zinc-300 transition-colors w-full">
-                        {p.desc}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            {/* Our Spaces depth carousel */}
+            <OurSpacesCarousel
+              pillars={pillars}
+              isAr={isAr}
+              setCurrentPage={setCurrentPage}
+              setSelectedCategoryFilter={setSelectedCategoryFilter}
+              t={t}
+            />
           </div>
 
         </div>
