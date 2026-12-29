@@ -2,6 +2,19 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { BusinessCategory, Product } from './types';
 import { deleteProductFromSupabase, cleanupProductOrphans } from './lib/productSync';
 
+/** Resolve customer-facing product names without silently leaking English into Arabic UI. */
+export function getLocalizedProductName(product: any, language: 'en' | 'ar'): string {
+  if (!product) return language === 'ar' ? 'الاسم غير متوفر بالعربية' : '';
+  if (language === 'ar') {
+    const arabic = [product.title_ar, product.titleAr, product.nameAr, product.name_ar]
+      .find((value) => typeof value === 'string' && value.trim());
+    return arabic ? arabic.trim() : 'الاسم غير متوفر بالعربية';
+  }
+  const english = [product.nameEn, product.name_en, product.name]
+    .find((value) => typeof value === 'string' && value.trim());
+  return english ? english.trim() : '';
+}
+
 // Centralised registry mapping all local asset paths to their high-quality default fallbacks
 export const IMAGE_FALLBACKS: Record<string, string> = {
   // Hero and pillars
@@ -1242,6 +1255,9 @@ export function useGlobalProducts(): Product[] {
       // Handle name translations
       if (p.name_en && !p.nameEn) normalizedProduct.nameEn = p.name_en;
       if (p.name_ar && !p.nameAr) normalizedProduct.nameAr = p.name_ar;
+      if (p.title_ar && !p.titleAr) normalizedProduct.titleAr = p.title_ar;
+      if (p.description_ar && !p.descriptionAr) normalizedProduct.descriptionAr = p.description_ar;
+      if (p.short_description_ar && !p.shortDescriptionAr) normalizedProduct.shortDescriptionAr = p.short_description_ar;
 
       // Product image fields remain authoritative from the server catalog.
       // Local overrides may not replace customer-facing image fields.
