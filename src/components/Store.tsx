@@ -457,7 +457,7 @@ export default React.memo(function Store({
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-[#1a1510] via-[#0d0b08] to-black" />
                     )}
-                    <div className="absolute inset-0 bg-black/75 transition-opacity duration-300 group-hover:bg-black/65" />
+                    <div className="pointer-events-none absolute inset-0 bg-black/75 transition-opacity duration-300 group-hover:bg-black/65" />
                   </div>
 
                   <span
@@ -469,7 +469,7 @@ export default React.memo(function Store({
                   </span>
                   
                   {isActive && (
-                    <div className="absolute inset-0 bg-gradient-to-t from-gold-pure/10 to-transparent pointer-events-none z-10" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-gold-pure/10 to-transparent z-10" />
                   )}
                 </button>
               );

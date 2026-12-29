@@ -60,6 +60,10 @@ export default React.memo(function Navbar({
   React.useEffect(() => {
     setLogoSrc(preferredLogoSrc);
     setLogoLoaded(false);
+    // Guarantee the dark placeholder never stays on top of the crest if onLoad
+    // does not fire (e.g. slow/odd network on a custom domain).
+    const fallbackTimer = window.setTimeout(() => setLogoLoaded(true), 1500);
+    return () => window.clearTimeout(fallbackTimer);
   }, [preferredLogoSrc]);
 
   React.useEffect(() => {
@@ -140,7 +144,7 @@ export default React.memo(function Navbar({
               setCurrentPage('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center cursor-pointer group text-start"
+            className="relative z-20 flex items-center cursor-pointer group text-start"
             aria-label={t('nav.home_aria', { defaultValue: 'Return to Home' })}
           >
             <div className="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 shrink-0 flex items-center justify-center">
@@ -148,7 +152,7 @@ export default React.memo(function Navbar({
                 {/* Gold monogram placeholder: visible until the brand logo has decoded, so no black flash. */}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22),rgba(10,10,10,0)_62%),linear-gradient(145deg,#15120c_0%,#0A0A0A_55%,#050505_100%)] transition-opacity duration-300 ${logoLoaded ? 'opacity-0' : 'opacity-100'}`}
+                  className={`pointer-events-none absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22),rgba(10,10,10,0)_62%),linear-gradient(145deg,#15120c_0%,#0A0A0A_55%,#050505_100%)] transition-opacity duration-300 ${logoLoaded ? 'opacity-0' : 'opacity-100'}`}
                 >
                   <span className="absolute inset-[3px] rounded-full border border-[#D4AF37]/25" />
                   <span className="font-serif text-[15px] sm:text-[19px] md:text-[22px] lg:text-[25px] font-semibold leading-none text-[#D4AF37]/90 select-none">Z</span>
@@ -163,7 +167,7 @@ export default React.memo(function Navbar({
                   decoding="async"
                   onLoad={() => setLogoLoaded(true)}
                   onError={handleLogoError}
-                  className={`zoal-logo-mark relative z-10 w-full h-full object-contain select-none pointer-events-none shrink-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03] ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
+                  className="zoal-logo-mark relative z-20 w-full h-full object-contain select-none pointer-events-none shrink-0 opacity-100 transition-transform duration-500 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                 />
               </div>
             </div>
