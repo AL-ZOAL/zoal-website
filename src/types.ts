@@ -68,6 +68,9 @@ export interface Product {
   popular?: boolean;
   nameEn?: string;
   nameAr?: string;
+  titleAr?: string;
+  descriptionAr?: string;
+  shortDescriptionAr?: string;
   shortDescription?: string;
   highlights?: string;
   ingredients?: string;
