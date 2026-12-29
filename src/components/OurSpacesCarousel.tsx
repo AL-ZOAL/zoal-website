@@ -1,6 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Coffee, Shirt, Cookie, ShoppingBag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import {
+  AUTOPLAY_INTERVAL_MS,
+  SWIPE_THRESHOLD_PX,
+  goNextIndex,
+  goPrevIndex,
+  arrowKeyAction,
+  swipeAction,
+  computeDiff,
+  depthTransform,
+  isActive as isActiveDiff,
+  isAdjacent as isAdjacentDiff,
+  isFar as isFarDiff,
+} from '../lib/ourSpacesCarousel';
 
 const OUR_SPACE_STATIC = {
   coffee: '/assets/our-space/coffee.webp',
@@ -41,8 +54,122 @@ interface OurSpacesCarouselProps {
   t: (key: string, opts?: any) => string;
 }
 
-const AUTOPLAY_INTERVAL_MS = 3800;
-const SWIPE_THRESHOLD_PX = 40;
+// Reusable card rendering for both the reduced-motion grid and the depth stage.
+interface SpaceCardProps {
+  pillar: OurSpacesPillar;
+  index: number;
+  variant: 'grid' | 'stage';
+  isAr: boolean;
+  t: (key: string, opts?: any) => string;
+  isActive?: boolean;
+  isAdjacent?: boolean;
+  isFar?: boolean;
+  onActivate?: () => void;
+  onClick?: () => void;
+}
+
+function SpaceCard({
+  pillar,
+  index,
+  variant,
+  isAr,
+  t,
+  isActive = false,
+  isAdjacent = false,
+  isFar = false,
+  onActivate,
+  onClick,
+}: SpaceCardProps) {
+  const IconComp = pillar.icon;
+  if (variant === 'grid') {
+    return (
+      <button
+        onClick={onClick}
+        aria-label={t('home.hero.explore_pillar', { name: pillar.name })}
+        className="group relative h-[96px] min-[375px]:h-[106px] sm:min-h-[168px] md:h-48 overflow-hidden bg-[#0b0a09] p-2.5 sm:p-5 md:p-6 text-left rtl:text-right cursor-pointer flex flex-col justify-between border border-white/5"
+      >
+        <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          <img
+            src={pillar.img}
+            alt={pillar.name}
+            className="w-full h-full object-cover opacity-70 select-none pointer-events-none"
+            loading="lazy"
+            onError={(e) => {
+              const el = e.currentTarget;
+              const fb = OUR_SPACE_FALLBACK[pillar.id];
+              if (el.dataset.fallbackApplied !== '1' && fb) {
+                el.dataset.fallbackApplied = '1';
+                el.src = fb;
+                return;
+              }
+              el.style.display = 'none';
+            }}
+          />
+        </div>
+        <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10 pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
+        <div className="relative z-20 flex justify-between items-start w-full">
+          <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold">0{index + 1}</span>
+          <div className="p-1 sm:p-2 rounded-full bg-black/40 border border-white/10 flex items-center justify-center">
+            <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300" aria-hidden="true" />
+          </div>
+        </div>
+        <div className="relative z-20 mt-auto pt-1 sm:pt-4">
+          <h3 className="text-white text-[9.5px] min-[375px]:text-[10.5px] sm:text-[13px] md:text-sm font-display uppercase tracking-widest font-bold leading-tight block line-clamp-2">{pillar.name}</h3>
+          <p className="hidden sm:block text-zinc-400 text-[10px] md:text-[11px] font-sans truncate mt-1.5 w-full">{pillar.desc}</p>
+        </div>
+      </button>
+    );
+  }
+
+  // stage variant
+  return (
+    <button
+      onClick={onClick}
+      aria-label={t('home.hero.explore_pillar', { name: pillar.name })}
+      className={`group relative w-full aspect-[3/4] sm:aspect-[4/5] overflow-hidden bg-[#0b0a09] p-3 sm:p-5 text-left rtl:text-right cursor-pointer flex flex-col justify-between border border-white/10 ${isActive ? 'shadow-[0_20px_60px_rgba(0,0,0,0.6)]' : ''}`}
+      style={{ minHeight: 220 }}
+    >
+      <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        <img
+          src={pillar.img}
+          alt={pillar.name}
+          className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-all duration-400 scale-100 group-hover:scale-[1.03] select-none pointer-events-none"
+          loading="eager"
+          onError={(e) => {
+            const el = e.currentTarget;
+            const fb = OUR_SPACE_FALLBACK[pillar.id];
+            if (el.dataset.fallbackApplied !== '1' && fb) {
+              el.dataset.fallbackApplied = '1';
+              el.src = fb;
+              return;
+            }
+            el.style.display = 'none';
+          }}
+        />
+      </div>
+      <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10 pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
+      {isAdjacent || isFar ? (
+        <div className="absolute inset-0 z-10 bg-black/30 pointer-events-none" />
+      ) : null}
+
+      <div className="relative z-20 flex justify-between items-start w-full">
+        <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold">0{index + 1}</span>
+        <div className="p-1 sm:p-2 rounded-full bg-black/40 border border-white/10 flex items-center justify-center">
+          <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300" aria-hidden="true" />
+        </div>
+      </div>
+
+      <div className="relative z-20 mt-auto pt-1 sm:pt-4">
+        <h3 className="text-white text-[9.5px] sm:text-[13px] md:text-sm font-display uppercase tracking-widest font-bold leading-tight block line-clamp-2">{pillar.name}</h3>
+        <p className="hidden sm:block text-zinc-400 text-[10px] md:text-[11px] font-sans truncate mt-1.5 w-full">{pillar.desc}</p>
+      </div>
+    </button>
+  );
+}
 
 export default function OurSpacesCarousel({
   pillars,
@@ -71,11 +198,11 @@ export default function OurSpacesCarousel({
   }, []);
 
   const goNext = useCallback(() => {
-    setActive((prev) => (prev + 1) % count);
+    setActive((prev) => goNextIndex(prev, count));
   }, [count]);
 
   const goPrev = useCallback(() => {
-    setActive((prev) => (prev - 1 + count) % count);
+    setActive((prev) => goPrevIndex(prev, count));
   }, [count]);
 
   // Autoplay (gentle) — disabled under reduced motion or when paused.
@@ -90,15 +217,11 @@ export default function OurSpacesCarousel({
   // Keyboard navigation.
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        if (isAr) goPrev();
-        else goNext();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        if (isAr) goNext();
-        else goPrev();
-      }
+      const action = arrowKeyAction(e.key, isAr);
+      if (!action) return;
+      e.preventDefault();
+      if (action === 'next') goNext();
+      else goPrev();
     },
     [isAr, goNext, goPrev]
   );
@@ -118,17 +241,10 @@ export default function OurSpacesCarousel({
     const delta = dragDeltaX.current;
     dragStartX.current = null;
     dragDeltaX.current = 0;
-    // In RTL, swipe direction is inverted.
-    const threshold = SWIPE_THRESHOLD_PX;
-    if (Math.abs(delta) < threshold) return;
-    const swipeRight = delta > 0;
-    if (isAr) {
-      if (swipeRight) goPrev();
-      else goNext();
-    } else {
-      if (swipeRight) goPrev();
-      else goNext();
-    }
+    const action = swipeAction(delta, SWIPE_THRESHOLD_PX);
+    if (!action) return;
+    if (action === 'next') goNext();
+    else goPrev();
   };
 
   const handlePillarClick = (pillar: OurSpacesPillar) => {
@@ -139,14 +255,7 @@ export default function OurSpacesCarousel({
 
   // Position helpers for depth stacking.
   const positions = useMemo(() => {
-    // Returns offset from active for each index: -2,-1,0,1,2 (wrapped).
-    return pillars.map((_, i) => {
-      let diff = i - active;
-      // wrap to shortest path
-      if (diff > count / 2) diff -= count;
-      if (diff < -count / 2) diff += count;
-      return diff;
-    });
+    return pillars.map((_, i) => computeDiff(i, active, count));
   }, [pillars, active, count]);
 
   const dir = isAr ? 'rtl' : 'ltr';
@@ -156,35 +265,17 @@ export default function OurSpacesCarousel({
     return (
       <div dir={dir} className="w-full">
         <div className="grid grid-cols-2 gap-2 sm:gap-4">
-          {pillars.map((p, idx) => {
-            const IconComp = p.icon;
-            return (
-              <button
-                key={p.id}
-                onClick={() => handlePillarClick(p)}
-                aria-label={t('home.hero.explore_pillar', { name: p.name })}
-                className="group relative h-[96px] min-[375px]:h-[106px] sm:min-h-[168px] md:h-48 overflow-hidden bg-[#0b0a09] p-2.5 sm:p-5 md:p-6 text-left rtl:text-right cursor-pointer flex flex-col justify-between border border-white/5"
-              >
-                <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
-                <div className="absolute inset-0 z-0 overflow-hidden">
-                  <img src={p.img} alt={p.name} className="w-full h-full object-cover opacity-70 select-none pointer-events-none" loading="lazy"
-                    onError={(e) => { const el = e.currentTarget; const fb = OUR_SPACE_FALLBACK[p.id]; if (el.dataset.fallbackApplied !== '1' && fb) { el.dataset.fallbackApplied = '1'; el.src = fb; return; } el.style.display = 'none'; }} />
-                </div>
-                <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10 pointer-events-none" />
-                <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
-                <div className="relative z-20 flex justify-between items-start w-full">
-                  <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold">0{idx + 1}</span>
-                  <div className="p-1 sm:p-2 rounded-full bg-black/40 border border-white/10 flex items-center justify-center">
-                    <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300" aria-hidden="true" />
-                  </div>
-                </div>
-                <div className="relative z-20 mt-auto pt-1 sm:pt-4">
-                  <h3 className="text-white text-[9.5px] min-[375px]:text-[10.5px] sm:text-[13px] md:text-sm font-display uppercase tracking-widest font-bold leading-tight block line-clamp-2">{p.name}</h3>
-                  <p className="hidden sm:block text-zinc-400 text-[10px] md:text-[11px] font-sans truncate mt-1.5 w-full">{p.desc}</p>
-                </div>
-              </button>
-            );
-          })}
+          {pillars.map((p, idx) => (
+            <SpaceCard
+              key={p.id}
+              pillar={p}
+              index={idx}
+              variant="grid"
+              isAr={isAr}
+              t={t}
+              onClick={() => handlePillarClick(p)}
+            />
+          ))}
         </div>
       </div>
     );
@@ -214,25 +305,13 @@ export default function OurSpacesCarousel({
       {/* Stage */}
       <div className="relative mx-auto w-full max-w-full" style={{ height: 300 }}>
         {pillars.map((p, i) => {
-          const IconComp = p.icon;
           const diff = positions[i];
-          const isActive = diff === 0;
-          const isAdjacent = Math.abs(diff) === 1;
-          const isFar = Math.abs(diff) >= 2;
+          const activeCard = isActiveDiff(diff);
+          const adjacent = isAdjacentDiff(diff);
+          const far = isFarDiff(diff);
 
           // Transform values based on depth.
-          let translateX = 0;
-          let scale = 1;
-          let opacity = 1;
-          let zIndex = 30;
-          if (diff === -1) { translateX = isAr ? 55 : -55; scale = 0.86; opacity = 0.62; zIndex = 20; }
-          else if (diff === 1) { translateX = isAr ? -55 : 55; scale = 0.86; opacity = 0.62; zIndex = 10; }
-          else if (diff === -2) { translateX = isAr ? 95 : -95; scale = 0.72; opacity = 0.32; zIndex = 5; }
-          else if (diff === 2) { translateX = isAr ? -95 : 95; scale = 0.72; opacity = 0.32; zIndex = 5; }
-          else if (diff !== 0) { translateX = diff > 0 ? 120 : -120; scale = 0.6; opacity = 0; zIndex = 5; }
-
-          // Only render cards near active to avoid overflow; far ones hidden.
-          const hidden = isFar && opacity <= 0.32 ? false : false;
+          const { translateX, scale, opacity, zIndex } = depthTransform(diff, isAr);
 
           return (
             <div
@@ -242,64 +321,29 @@ export default function OurSpacesCarousel({
                 transform: `translate(-50%, -50%) translateX(${translateX}%) scale(${scale})`,
                 opacity,
                 zIndex,
-                pointerEvents: isActive ? 'auto' : 'none',
+                pointerEvents: activeCard ? 'auto' : 'none',
                 width: '62%',
                 maxWidth: 260,
               }}
-              aria-hidden={!isActive}
+              aria-hidden={!activeCard}
             >
-              <button
-                onClick={() => (isActive ? handlePillarClick(p) : setActive(i))}
-                aria-label={t('home.hero.explore_pillar', { name: p.name })}
-                className={`group relative w-full aspect-[3/4] sm:aspect-[4/5] overflow-hidden bg-[#0b0a09] p-3 sm:p-5 text-left rtl:text-right cursor-pointer flex flex-col justify-between border border-white/10 ${isActive ? 'shadow-[0_20px_60px_rgba(0,0,0,0.6)]' : ''}`}
-                style={{ minHeight: 220 }}
-              >
-                {/* Warm fallback surface */}
-                <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
-                {/* Image */}
-                <div className="absolute inset-0 z-0 overflow-hidden">
-                  <img
-                    src={p.img}
-                    alt={p.name}
-                    className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-all duration-400 scale-100 group-hover:scale-[1.03] select-none pointer-events-none"
-                    loading="eager"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      const fb = OUR_SPACE_FALLBACK[p.id];
-                      if (el.dataset.fallbackApplied !== '1' && fb) {
-                        el.dataset.fallbackApplied = '1';
-                        el.src = fb;
-                        return;
-                      }
-                      el.style.display = 'none';
-                    }}
-                  />
-                </div>
-                {/* Decorative overlays — pointer-events-none */}
-                <div className="absolute inset-x-0 bottom-0 h-[88%] bg-gradient-to-t from-black via-black/70 to-transparent z-10 pointer-events-none" />
-                <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/60 via-black/15 to-transparent z-10 pointer-events-none" />
-                {isAdjacent || isFar ? (
-                  <div className="absolute inset-0 z-10 bg-black/30 pointer-events-none" />
-                ) : null}
-
-                <div className="relative z-20 flex justify-between items-start w-full">
-                  <span className="text-[9px] sm:text-[10px] font-mono tracking-widest text-[#D4AF37]/80 font-bold">0{i + 1}</span>
-                  <div className="p-1 sm:p-2 rounded-full bg-black/40 border border-white/10 flex items-center justify-center">
-                    <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-300" aria-hidden="true" />
-                  </div>
-                </div>
-
-                <div className="relative z-20 mt-auto pt-1 sm:pt-4">
-                  <h3 className="text-white text-[9.5px] sm:text-[13px] md:text-sm font-display uppercase tracking-widest font-bold leading-tight block line-clamp-2">{p.name}</h3>
-                  <p className="hidden sm:block text-zinc-400 text-[10px] md:text-[11px] font-sans truncate mt-1.5 w-full">{p.desc}</p>
-                </div>
-              </button>
+              <SpaceCard
+                pillar={p}
+                index={i}
+                variant="stage"
+                isAr={isAr}
+                t={t}
+                isActive={activeCard}
+                isAdjacent={adjacent}
+                isFar={far}
+                onClick={() => (activeCard ? handlePillarClick(p) : setActive(i))}
+              />
             </div>
           );
         })}
       </div>
 
-      {/* No pause/play button and no progress dots per requirements. */}
+      {/* No transport controls or progress indicators per requirements. */}
     </div>
   );
 }
