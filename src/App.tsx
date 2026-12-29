@@ -14,6 +14,7 @@ import Hero from './components/Hero';
 import Scrolltelling from './components/Scrolltelling';
 import { SafeImage, useGlobalProducts, resolveProductImage } from './imageRegistry';
 import Footer from './components/Footer';
+import WhatsAppToggle from './components/WhatsAppToggle';
 import { formatCurrency } from './utils';
 import { LUX_EASE } from './lib/motion';
 import { supabaseClient } from './lib/supabaseClient';
@@ -2055,6 +2056,24 @@ function AppContent() {
       {/* BOUTIQUE FOOTER SECTOR */}
       {currentPage !== 'admin' && (
         <Footer setCurrentPage={handleSetCurrentPage} setSelectedCategoryFilter={setSelectedCategoryFilter} />
+      )}
+
+      {currentPage !== 'admin' && (
+        <WhatsAppToggle
+          isAr={i18n.language === 'ar'}
+          phone={settings.phone}
+          currentPage={currentPage}
+          isStorePage={currentPage === 'store' && !selectedProduct}
+          productName={
+            selectedProduct
+              ? t(`products.${selectedProduct.id}.name`, {
+                  defaultValue:
+                    (i18n.language === 'ar' && (selectedProduct as any).nameAr) ||
+                    selectedProduct.name,
+                })
+              : undefined
+          }
+        />
       )}
 
       {/* PRIVILEGED LOGIN MODAL */}

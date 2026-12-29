@@ -806,3 +806,35 @@ html {
     transform: none !important;
   }
 }
+
+/* WhatsApp toggle heartbeat: a small double-beat ring, paused on hover/focus. */
+@keyframes zoalWhatsAppHeartbeat {
+  0%, 52%, 100% { transform: scale(1); opacity: 0.55; }
+  9% { transform: scale(1.16); opacity: 0.95; }
+  18% { transform: scale(1); opacity: 0.6; }
+  27% { transform: scale(1.1); opacity: 0.85; }
+  36% { transform: scale(1); opacity: 0.55; }
+}
+
+.zoal-whatsapp-ring {
+  animation: zoalWhatsAppHeartbeat 2.6s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.zoal-whatsapp-toggle:hover .zoal-whatsapp-ring,
+.zoal-whatsapp-toggle:focus-visible .zoal-whatsapp-ring {
+  animation-play-state: paused;
+}
+
+/* Keep the floating button out of the way while the cookie banner or settings modal is open. */
+#root:has(#zoal-cookie-consent-banner) .zoal-whatsapp-toggle,
+#root:has(#zoal-cookie-preferences-modal) .zoal-whatsapp-toggle {
+  display: none !important;
+}
+
+@media print {
+  .zoal-whatsapp-toggle {
+    display: none !important;
+  }
+}
