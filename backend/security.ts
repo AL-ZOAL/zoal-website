@@ -339,8 +339,11 @@ async function fetchLiveSitemapProductIds(supabaseUrl: string, key: string): Pro
  const ids: string[] = [];
  for (const row of rows) {
   if (!isProductRowPublic(row)) continue;
-  const data = row.data && typeof row.data === 'object' ? row.data : {};
-  if (!isProductSeoIndexable(data, row.price)) continue;
+  let data: any = row.data && typeof row.data === 'object' ? row.data : {};
+  if (typeof row.data === 'string') {
+   try { data = JSON.parse(row.data); } catch { data = {}; }
+  }
+  if (!data || typeof data !== 'object' || !isProductSeoIndexable(data, row.price)) continue;
   const id = String(row.friendly_id || data.friendly_id || data.id || row.id || '').trim();
   if (id) ids.push(id);
  }
