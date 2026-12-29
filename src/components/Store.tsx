@@ -6,7 +6,7 @@ import { Product, BusinessCategory } from '../types';
 import ScrollZoomImage from './ScrollZoomImage';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { SafeImage, useGlobalProductsWithStatus, useGlobalImages, resolveProductImage, normalizeCategory } from '../imageRegistry';
+import { SafeImage, useGlobalProductsWithStatus, useGlobalImages, resolveProductImage, normalizeCategory, getLocalizedProductName } from '../imageRegistry';
 import { formatCurrency, arabicProductDescription } from '../utils';
 import { categoryApi } from '../lib/categoryApi';
 import { CATEGORY_CONTENT } from '../lib/categoryContent';
@@ -719,7 +719,7 @@ export default React.memo(function Store({
                           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onProductSelect(product); }}
                           className="hover:text-gold-pure transition-colors"
                         >
-                          {i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}
+                          {getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}
                         </a>
                       </h3>
                       <p className="hidden sm:block text-zinc-500 text-[10px] sm:text-[10.5px] font-sans mt-1 sm:mt-1 line-clamp-2 leading-snug font-light sm:min-h-0">
@@ -782,7 +782,7 @@ export default React.memo(function Store({
                     {t(`store.category.${quickViewProduct.category}`, { defaultValue: quickViewProduct.category.replace('_', ' ') })}
                   </span>
                   <h3 className="text-white text-base sm:text-lg font-display uppercase tracking-widest font-semibold mt-2">
-                    {i18n.language === 'ar' ? (quickViewProduct.title_ar || quickViewProduct.nameAr || t(`products.${quickViewProduct.id}.name`, { defaultValue: quickViewProduct.name })) : (quickViewProduct.nameEn || quickViewProduct.name)}
+                    {getLocalizedProductName(quickViewProduct, i18n.language === 'ar' ? 'ar' : 'en')}
                   </h3>
                   <p className="text-gold-pure font-sans text-xs tracking-normal mt-1 tabular-nums-fix">
                     {formatCurrency(quickViewProduct.price)} {t('app.sar')}
