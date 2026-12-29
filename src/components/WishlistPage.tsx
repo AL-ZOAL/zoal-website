@@ -420,7 +420,7 @@ export default function WishlistPage({
                     >
                       <SafeImage
                         product={p}
-                        alt={p.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : (i18n.language === 'ar' ? t(`products.${p.id}.name`, { defaultValue: p.name }) : p.name)}
+                        alt={p.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(p, i18n.language === 'ar' ? 'ar' : 'en')}
                         className="w-full h-full object-cover"
                         containerClassName="w-full h-full relative"
                       />
