@@ -10,6 +10,10 @@ import {
 
 // Keep SEO tests offline: the static catalog and default branding are enough.
 process.env.DATABASE_URL = '';
+process.env.SUPABASE_URL = '';
+process.env.NEXT_PUBLIC_SUPABASE_URL = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.supabase_service_role = '';
 const { injectServerSEO } = await import('../backend/seo.ts');
 const { serveSitemapXml } = await import('../backend/security.ts');
 const { ZOAL_SOCIAL_PROFILES } = await import('../src/constants.ts');
@@ -268,5 +272,9 @@ test('sitemap lists English and Arabic product and article URLs', async () => {
   }
   assert.doesNotMatch(xml, /<lastmod>/);
 
-  // Static sitemap file is a build artifact; dynamic sitemap is authoritative.
+  const staticSitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+  const locationsFrom = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  const staticLocations = locationsFrom(staticSitemap);
+  const dynamicLocations = locationsFrom(xml);
+  assert.deepEqual(staticLocations, dynamicLocations, 'static sitemap should match dynamic sitemap');
 });

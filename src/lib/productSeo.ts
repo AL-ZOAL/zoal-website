@@ -29,7 +29,6 @@ type ProductSeoRecord = {
 };
 
 const PUBLIC_STATUSES = new Set(['', 'active', 'published', 'publish', 'live', 'enabled']);
-const NON_PUBLIC_STATUSES = new Set(['draft', 'inactive', 'archived', 'deleted', 'hidden', 'disabled', 'pending']);
 const APPROVED_REVIEW_STATES = new Set(['', 'approved', 'published', 'live', 'ok']);
 const APPROVED_MEDIA_STATES = new Set(['', 'approved', 'published', 'live', 'ok', 'ready']);
 const APPROVED_VISIBILITY_STATES = new Set(['', 'public', 'visible', 'live']);
@@ -74,8 +73,7 @@ export function getProductImageUrls(product: ProductSeoRecord | null | undefined
 export function isProductRecordPublic(product: ProductSeoRecord | null | undefined): boolean {
   if (!product) return false;
   const status = normalizeState(product.status);
-  if (NON_PUBLIC_STATUSES.has(status)) return false;
-  if (!PUBLIC_STATUSES.has(status) && status !== '') return false;
+  if (status !== '' && !PUBLIC_STATUSES.has(status)) return false;
   if (product.published === false) return false;
   if (product.is_active === false || product.isActive === false) return false;
   const visibility = normalizeState(product.public_visibility ?? product.publicVisibility ?? product.visibility);
@@ -93,8 +91,6 @@ export function isProductMediaApproved(product: ProductSeoRecord | null | undefi
   if (!APPROVED_MEDIA_STATES.has(imageUrlState)) return false;
   const uploadState = normalizeState(product.upload_state ?? product.uploadState);
   if (uploadState !== '' && !APPROVED_MEDIA_STATES.has(uploadState)) return false;
-  const publicVisibility = normalizeState(product.public_visibility ?? product.publicVisibility);
-  if (publicVisibility !== '' && !APPROVED_VISIBILITY_STATES.has(publicVisibility)) return false;
   return getProductImageUrls(product).length > 0;
 }
 
