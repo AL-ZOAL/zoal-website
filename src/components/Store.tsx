@@ -714,7 +714,13 @@ export default React.memo(function Store({
                   <div className="px-2 py-2 sm:px-2.5 sm:py-2 text-left rtl:text-right flex flex-col justify-between flex-grow">
                     <div>
                       <h3 className="font-display font-medium text-[8.5px] sm:text-[11.5px] leading-tight sm:leading-tight uppercase tracking-wider sm:tracking-wider text-white group-hover:text-gold-pure duration-300 line-clamp-2 mb-0 z-10 relative">
-                        {i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}
+                        <a
+                          href={localizedPath(`/store?product=${encodeURIComponent(product.id)}`, i18n.language === 'ar' ? 'ar' : 'en')}
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onProductSelect(product); }}
+                          className="hover:text-gold-pure transition-colors"
+                        >
+                          {i18n.language === 'ar' ? (product.title_ar || product.nameAr || t(`products.${product.id}.name`, { defaultValue: product.name })) : (product.nameEn || product.name)}
+                        </a>
                       </h3>
                       <p className="hidden sm:block text-zinc-500 text-[10px] sm:text-[10.5px] font-sans mt-1 sm:mt-1 line-clamp-2 leading-snug font-light sm:min-h-0">
                         {i18n.language === 'ar'

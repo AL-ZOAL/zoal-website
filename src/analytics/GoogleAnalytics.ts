@@ -5,10 +5,12 @@ declare global {
   }
 }
 
+import { canLoadAnalytics } from './guard';
+
 let isGoogleAnalyticsInitialized = false;
 
 export function initializeGoogleAnalytics(measurementId?: string): void {
-  if (isGoogleAnalyticsInitialized) return;
+  if (isGoogleAnalyticsInitialized || !canLoadAnalytics()) return;
 
   const activeId = measurementId || import.meta.env.VITE_GOOGLE_ANALYTICS_ID;
   if (!activeId) {

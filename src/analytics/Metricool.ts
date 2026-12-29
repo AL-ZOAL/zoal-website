@@ -6,10 +6,11 @@ declare global {
   }
 }
 
-let isMetricoolInitialized = false;
+import { canLoadAnalytics } from './guard';
 
+let isMetricoolInitialized = false;
 export function initializeMetricool(): void {
-  if (isMetricoolInitialized) {
+  if (isMetricoolInitialized || !canLoadAnalytics()) {
     return;
   }
 

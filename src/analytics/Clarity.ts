@@ -4,10 +4,12 @@ declare global {
   }
 }
 
+import { canLoadAnalytics } from './guard';
+
 let isClarityInitialized = false;
 
 export function initializeClarity(projectId?: string): void {
-  if (isClarityInitialized) return;
+  if (isClarityInitialized || !canLoadAnalytics()) return;
 
   const activeId = projectId || import.meta.env.VITE_CLARITY_ID;
   if (!activeId) {

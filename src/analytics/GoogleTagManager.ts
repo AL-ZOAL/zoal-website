@@ -1,4 +1,5 @@
 import { supabaseClient } from '../lib/supabaseClient';
+import { canLoadAnalytics, hasAnalyticsConsent } from './guard';
 
 declare global {
   interface Window {
@@ -11,16 +12,7 @@ let isGoogleTagManagerLoaded = false;
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]{5,10}$/;
 
 function hasAnalyticsOrMarketingConsent(): boolean {
-  try {
-    const raw = localStorage.getItem('zoal_cookie_preferences');
-    if (!raw) return false;
-    const preferences = JSON.parse(raw);
-    return preferences?.accepted === true && (
-      preferences?.analytics === true || preferences?.marketing === true
-    );
-  } catch {
-    return false;
-  }
+  return hasAnalyticsConsent();
 }
 
 async function getPersistedGtmContainerId(): Promise<string> {
@@ -44,7 +36,7 @@ async function getPersistedGtmContainerId(): Promise<string> {
 
 export async function initializeGoogleTagManager(): Promise<void> {
   if (typeof window === 'undefined' || isGoogleTagManagerLoaded) return;
-  if (!hasAnalyticsOrMarketingConsent()) return;
+  if (!canLoadAnalytics()) return;
 
   const containerId = await getPersistedGtmContainerId();
   if (!containerId || document.getElementById('zoal-gtm-loader')) return;

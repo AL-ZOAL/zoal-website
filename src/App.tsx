@@ -1456,7 +1456,7 @@ function AppContent() {
           onAddToCart={handleAddToCart}
           onToggleWishlist={handleToggleWishlist}
           wishlist={wishlist}
-          setCurrentPage={setCurrentPage}
+          setCurrentPage={handleSetCurrentPage}
           onProductSelect={openProduct}
           currentUser={currentUser}
           orders={orders}
@@ -1469,7 +1469,7 @@ function AppContent() {
               
               {/* Cinematic hero section */}
               <Hero
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 setSelectedCategoryFilter={(cat) => {
                   setSelectedCategoryFilter(cat);
                   navigateTo('store');
@@ -1478,7 +1478,7 @@ function AppContent() {
 
               {/* Scrollable Story walkthroughs */}
               <Scrolltelling 
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 setSelectedCategoryFilter={setSelectedCategoryFilter}
               />
 
@@ -1568,7 +1568,13 @@ function AppContent() {
                             <div className="p-3.5 flex-grow flex flex-col justify-between">
                               <div>
                                 <h3 className="text-white text-[11px] font-display uppercase tracking-widest font-semibold group-hover:text-gold-pure duration-300 line-clamp-2">
-                                  {t(`products.${item.id}.name`, { defaultValue: item.name })}
+                                  <a
+                                    href={localizedPath(`/store?product=${encodeURIComponent(item.id)}`, i18n.language === 'ar' ? 'ar' : 'en')}
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); openProduct(item); }}
+                                    className="hover:text-gold-pure transition-colors"
+                                  >
+                                    {t(`products.${item.id}.name`, { defaultValue: item.name })}
+                                  </a>
                                 </h3>
                                 <p className="text-zinc-500 text-[10.5px] mt-1.5 leading-relaxed line-clamp-2">
                                   {t(`products.${item.id}.description`, { defaultValue: item.description })}
@@ -1630,7 +1636,13 @@ function AppContent() {
                         <div className="p-5 flex-grow flex flex-col justify-between">
                           <div>
                             <h3 className="text-white text-xs font-display uppercase tracking-widest font-semibold group-hover:text-gold-pure duration-300 line-clamp-2">
-                              {t(`products.${item.id}.name`, { defaultValue: item.name })}
+                              <a
+                                href={localizedPath(`/store?product=${encodeURIComponent(item.id)}`, i18n.language === 'ar' ? 'ar' : 'en')}
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); openProduct(item); }}
+                                className="hover:text-gold-pure transition-colors"
+                              >
+                                {t(`products.${item.id}.name`, { defaultValue: item.name })}
+                              </a>
                             </h3>
                             <p className="text-zinc-500 text-[10.5px] mt-1.5 leading-relaxed line-clamp-2">
                               {t(`products.${item.id}.description`, { defaultValue: item.description })}
@@ -1673,7 +1685,7 @@ function AppContent() {
           {currentPage === 'portfolio' && (
             <div className="max-w-full min-w-0">
               <Portfolio 
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 setSelectedCategoryFilter={setSelectedCategoryFilter}
                 onProductSelect={(prod) => {
                   openProduct(prod);
@@ -1728,7 +1740,7 @@ function AppContent() {
           {/* FREQUENTLY ASKED QUESTIONS VIEW */}
           {currentPage === 'faq' && (
             <div className="overflow-x-hidden max-w-full min-w-0">
-              <FAQ setCurrentPage={setCurrentPage} />
+              <FAQ setCurrentPage={handleSetCurrentPage} />
             </div>
           )}
 
@@ -1787,7 +1799,7 @@ function AppContent() {
                   onToggleWishlist={handleToggleWishlist}
                   onSelectProduct={openProduct}
                   onAddToCart={handleAddToCart}
-                  setCurrentPage={setCurrentPage}
+                  setCurrentPage={handleSetCurrentPage}
                   deliveryZones={deliveryZones}
                   onUpdateDeliveryZones={setDeliveryZones}
                   currentPage={currentPage}
@@ -1799,7 +1811,7 @@ function AppContent() {
               ) : (
                 <TrackOrder 
                   orders={orders} 
-                  setCurrentPage={setCurrentPage} 
+                  setCurrentPage={handleSetCurrentPage} 
                 />
               )}
             </div>
@@ -1809,7 +1821,7 @@ function AppContent() {
           {currentPage === '404' && (
             <div className="overflow-x-hidden max-w-full min-w-0">
               <NotFound 
-                setCurrentPage={setCurrentPage} 
+                setCurrentPage={handleSetCurrentPage} 
                 onProductSelect={openProduct} 
                 setSelectedCategoryFilter={setSelectedCategoryFilter} 
               />
@@ -1827,7 +1839,7 @@ function AppContent() {
                 setCouponCode={setCouponCode}
                 discountPercent={discountPercent}
                 setDiscountPercent={setDiscountPercent}
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 onSelectProduct={(prod) => {
                   openProduct(prod);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1926,7 +1938,7 @@ function AppContent() {
                 onToggleWishlist={handleToggleWishlist}
                 onSelectProduct={openProduct}
                 onAddToCart={handleAddToCart}
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 deliveryZones={deliveryZones}
                 onUpdateDeliveryZones={setDeliveryZones}
                 onUpdateCurrentUser={setCurrentUser}
@@ -1956,7 +1968,7 @@ function AppContent() {
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={handleAddToCart}
                 onSelectProduct={openProduct}
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
               />
             </div>
           )}
@@ -1973,7 +1985,7 @@ function AppContent() {
                   setOrders={setOrders}
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onLogout={handleLogout}
-                  setCurrentPage={setCurrentPage}
+                  setCurrentPage={handleSetCurrentPage}
                   initialTab={adminSubTab}
                   notificationEngine={notificationEngine}
                   onOpenNotifications={handleOpenNotifications}
@@ -2022,8 +2034,8 @@ function AppContent() {
                   setDashboardSubTab('overview');
                   navigateTo('dashboard');
                 }}
-                onCancel={() => setCurrentPage('home')}
-                setCurrentPage={setCurrentPage}
+                onCancel={() => navigateTo('home')}
+                setCurrentPage={handleSetCurrentPage}
                 onViewChange={(view) => {
                   if (view === 'register') {
                     navigateTo('register');
@@ -2042,7 +2054,7 @@ function AppContent() {
 
       {/* BOUTIQUE FOOTER SECTOR */}
       {currentPage !== 'admin' && (
-        <Footer setCurrentPage={navigateTo} setSelectedCategoryFilter={setSelectedCategoryFilter} />
+        <Footer setCurrentPage={handleSetCurrentPage} setSelectedCategoryFilter={setSelectedCategoryFilter} />
       )}
 
       {/* PRIVILEGED LOGIN MODAL */}
@@ -2106,7 +2118,7 @@ function AppContent() {
                   navigateTo('dashboard');
                 }}
                 onCancel={() => setAuthModalOpen(false)}
-                setCurrentPage={setCurrentPage}
+                setCurrentPage={handleSetCurrentPage}
                 onViewChange={setAuthModalView}
               />
             </Suspense>
@@ -2117,7 +2129,7 @@ function AppContent() {
 
       {/* Global Notification Hub (Single Source of Truth) */}
       <GlobalNotificationRenderer 
-        setCurrentPage={setCurrentPage}
+        setCurrentPage={handleSetCurrentPage}
         setInitialDashboardTab={setDashboardSubTab}
       />
 

@@ -3,6 +3,9 @@ import { createHash } from 'crypto';
 import { isTrustedOrigin } from './csrf_origin.ts';
 import { localizedPath } from '../src/lib/languageUrls.ts';
 import { PRODUCTS, ARTICLES } from '../src/data.ts';
+import { isProductRowPublic } from '../src/lib/productVisibility.ts';
+import { isProductSeoIndexable } from '../src/lib/productSeo.ts';
+import { SEO_SITE_ORIGIN } from '../src/lib/seoConfig.ts';
 
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
  const isProd = process.env.NODE_ENV === 'production';
@@ -257,15 +260,13 @@ function requestProtocol(req: Request): string {
  return req.secure ? 'https' : 'http';
 }
 
-export function serveRobotsTxt(req: Request, res: Response) {
- const host = req.headers.host || 'www.alzoal.sa';
- const protocol = requestProtocol(req);
+export function serveRobotsTxt(_req: Request, res: Response) {
  const robots = [
  'User-agent: *',
  'Allow: /',
  ...PRIVATE_ROUTES.map((route) => `Disallow: ${route}`),
  '',
- `Sitemap: ${protocol}://${host}/sitemap.xml`
+ `Sitemap: ${SEO_SITE_ORIGIN}/sitemap.xml`
  ].join('\n');
  res.header('Content-Type', 'text/plain; charset=utf-8');
  res.header('Cache-Control', 'public, max-age=3600');
@@ -281,11 +282,14 @@ function escapeXml(value: string): string {
   .replace(/'/g, '&apos;');
 }
 
-export function serveSitemapXml(req: Request, res: Response) {
- const host = req.headers.host || 'www.alzoal.sa';
- const protocol = requestProtocol(req);
- const domain = `${protocol}://${host}`;
- const entries: Array<{ path: string; changefreq: string; priority: string }> = [
+interface SitemapEntry {
+ path: string;
+ changefreq: string;
+ priority: string;
+}
+
+function staticSitemapEntries(): SitemapEntry[] {
+ return [
   { path: '/', changefreq: 'daily', priority: '1.0' },
   { path: '/store', changefreq: 'daily', priority: '0.9' },
   { path: '/portfolio', changefreq: 'weekly', priority: '0.8' },
@@ -308,15 +312,48 @@ export function serveSitemapXml(req: Request, res: Response) {
    changefreq: 'weekly',
    priority: '0.8'
   })),
-  ...PRODUCTS.map((product) => ({
-   path: `/store?product=${encodeURIComponent(product.id)}`,
-   changefreq: 'weekly',
-   priority: '0.7'
-  })),
   ...ARTICLES.map((article) => ({
    path: `/blog/${encodeURIComponent(article.id)}`,
    changefreq: 'monthly',
    priority: '0.6'
+  }))
+ ];
+}
+
+function eligibleStaticProductIds(): string[] {
+ return PRODUCTS.filter((product) => isProductSeoIndexable(product)).map((product) => product.id);
+}
+
+async function fetchLiveSitemapProductIds(supabaseUrl: string, key: string): Promise<string[]> {
+ const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/zoal_supabase_products?select=id,friendly_id,is_active,price,data&is_active=eq.true&limit=500`;
+ const response = await fetch(endpoint, {
+  headers: {
+   apikey: key,
+   Authorization: `Bearer ${key}`,
+   Accept: 'application/json'
+  }
+ });
+ if (!response.ok) throw new Error(`Sitemap catalog read failed (${response.status})`);
+ const rows = await response.json();
+ if (!Array.isArray(rows)) return [];
+ const ids: string[] = [];
+ for (const row of rows) {
+  if (!isProductRowPublic(row)) continue;
+  const data = row.data && typeof row.data === 'object' ? row.data : {};
+  if (!isProductSeoIndexable(data, row.price)) continue;
+  const id = String(row.friendly_id || data.friendly_id || data.id || row.id || '').trim();
+  if (id) ids.push(id);
+ }
+ return ids;
+}
+
+function buildSitemapXml(productIds: string[]): string {
+ const entries: SitemapEntry[] = [
+  ...staticSitemapEntries(),
+  ...productIds.map((id) => ({
+   path: `/store?product=${encodeURIComponent(id)}`,
+   changefreq: 'weekly',
+   priority: '0.7'
   }))
  ];
  const lines = [
@@ -327,8 +364,8 @@ export function serveSitemapXml(req: Request, res: Response) {
  for (const entry of entries) {
   if (seen.has(entry.path)) continue;
   seen.add(entry.path);
-  const en = `${domain}${localizedPath(entry.path, 'en')}`;
-  const ar = `${domain}${localizedPath(entry.path, 'ar')}`;
+  const en = `${SEO_SITE_ORIGIN}${localizedPath(entry.path, 'en')}`;
+  const ar = `${SEO_SITE_ORIGIN}${localizedPath(entry.path, 'ar')}`;
   for (const loc of [en, ar]) {
    lines.push(
     ' <url>',
@@ -343,7 +380,27 @@ export function serveSitemapXml(req: Request, res: Response) {
   }
  }
  lines.push('</urlset>');
- res.header('Content-Type', 'application/xml; charset=utf-8');
- res.header('Cache-Control', 'public, max-age=3600');
- res.send(`${lines.join('\n')}\n`);
+ return `${lines.join('\n')}\n`;
+}
+
+export function serveSitemapXml(_req: Request, res: Response) {
+ const send = (productIds: string[]) => {
+  res.header('Content-Type', 'application/xml; charset=utf-8');
+  res.header('Cache-Control', 'public, max-age=3600');
+  res.send(buildSitemapXml(productIds));
+ };
+ const supabaseUrl = String(process.env.SUPABASE_URL || '').trim();
+ const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.supabase_service_role || '').trim();
+ // Offline/unit renders keep a synchronous fallback. Live deployments read the
+ // catalog from Supabase REST so drafts, 0.00 SAR rows and pending media stay out.
+ if (!supabaseUrl || !serviceKey) {
+  send(eligibleStaticProductIds());
+  return;
+ }
+ void fetchLiveSitemapProductIds(supabaseUrl, serviceKey)
+  .then(send)
+  .catch((error) => {
+   console.warn('⚠️ Sitemap: live catalog read failed, using eligible static products:', error?.message || error);
+   send(eligibleStaticProductIds());
+  });
 }

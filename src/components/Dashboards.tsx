@@ -70,6 +70,7 @@ interface DashboardsProps {
 }
 
 import { DashboardProvider } from './dashboards/DashboardContext';
+import { resolveDashboardView, type DashboardView } from '../lib/dashboardRouting';
 import OverviewSection from './dashboards/sections/OverviewSection';
 import OrdersSection from './dashboards/sections/OrdersSection';
 import WishlistSection from './dashboards/sections/WishlistSection';
@@ -124,12 +125,13 @@ export default function Dashboards({
   // Assume currentUser has a 'role' property: 'customer' | 'admin'
   const userRole = currentUser ? (currentUser as any).role || 'customer' : null;
 
-  // Select active role view
-  const [activeDashboardTab, setActiveDashboardTab] = useState<'customer' | 'admin' | 'owner'>(() => {
-    const role = currentUser ? (currentUser as any).role || 'customer' : 'customer';
-    if (role === 'staff' || role === 'admin') return 'admin';
-    return 'customer';
-  });
+  // Select the default view by role. Staff use the Staff Dashboard by default;
+  // admins, owners, managers, and customers use their own customer dashboard
+  // (the admin portal lives at /admin). Order tracking always opens the
+  // customer Track Orders view for signed-in users.
+  const [activeDashboardTab, setActiveDashboardTab] = useState<DashboardView>(() =>
+    resolveDashboardView(currentPage, currentUser ? (currentUser as any).role : 'customer')
+  );
 
   const memberSinceFormatter = React.useMemo(
     () =>
@@ -195,8 +197,12 @@ export default function Dashboards({
 
   React.useEffect(() => {
     if (currentPage === 'track') {
+      setActiveDashboardTab('customer');
       setCustomerSubTab('track');
     } else if (initialSubTab) {
+      if (initialSubTab !== 'overview') {
+        setActiveDashboardTab('customer');
+      }
       setCustomerSubTab(initialSubTab);
     }
   }, [currentPage, initialSubTab]);
@@ -509,7 +515,6 @@ export default function Dashboards({
     return (allProducts || []).filter((p) => Array.isArray(wishlist) && p?.id && wishlist.includes(p.id));
   }, [allProducts, wishlist]);
 
-  if (!userRole) {
   const ctx = {
     SupabaseStoragePanel,
     activeDashboardTab,
@@ -634,7 +639,7 @@ export default function Dashboards({
     Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle,
   };
 
-
+  if (!userRole) {
     return (
       <div className="bg-black text-white min-h-screen pt-[80px] sm:pt-[84px] md:pt-[88px] lg:pt-[92px] pb-20 flex items-center justify-center">
         <div className="text-center p-8 border border-white/5 rounded-sm max-w-md w-full mx-4 bg-zinc-950/40 backdrop-blur-md relative">
