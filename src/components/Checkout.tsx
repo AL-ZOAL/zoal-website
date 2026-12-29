@@ -12,7 +12,7 @@ import { ZOAL_BRANCH } from '../constants';
 import { CartItem, Order, Product } from '../types';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency, localizedOptionLabel } from '../utils';
-import { SafeImage } from '../imageRegistry';
+import { SafeImage, getLocalizedProductName } from '../imageRegistry';
 import { getShippingConfig } from '../data/shippingData';
 import { supabaseClient } from '../lib/supabaseClient';
 import { getShippingOptionsFromServer } from '../services/shippingService';
@@ -2725,7 +2725,7 @@ export default function Checkout({
                     {/* Name and count */}
                     <div className="flex-grow text-left rtl:text-right min-w-0 pr-1">
                       <h4 className="text-white font-semibold uppercase tracking-wider truncate block font-sans text-[10.5px] sm:text-[11px] leading-tight">
-                        {i18n.language === 'ar' ? t(`products.${item.product.id}.name`, { defaultValue: item.product.name }) : item.product.name}
+                        {getLocalizedProductName(item.product, i18n.language === 'ar' ? 'ar' : 'en')}
                       </h4>
                       <p className="text-zinc-500 text-[9.5px] sm:text-[10px] mt-0.5">
                         {t('checkout.qty', { defaultValue: 'Qty' })}: {item.quantity}
