@@ -311,7 +311,7 @@ test('live sitemap uses NEXT_PUBLIC_SUPABASE_URL when SUPABASE_URL is unset', as
     };
     const xml = await sitemapXml();
     assert.match(requestedUrl, /^https:\/\/zoal-test\.supabase\.co\/rest\/v1\/zoal_supabase_products\?/);
-    assert.doesNotMatch(xml, /\\?product=/);
+    assert.doesNotMatch(xml, /product=/);
   } finally {
     globalThis.fetch = originalFetch;
     process.env.SUPABASE_URL = originalUrl || '';
@@ -364,8 +364,8 @@ test('live sitemap includes only public products with verified price and approve
       ]
     });
     const xml = await sitemapXml();
-    assert.ok(xml.includes('product=eligible-live'));
-    assert.ok(xml.includes('product=eligible-live'.replace('product=', 'product=')));
+    assert.ok(xml.includes(`<loc>${ORIGIN}/store?product=eligible-live</loc>`));
+    assert.ok(xml.includes(`<loc>${ORIGIN}/ar/store?product=eligible-live</loc>`));
     assert.ok(!xml.includes('draft-live'));
     assert.ok(!xml.includes('zero-live'));
     assert.ok(!xml.includes('pending-live'));
