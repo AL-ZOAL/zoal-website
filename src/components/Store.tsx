@@ -627,7 +627,7 @@ export default React.memo(function Store({
                     }`}>
                       <SafeImage
                         product={product}
-                        alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : product.name}
+                        alt={product.category === 'thobes' ? "ZOAL THOBES & MEN'S WEAR" : getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}
                         className={product.category === 'market' ? "w-full h-full object-contain" : "w-full h-full object-cover"}
                         category={normalizeCategory(product.category)}
                         priority={idx < 6}
@@ -643,7 +643,7 @@ export default React.memo(function Store({
                         onClick={(e) => handleQuickViewOpen(product, e)}
                         className="w-10 h-10 rounded-full bg-white text-black hover:bg-gold-pure hover:text-black duration-300 flex items-center justify-center cursor-pointer shadow-lg"
                         title={t('store.quick_view', { defaultValue: 'Quick Preview' })}
-                        aria-label={t('store.quick_view_aria', { name: product.name, defaultValue: `Quick preview for ${product.name}` })}
+                        aria-label={t('store.quick_view_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Quick preview for ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')}` })}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -658,7 +658,7 @@ export default React.memo(function Store({
                           hasInWishlist ? 'bg-rose-600 text-white' : 'bg-black/60 text-white hover:bg-white hover:text-black'
                         }`}
                         title={hasInWishlist ? t('store.wishlist_remove', { defaultValue: "Remove from wishlist" }) : t('store.wishlist_add', { defaultValue: "Add to wishlist" })}
-                        aria-label={hasInWishlist ? t('store.wishlist_remove_aria', { name: product.name, defaultValue: `Remove ${product.name} from wishlist` }) : t('store.wishlist_add_aria', { name: product.name, defaultValue: `Add ${product.name} to wishlist` })}
+                        aria-label={hasInWishlist ? t('store.wishlist_remove_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Remove ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} from wishlist` }) : t('store.wishlist_add_aria', { name: product.name, defaultValue: `Add ${product.name} to wishlist` })}
                         aria-pressed={hasInWishlist}
                       >
                         <Heart className="w-4 h-4 fill-current" />
@@ -692,7 +692,7 @@ export default React.memo(function Store({
                             : 'bg-black/80 border-white/5 text-white hover:bg-gold-pure hover:border-[#D4AF37] hover:text-black mt-0'
                         }`}
                         title={t('store.add_to_cart_btn', { defaultValue: 'Add to Shopping Bag' })}
-                        aria-label={t('store.add_to_cart_aria', { name: product.name, defaultValue: `Add ${product.name} to shopping bag` })}
+                        aria-label={t('store.add_to_cart_aria', { name: getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en'), defaultValue: `Add ${getLocalizedProductName(product, i18n.language === 'ar' ? 'ar' : 'en')} to shopping bag` })}
                         id={`direct-buy-btn-${product.id}`}
                       >
                         {addingId === product.id ? (
