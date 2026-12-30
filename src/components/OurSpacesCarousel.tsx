@@ -86,7 +86,7 @@ function SpaceCard({
       <button
         onClick={onClick}
         aria-label={t('home.hero.explore_pillar', { name: pillar.name })}
-        className="group relative h-[96px] min-[375px]:h-[106px] sm:min-h-[168px] md:h-48 overflow-hidden bg-[#0b0a09] p-2.5 sm:p-5 md:p-6 text-left rtl:text-right cursor-pointer flex flex-col justify-between border border-white/5"
+        className="group relative h-[188px] min-[375px]:h-[204px] sm:h-[250px] md:h-[290px] overflow-hidden bg-[#0b0a09] p-3 sm:p-5 md:p-6 text-left rtl:text-right cursor-pointer flex flex-col justify-between rounded-[42%_42%_1.6rem_1.6rem] border border-white/10 shadow-[0_16px_45px_rgba(0,0,0,0.28)] transition-transform duration-500 hover:-translate-y-1"
       >
         <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
         <div className="absolute inset-0 z-0 overflow-hidden">
@@ -128,7 +128,7 @@ function SpaceCard({
     <button
       onClick={onClick}
       aria-label={t('home.hero.explore_pillar', { name: pillar.name })}
-      className={`group relative w-full aspect-[3/4] sm:aspect-[4/5] overflow-hidden bg-[#0b0a09] p-3 sm:p-5 text-left rtl:text-right cursor-pointer flex flex-col justify-between border border-white/10 ${isActive ? 'shadow-[0_20px_60px_rgba(0,0,0,0.6)]' : ''}`}
+      className={`group relative w-full aspect-[4/5] sm:aspect-[4/5] overflow-hidden bg-[#0b0a09] p-4 sm:p-5 text-left rtl:text-right cursor-pointer flex flex-col justify-between rounded-[46%_46%_1.8rem_1.8rem] border border-white/15 transition-[border-radius,box-shadow] duration-700 ${isActive ? 'shadow-[0_24px_70px_rgba(0,0,0,0.62)] ring-1 ring-[#D4AF37]/35' : ''}`}
       style={{ minHeight: 220 }}
     >
       <div className="absolute inset-0 z-0 bg-[radial-gradient(130%_130%_at_100%_0%,rgba(212,175,55,0.14),transparent_58%),linear-gradient(160deg,#191410_0%,#0e0c0a_58%,#070605_100%)]" />
@@ -136,7 +136,7 @@ function SpaceCard({
         <img
           src={pillar.img}
           alt={pillar.name}
-          className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-all duration-400 scale-100 group-hover:scale-[1.03] select-none pointer-events-none"
+          className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-[opacity,transform] duration-700 ease-out scale-100 group-hover:scale-105 select-none pointer-events-none"
           loading="eager"
           onError={(e) => {
             const el = e.currentTarget;
@@ -264,7 +264,7 @@ export default function OurSpacesCarousel({
   if (reducedMotion) {
     return (
       <div dir={dir} className="w-full">
-        <div className="grid grid-cols-2 gap-2 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6">
           {pillars.map((p, idx) => (
             <SpaceCard
               key={p.id}
@@ -297,13 +297,13 @@ export default function OurSpacesCarousel({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="relative w-full select-none overflow-hidden"
+      className="relative w-full select-none overflow-hidden touch-pan-y [perspective:1400px]"
       aria-roledescription="carousel"
       aria-label={t('home.hero.our_spaces')}
       style={{ minHeight: 260 }}
     >
       {/* Stage */}
-      <div className="relative mx-auto w-full max-w-full" style={{ height: 300 }}>
+      <div className="relative mx-auto w-full max-w-full" style={{ height: 'clamp(260px, 34vw, 430px)' }}>
         {pillars.map((p, i) => {
           const diff = positions[i];
           const activeCard = isActiveDiff(diff);
@@ -316,14 +316,14 @@ export default function OurSpacesCarousel({
           return (
             <div
               key={p.id}
-              className="absolute left-1/2 top-1/2 transition-all duration-500 ease-out"
+              className="absolute left-1/2 top-1/2 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
               style={{
                 transform: `translate(-50%, -50%) translateX(${translateX}%) scale(${scale})`,
                 opacity,
                 zIndex,
                 pointerEvents: activeCard ? 'auto' : 'none',
-                width: '62%',
-                maxWidth: 260,
+                width: 'min(64%, 320px)',
+                maxWidth: 320,
               }}
               aria-hidden={!activeCard}
             >
