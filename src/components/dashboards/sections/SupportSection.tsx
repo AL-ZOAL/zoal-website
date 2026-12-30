@@ -12,6 +12,7 @@ export default function SupportSection() {
   isAr,
   t,
   setCustomerSubTab,
+  customerSubTab,
   formatCurrency,
   formatAccountDate,
 } = ctx;

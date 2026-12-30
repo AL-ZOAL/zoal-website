@@ -1,11 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
 import { Camera, Check, Mail } from 'lucide-react';
-import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate, formatPhone, formatMemberSince, formatWishlistPhrase } from '../../../lib/accountFormat';
-import { dispatchNotification } from '../../../lib/notificationDispatcher';
-import { SafeImage } from '../../../imageRegistry';
-import { MobileWishlistDrawer } from '../../../wrappers/MobileWishlistDrawer';
+import { formatPhone } from '../../../lib/accountFormat';
 
 export default function ProfileSection() {
   const ctx = useDashboard();
@@ -13,48 +9,11 @@ export default function ProfileSection() {
   customerSubTab,
   currentUser,
   isAr,
-  formatAccountDate,
-  formatCurrency,
-  customerStatusLabel,
   customerOrders,
   customerOrdersLoading,
   formatMemberSince,
-  formatWishlistPhrase,
-  t,
   setCustomerSubTab,
-  dispatchNotification,
-  SafeImage,
-  MobileWishlistDrawer,
-  onAddToCart,
-  onToggleWishlist,
-  allProducts,
-  setWishlistSearch,
-  setWishlistAddingId,
-  setWishlistActionError,
-  wishlistSearch,
-  wishlistAddingId,
-  wishlistActionError,
-  wishlist,
-  Loader2,
   formatPhone,
-  OrdersSection,
-  TrackSection,
-  WishlistSection,
-  AddressesSection,
-  ProfileSection,
-  SettingsSection,
-  CustomerInvoices,
-  AddressSection,
-  SavedAddresses,
-  TrackOrder,
-  EnterpriseOrderManagement,
-  CustomerSupport,
-  ReviewsSection,
-  NotificationsSection,
-  OverviewSection,
-  AlertCircle,
-  Search,
-  Bookmark,
 } = ctx;
   if (customerSubTab !== 'profile') return null;
   return (
