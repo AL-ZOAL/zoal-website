@@ -1,8 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
 import { Star, Camera } from 'lucide-react';
-import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
+import { dispatchNotification } from '../../../lib/notificationDispatcher';
 
 export default function ReviewsSection() {
   const ctx = useDashboard();
@@ -11,46 +10,11 @@ export default function ReviewsSection() {
   isAr,
   setEditingReviewId,
   setCustomerReviews,
-  currentUser,
-  formatAccountDate,
   customerSubTab,
-  dispatchNotification,
+  setCustomerSubTab,
   allProducts,
-  SafeImage,
-  MobileWishlistDrawer,
   editingReviewId,
-  formatMemberSince,
-  onAddToCart,
-  onToggleWishlist,
-  Loader2,
-  formatWishlistPhrase,
-  formatPhone,
-  customerStatusLabel,
-  setWishlistSearch,
-  setWishlistAddingId,
-  setWishlistActionError,
-  wishlistSearch,
-  wishlistAddingId,
-  wishlistActionError,
-  wishlist,
-  currentUser: _reviewsCurrentUser,
-  OrdersSection,
-  TrackSection,
-  WishlistSection,
-  AddressesSection,
-  ProfileSection,
-  SettingsSection,
-  CustomerInvoices,
-  AddressSection,
-  SavedAddresses,
-  TrackOrder,
-  EnterpriseOrderManagement,
-  CustomerSupport,
-  NotificationsSection,
-  OverviewSection,
-  AlertCircle,
-  Search,
-  Bookmark,
+  customerOrders,
 } = ctx;
   if (customerSubTab !== 'reviews') return null;
   return (

@@ -13,6 +13,8 @@ export default function SettingsSection() {
   formatCurrency,
   customerStatusLabel,
   setCurrentPage,
+  customerSubTab,
+  onUpdateCurrentUser,
 } = ctx;
   if (customerSubTab !== 'settings') return null;
   return (
