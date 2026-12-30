@@ -141,6 +141,10 @@ if (typeof window !== 'undefined') {
   void loadPublishedGlobalStrings(initialLng);
 }
 
+export function isArabicLanguage(lng?: string | null): boolean {
+  return String(lng || '').trim().toLowerCase().startsWith('ar');
+}
+
 // Handle RTL direction when language changes
 i18n.on('languageChanged', (lng) => {
   if (typeof document !== 'undefined') {
