@@ -17,6 +17,7 @@ export default function NotificationsSection() {
   formatPhone,
   customerStatusLabel,
 } = ctx;
+  if (customerSubTab !== 'notifications') return null;
   return (
                     <motion.div
                       key="notifications-tab"

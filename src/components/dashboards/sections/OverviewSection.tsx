@@ -78,6 +78,7 @@ export default function OverviewSection() {
   Search,
   Bookmark,
 } = ctx;
+  if (customerSubTab !== 'overview') return null;
   return (
                     <motion.div
                       key="overview-tab"
