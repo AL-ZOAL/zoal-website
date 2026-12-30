@@ -1,8 +1,26 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
-import { Bell, X, Check, Heart } from 'lucide-react';
+import { Bell, X, Check, Heart, ClipboardList, Camera, CheckCircle, AlertCircle, Loader2, Search, Bookmark } from 'lucide-react';
 import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate } from '../../../lib/accountFormat';
+import { customerStatusLabel, formatAccountDate, formatMemberSince, formatWishlistPhrase } from '../../../lib/accountFormat';
+import { dispatchNotification } from '../../../lib/notificationDispatcher';
+import { SafeImage } from '../../../imageRegistry';
+import { MobileWishlistDrawer } from '../../../wrappers/MobileWishlistDrawer';
+import WishlistPage from '../../WishlistPage';
+import SavedAddresses from '../../SavedAddresses';
+import TrackOrder from '../../TrackOrder';
+import EnterpriseOrderManagement from '../../EnterpriseOrderManagement';
+import CustomerSupport from '../../CustomerSupport';
+import ReviewsSection from '../sections/ReviewsSection';
+import SettingsSection from '../sections/SettingsSection';
+import NotificationsSection from '../sections/NotificationsSection';
+import OverviewSection from '../sections/OverviewSection';
+import OrdersSection from '../sections/OrdersSection';
+import TrackSection from '../sections/TrackSection';
+import AddressesSection from '../sections/AddressesSection';
+import ProfileSection from '../sections/ProfileSection';
+import CustomerInvoices from '../../CustomerInvoices';
+import { AddressSection } from '../../AddressSection';
 
 export default function WishlistSection() {
   const ctx = useDashboard();
@@ -22,6 +40,34 @@ export default function WishlistSection() {
   t,
   SafeImage,
   Loader2,
+  customerSubTab,
+  dispatchNotification,
+  MobileWishlistDrawer,
+  formatMemberSince,
+  formatWishlistPhrase,
+  formatPhone,
+  formatCurrency,
+  customerStatusLabel,
+  currentUser,
+  formatAccountDate,
+  OrdersSection,
+  TrackSection,
+  WishlistSection,
+  AddressesSection,
+  ProfileSection,
+  SettingsSection,
+  CustomerInvoices,
+  AddressSection,
+  SavedAddresses,
+  TrackOrder,
+  EnterpriseOrderManagement,
+  CustomerSupport,
+  ReviewsSection,
+  NotificationsSection,
+  OverviewSection,
+  AlertCircle,
+  Search,
+  Bookmark,
 } = ctx;
   if (customerSubTab !== 'wishlist') return null;
   return (

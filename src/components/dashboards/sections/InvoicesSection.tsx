@@ -1,12 +1,20 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
 import CustomerInvoices from '../../CustomerInvoices';
+import { formatCurrency } from '../../../utils';
+import { formatAccountDate, formatPhone, customerStatusLabel } from '../../../lib/accountFormat';
+import { Bell, X, Check, ClipboardList, Heart, Camera, CheckCircle, AlertCircle, Loader2, Search, Bookmark } from 'lucide-react';
 
 export default function InvoicesSection() {
   const ctx = useDashboard();
   const {
   isAr,
   brandName,
+  customerSubTab,
+  formatCurrency,
+  formatAccountDate,
+  formatPhone,
+  customerStatusLabel,
 } = ctx;
   if (customerSubTab !== 'invoices') return null;
   return (

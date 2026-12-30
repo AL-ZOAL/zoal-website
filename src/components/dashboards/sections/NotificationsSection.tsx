@@ -1,7 +1,9 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
-import { Bell, X, Check } from 'lucide-react';
+import { Bell, X, Check, ClipboardList, Heart, Camera, CheckCircle, AlertCircle, Loader2, Search, Bookmark } from 'lucide-react';
 import { formatAccountDate } from '../../../lib/accountFormat';
+import { formatCurrency } from '../../../utils';
+import { formatPhone, customerStatusLabel } from '../../../lib/accountFormat';
 
 export default function NotificationsSection() {
   const ctx = useDashboard();
@@ -10,6 +12,10 @@ export default function NotificationsSection() {
   formatAccountDate,
   isAr,
   setCurrentPage,
+  customerSubTab,
+  formatCurrency,
+  formatPhone,
+  customerStatusLabel,
 } = ctx;
   return (
                     <motion.div

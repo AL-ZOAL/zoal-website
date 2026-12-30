@@ -1,12 +1,44 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
 import TrackOrder from '../../TrackOrder';
+import { formatCurrency } from '../../../utils';
+import { customerStatusLabel, formatAccountDate, formatPhone, formatMemberSince, formatWishlistPhrase } from '../../../lib/accountFormat';
+import { Bell, X, Check, ClipboardList, Heart, Camera, CheckCircle, AlertCircle, Loader2, Search, Bookmark } from 'lucide-react';
 
 export default function TrackSection() {
   const ctx = useDashboard();
   const {
   customerOrders,
   setCurrentPage,
+  customerSubTab,
+  isAr,
+  formatCurrency,
+  formatAccountDate,
+  formatPhone,
+  customerStatusLabel,
+  formatMemberSince,
+  formatWishlistPhrase,
+  currentUser,
+  t,
+  onAddToCart,
+  onToggleWishlist,
+  allProducts,
+  setWishlistSearch,
+  setWishlistAddingId,
+  setWishlistActionError,
+  wishlistSearch,
+  wishlistAddingId,
+  wishlistActionError,
+  wishlist,
+  EnterpriseOrderManagement,
+  CustomerSupport,
+  ReviewsSection,
+  NotificationsSection,
+  OverviewSection,
+  Loader2,
+  AlertCircle,
+  Search,
+  Bookmark,
 } = ctx;
   if (customerSubTab !== 'track') return null;
   return (
