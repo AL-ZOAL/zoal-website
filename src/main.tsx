@@ -20,6 +20,8 @@ if (typeof window !== 'undefined' && window.location.hash === '') {
 // GTM configuration is resolved from the persisted Supabase setting and remains blocked until consent.
 if (typeof window !== 'undefined') {
   watchGoogleTagManagerConsent();
+  // Consent can change after first load; retry all gated tags at that point.
+  window.addEventListener('zoal-cookie-preferences-changed', () => initializeAnalytics());
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(() => initializeAnalytics());
   } else {

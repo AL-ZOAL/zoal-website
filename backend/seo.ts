@@ -3,6 +3,8 @@ import { PRODUCTS, ARTICLES } from '../src/data.ts';
 import { ZOAL_BRANCH, ZOAL_SOCIAL_PROFILES } from '../src/constants.ts';
 import { friendlyToUUID } from '../src/lib/uuidMapper.ts';
 import { getLanguageFromPath, localizedPath, stripLanguagePrefix } from '../src/lib/languageUrls.ts';
+import { SEO_BRAND_ALT_NAMES, SEO_BRAND_NAME, SEO_SITE_ORIGIN, SEO_SUPPORT_PHONE, isAdminSeoPath } from '../src/lib/seoConfig.ts';
+import { getProductImageUrls, getVerifiedProductPrice, isProductMediaApproved, isProductSeoIndexable } from '../src/lib/productSeo.ts';
 import { CATEGORY_CONTENT } from '../src/lib/categoryContent.ts';
 import { getRegionPageByPath } from '../src/lib/regionalAvailability.ts';
 import { pgSslOptions } from './pg_tls.ts';
@@ -595,7 +597,8 @@ const PRIVATE_PATHS = [
 
 // Main automatic SEO generation function using Gemini with standard fallbacks
 export async function generateSEOMetadata(pathUrl: string, query: Record<string, any>, host: string): Promise<any> {
-  const baseUrl = `https://${host}`;
+  // Canonical URLs, hreflang and schema IDs always use the public production origin.
+  const baseUrl = SEO_SITE_ORIGIN;
   const explicitLang = String(query.lang || query.hl || '').trim().toLowerCase();
   const lang: 'ar' | 'en' = explicitLang === 'ar' ? 'ar' : explicitLang === 'en' ? 'en' : getLanguageFromPath(pathUrl);
   const normalizedPath = stripLanguagePrefix(pathUrl) || '/';
@@ -607,7 +610,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
 
   const brandSettings = await getBrandingSettings();
   // The public brand is ZOAL. The stored legal name stays available for contact data.
-  const brandName = 'ZOAL';
+  const brandName = SEO_BRAND_NAME;
   const localizeHref = (href: string): string => {
     if (lang !== 'ar' || typeof href !== 'string' || !href.startsWith(baseUrl)) return href;
     const rest = href.slice(baseUrl.length) || '/';
@@ -680,49 +683,52 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
         ? `${productName}, ${productCategory}, زول, الهفوف, السعودية`
         : `${productName.toLowerCase()}, ${productCategory}, ${brandName.toLowerCase()}, luxury saudi`;
       ogType = 'product';
-      if (product.images && product.images.length > 0) {
-        ogImage = product.images[0];
-      }
 
       // Titles and descriptions are fixed templates so the metadata always matches
       // the product name, price and stock shown on the page.
 
-      // Build Schema.org Product (JSON-LD)
-      const productImageUrls = (Array.isArray(product.images) && product.images.length > 0 ? product.images : [ogImage])
-        .filter(Boolean)
-        .map((img: string) => (img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`));
-      const productPrice = Number(product.salePrice || product.price) || 0;
+      // Build Schema.org Product (JSON-LD). Offers are published only when the
+      // price is verified above zero and the product media is not hidden or
+      // pending review. Seeded mock reviews are never published as ratings.
+      const productImageUrls = getProductImageUrls(product);
+      const mediaApproved = isProductMediaApproved(product);
+      const productPrice = getVerifiedProductPrice(product);
       const hasRealPrice = productPrice > 0;
       const hasStockState = typeof product.inventory === 'number' && Number.isFinite(product.inventory);
-      // Price and stock are published only when they are real values. Seeded
-      // mock reviews are not published as ratings.
-      const productOffers = hasRealPrice || hasStockState ? {
+      const offersAllowed = hasRealPrice && mediaApproved;
+      const productOffers = offersAllowed ? {
         '@type': 'Offer',
         'url': `${baseUrl}/store?product=${product.id}`,
-        'priceCurrency': product.currency || brandSettings.currency || 'SAR',
-        ...(hasRealPrice ? { 'price': productPrice.toFixed(2) } : {}),
+        'priceCurrency': 'SAR',
+        'price': productPrice.toFixed(2),
         ...(hasStockState ? { 'availability': product.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
         'itemCondition': 'https://schema.org/NewCondition',
         'seller': {
           '@type': 'Organization',
           '@id': `${baseUrl}/#localbusiness`,
-          'name': brandSettings.businessName
+          'name': brandName
         }
       } : undefined;
+      if (mediaApproved && productImageUrls.length > 0) {
+        ogImage = productImageUrls[0];
+      }
+      if (!isProductSeoIndexable(product)) {
+        robots = 'noindex, nofollow';
+      }
       productSchema = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         '@id': `${baseUrl}/store?product=${product.id}#product`,
         'url': `${baseUrl}/store?product=${product.id}`,
         'name': productName,
-        'image': productImageUrls,
+        ...(mediaApproved && productImageUrls.length > 0 ? { 'image': productImageUrls } : {}),
         'description': trimDescription(productDescription, 500),
-        'sku': product.sku || `ZOAL-${String(product.id).slice(0, 8).toUpperCase()}`,
+        ...(product.sku ? { 'sku': String(product.sku) } : {}),
         'brand': {
           '@type': 'Brand',
-          'name': brandName
+          'name': product.brand || brandName
         },
-        'offers': productOffers
+        ...(productOffers ? { 'offers': productOffers } : {})
       };
 
       breadcrumbs.push({
@@ -1092,7 +1098,8 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
   ].filter(Boolean) as string[];
   const canonicalQuery = canonicalParams.length ? `?${canonicalParams.join('&')}` : '';
   const canonicalBase = `${baseUrl}${localizedPath(canonicalPath, lang)}${canonicalQuery}`;
-  const canonical = canonicalBase;
+  // Admin routes are private and must not expose a canonical URL.
+  const canonical = isAdminSeoPath(normalizedPath) ? '' : canonicalBase;
 
   if (productSchema) {
     productSchema['@id'] = localizeHref(productSchema['@id']);
@@ -1142,7 +1149,7 @@ export async function generateSEOMetadata(pathUrl: string, query: Record<string,
     robots: robots,
     ogType: ogType,
     ogImage: ogImage.startsWith('http') ? ogImage : `${baseUrl}${ogImage}`,
-    businessName: brandSettings.businessName,
+    businessName: brandName,
     breadcrumbs: localizedBreadcrumbs,
     productSchema: productSchema,
     articleSchema: articleSchema,
@@ -1186,7 +1193,8 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
   const status = seo.status === 404 ? 404 : seo.status === 503 ? 503 : 200;
   const lang: 'ar' | 'en' = seo.lang === 'ar' ? 'ar' : 'en';
   const isAr = lang === 'ar';
-  const base = `https://${host}`;
+  // Preview and staging hosts must never leak into canonical or schema URLs.
+  const base = SEO_SITE_ORIGIN;
 
   // 1. One clean URL per language: /page and /ar/page. Article paths use
   // their resolved slug so legacy query links point to the right alternates.
@@ -1198,7 +1206,7 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
 
   // Private pages are noindex, so they get no alternate language links.
   const isIndexable = status === 200 && !String(seo.robots).includes('noindex');
-  const canonicalTag = status === 200
+  const canonicalTag = status === 200 && seo.canonical && !isAdminSeoPath(normalizedPath)
     ? `<link rel="canonical" href="${escapeHtmlAttribute(seo.canonical)}" />`
     : '';
   const alternateLanguagesTags = isIndexable ? `
@@ -1227,8 +1235,8 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${base}/#website`,
-    'name': seo.brandSettings.businessName || 'ZOAL',
-    'alternateName': ['ZOAL', 'زول'],
+    'name': SEO_BRAND_NAME,
+    'alternateName': SEO_BRAND_ALT_NAMES,
     'url': base,
     'inLanguage': ['en', 'ar'],
     'publisher': { '@id': `${base}/#organization` }
@@ -1237,20 +1245,21 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     '@context': 'https://schema.org',
     '@type': ['Organization', 'Store'],
     '@id': `${base}/#organization`,
-    'name': seo.brandSettings.businessName,
+    'name': SEO_BRAND_NAME,
+    'alternateName': SEO_BRAND_ALT_NAMES,
     'url': base,
     'logo': {
       '@type': 'ImageObject',
       'url': businessLogo
     },
     'email': seo.brandSettings.email || undefined,
-    'telephone': seo.brandSettings.phone || undefined,
+    'telephone': SEO_SUPPORT_PHONE,
     'address': postalAddress,
     'contactPoint': {
       '@type': 'ContactPoint',
-      'telephone': seo.brandSettings.phone || undefined,
+      'telephone': SEO_SUPPORT_PHONE,
       'contactType': 'customer support',
-      'areaServed': 'SA',
+      'areaServed': { '@type': 'Country', 'name': 'Saudi Arabia' },
       'availableLanguage': ['Arabic', 'English']
     },
     'sameAs': sameAs.length > 0 ? sameAs : undefined
@@ -1259,12 +1268,12 @@ export async function injectServerSEO(htmlTemplate: string, req: any): Promise<{
     '@context': 'https://schema.org',
     '@type': ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore'],
     '@id': `${base}/#localbusiness`,
-    'name': seo.brandSettings.businessName || 'AL ZOAL Enterprise',
-    'alternateName': ['ZOAL', 'زول'],
+    'name': SEO_BRAND_NAME,
+    'alternateName': SEO_BRAND_ALT_NAMES,
     'url': base,
     'image': businessLogo,
     'logo': { '@type': 'ImageObject', 'url': businessLogo },
-    'telephone': seo.brandSettings.phone || undefined,
+    'telephone': SEO_SUPPORT_PHONE,
     'email': seo.brandSettings.email || undefined,
     'address': postalAddress,
     'geo': {

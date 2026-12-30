@@ -1,0 +1,2 @@
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+AUDIT_ERROR connect ENETUNREACH 2406:da18:1f5e:4100:c084:3dae:4fb9:ae92:5432 - Local (:::0)

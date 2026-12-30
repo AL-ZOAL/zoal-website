@@ -1,0 +1,966 @@
+{
+  "inserted_at": "2026-12-24T12:51:14.223Z",
+  "batch_id": "zoal-zip-20261224-bulk",
+  "count": 97,
+  "rows": [
+    {
+      "friendly_id": "zoal-draft-20261224-11",
+      "id": "ee8512a6-a329-549e-b85a-b24a21de469e",
+      "name": "Carotone lotion bottle",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/carotone-lotion-bottle/IMG_20260614_214208.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-12",
+      "id": "4a0a4955-413f-50a9-9e60-ea93f5053cdd",
+      "name": "Veetgold Carrot Oil",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/veetgold-carrot-oil/IMG_20260614_214335.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-13",
+      "id": "5e0d7b84-a632-5e94-b8ed-12a87d5f391c",
+      "name": "ORS Olive Oil relaxer kit",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/ors-olive-oil-relaxer-kit/IMG_20260614_214429.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-14",
+      "id": "1875e233-17a2-5d07-aa0b-67b975c2535b",
+      "name": "Cocoderm cream jar",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/cocoderm-cream-jar/IMG_20260614_214540.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-15",
+      "id": "5b3dc562-8dbe-5bd2-b75d-03eefe1c4f9a",
+      "name": "Silla Silla jar",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/silla-silla-jar/IMG_20260614_214615.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-16",
+      "id": "fad0de11-34cd-583d-9d36-c387d14345d9",
+      "name": "Mixed stack: Silla Silla and Cocoderm jars",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/mixed-stack-silla-silla-and-cocoderm-jars/IMG_20260614_214644.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-17",
+      "id": "deda1140-37f9-57a8-ad5a-c5ac599d4218",
+      "name": "kojie-san skin lightening soap",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/kojie-san-skin-lightening-soap/IMG_20260614_214710.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-18",
+      "id": "b1a406ff-59c9-561b-9448-a25dec145c57",
+      "name": "Jaune d'Oeuf 7 Days Egg Yolk soap",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/jaune-d-oeuf-7-days-egg-yolk-soap/IMG_20260614_214738.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-19",
+      "id": "e4caeb2e-3f34-5266-b7e7-b022746e5896",
+      "name": "Jaune d'Oeuf face and body cream jar",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/jaune-d-oeuf-face-and-body-cream-jar/IMG_20260614_214844.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-20",
+      "id": "8d494734-0f81-5138-842b-e816e2bf09dc",
+      "name": "Morgan & Thompson Pure Skin body cream tub",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/morgan-thompson-pure-skin-body-cream-tub/IMG_20260614_214858.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-21",
+      "id": "2cbf5305-5e76-5fcd-9e0a-dd816d2b0d9d",
+      "name": "Amaluco-R 4.4% ointment",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/amaluco-r-4-4-ointment/IMG_20260614_215855.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-22",
+      "id": "07276ad6-1f5e-5322-8da5-1ff4873e175e",
+      "name": "Fokti Proline fairness cream",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/fokti-proline-fairness-cream/IMG_20260614_215918.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-23",
+      "id": "0fa428a7-9266-5157-bb3c-ebef11aa1b1f",
+      "name": "Civic Lemon Cream and Civic Cream (mixed photos)",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/civic-lemon-cream-and-civic-cream-mixed-photos/IMG_20260614_220027.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-24",
+      "id": "a13d7bf0-cf02-5164-9271-9092befd12d8",
+      "name": "Reve d'or Eau de Cologne natural spray 80 ml",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/reve-d-or-eau-de-cologne-natural-spray-80-ml/IMG_20260614_220142.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-25",
+      "id": "295e46c1-37db-5879-8a53-00cd49691699",
+      "name": "Sensuel cream box",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/sensuel-cream-box/IMG_20260614_220354.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-26",
+      "id": "47277c92-5afd-5a6e-b862-1450637c205a",
+      "name": "Jaune d'Oeuf treating and clarifying cream box",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/jaune-d-oeuf-treating-and-clarifying-cream-box/IMG_20260614_220408.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-27",
+      "id": "d9943d63-0da9-5d83-87b9-149bede8241b",
+      "name": "Oranvate Gel",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/oranvate-gel/IMG_20260614_220435.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-28",
+      "id": "838f1fbc-2042-5e00-bd56-c3de354f1bd4",
+      "name": "Esapharma Movate cream",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/esapharma-movate-cream/IMG_20260614_220453.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-29",
+      "id": "23052b8d-9a26-5795-8e45-0a69bfbb1f95",
+      "name": "kenta Bebe cream box",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/kenta-bebe-cream-box/IMG_20260614_220509.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-30",
+      "id": "a6641bf5-073d-5221-a7f9-105be07f9b5d",
+      "name": "Blue cosmetic cream tube (brand unclear)",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/blue-cosmetic-cream-tube-brand-unclear/IMG_20260614_220513.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-31",
+      "id": "3b28fa24-774d-5d6c-8d34-841068d9979c",
+      "name": "New Clear Skin Balance Gel Wrinkle Remover",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/new-clear-skin-balance-gel-wrinkle-remover/IMG_20260614_220524.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-32",
+      "id": "3a8dff17-e821-548b-a055-ec8d84fea8df",
+      "name": "Paw Booster Gold radiance beautifying serum",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/paw-booster-gold-radiance-beautifying-serum/IMG_20260614_220639.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-33",
+      "id": "9957c146-209b-5f56-9094-c6520d58a51e",
+      "name": "The Elf Nano White Dose",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/the-elf-nano-white-dose/IMG_20260614_220646.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-34",
+      "id": "e6642db1-b5cb-51f5-8d38-4fafbcbda459",
+      "name": "Morgan & Thompson Pure Skin body lotion",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/morgan-thompson-pure-skin-body-lotion/IMG_20260614_220715.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-35",
+      "id": "32b250e0-820e-59e0-aa2b-7ab44517a098",
+      "name": "2 in 1 Strong Whitening Gold body lotion",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/2-in-1-strong-whitening-gold-body-lotion/IMG_20260614_220731.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-36",
+      "id": "07bf71d3-6486-5ddf-87a4-9b41613cb1db",
+      "name": "White Secret body lotion",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/white-secret-body-lotion/IMG_20260614_220815.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-37",
+      "id": "368f3502-4b7d-512a-9eff-2fd6e996ae1a",
+      "name": "Jaune d'Oeuf Lait Traitant Clarifiant lotion",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/jaune-d-oeuf-lait-traitant-clarifiant-lotion/IMG_20260614_220842.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-38",
+      "id": "9ca9f47d-c643-5759-85fb-9603330fad55",
+      "name": "Paw Paw lotion",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/paw-paw-lotion/IMG_20260614_220922.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-39",
+      "id": "316ed2ac-4b22-5cc4-b4d4-7158bb69a994",
+      "name": "Cocoderm lotion",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/cocoderm-lotion/IMG_20260614_220933.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-40",
+      "id": "cac835b2-a540-5cc6-bc97-e704a10d04da",
+      "name": "100% Indian Hemp hair and scalp treatment",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/100-indian-hemp-hair-and-scalp-treatment/IMG_20260614_221024.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-41",
+      "id": "b735ff83-f6be-5c7b-b27e-813f2b79089b",
+      "name": "Kuza hair cream jar",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/kuza-hair-cream-jar/IMG_20260614_221041.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-42",
+      "id": "460bcc10-7666-5e5c-8592-5a66fc8df758",
+      "name": "Savon Carotte carrot soap",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/savon-carotte-carrot-soap/IMG_20260614_221156.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-43",
+      "id": "bb047be1-0172-5d11-820a-821186f9fb19",
+      "name": "Veetgold Papaya Super Whitening Oil (multi-bottle photo)",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/veetgold-papaya-super-whitening-oil-multi-bottle-photo/IMG_20260614_221226.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-44",
+      "id": "d33edef6-f17a-559a-ab38-0320c4cefbde",
+      "name": "Bint El Sudan Eau de Toilette",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/bint-el-sudan-eau-de-toilette/IMG_20260615_193036.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-45",
+      "id": "9e2c2dc7-4484-5a4f-9d01-48eb4f3aff9f",
+      "name": "Eau de Cologne Vanilla box (brand unclear)",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/eau-de-cologne-vanilla-box-brand-unclear/IMG_20260615_193201.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-46",
+      "id": "e8f41854-b1c4-5d90-933b-5662204fee5c",
+      "name": "Krimi Magic beauty cream jar",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/krimi-magic-beauty-cream-jar/IMG_20260615_193353.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-47",
+      "id": "20b28725-a22d-5da5-b61a-2b9daabbf21d",
+      "name": "Lait de beaute lotion (pink bottle)",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/lait-de-beaute-lotion-pink-bottle/IMG_20260615_193502.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-48",
+      "id": "c10e0e3a-3c4a-587e-a182-2aecf39d16d2",
+      "name": "Dhiin Dhiin Slimming Cream",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/dhiin-dhiin-slimming-cream/IMG_20260615_193624.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-49",
+      "id": "ad7bd80b-3928-5313-9230-5dc77e091a93",
+      "name": "Kush cream jar",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/kush-cream-jar/IMG_20260615_193731.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-50",
+      "id": "4a1360f3-e6ca-545f-8507-15d19ecd965b",
+      "name": "Cantu Shea Butter Coconut Curling Cream",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/cantu-shea-butter-coconut-curling-cream/IMG_20260615_193808.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-51",
+      "id": "fb6ea322-cdc1-57aa-a04f-dd262727929a",
+      "name": "Paris Collection hair cream jar (light/gold variant)",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/paris-collection-hair-cream-jar-light-gold-variant/IMG_20260615_194144.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-52",
+      "id": "895c97d1-380f-5875-a0fa-11fffa4e88d9",
+      "name": "Paris Collection hair cream jar (green variant)",
+      "category": "fashion",
+      "images": 8,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/paris-collection-hair-cream-jar-green-variant/IMG_20260615_194342.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-53",
+      "id": "1f2b6c00-0452-5060-995d-b2c482a88518",
+      "name": "Paris Collection Moroccan Argan Oil hair cream",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/paris-collection-moroccan-argan-oil-hair-cream/IMG_20260615_194456.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-54",
+      "id": "267e2d37-6a65-5b0b-80f1-c15dc28f8d5f",
+      "name": "Roushun Papaya cream",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/roushun-papaya-cream/IMG_20260615_194557.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-55",
+      "id": "e77a6e66-a2df-55d6-a490-cf224ae9899e",
+      "name": "Red Fox Lanolin Hair Food",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/red-fox-lanolin-hair-food/IMG_20260615_194645.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-56",
+      "id": "b9764515-8981-58a1-8dd2-d7ab1e107fdd",
+      "name": "DAX Pomade with Lanolin",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/dax-pomade-with-lanolin/IMG_20260615_194825.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-57",
+      "id": "1f4b1a44-f991-53ec-a454-8ae0a66a7c1c",
+      "name": "Red and gold cosmetic jar (label unclear)",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/red-and-gold-cosmetic-jar-label-unclear/IMG_20260615_194952.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-58",
+      "id": "4059397b-4e99-59b7-96b4-86b9f15da853",
+      "name": "Beige flat sandals with dark stone-tone buckle",
+      "category": "fashion",
+      "images": 8,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/beige-flat-sandals-with-dark-stone-tone-buckle/IMG_20260615_195552.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-59",
+      "id": "f1b47baa-5c4e-5402-a406-22ee79b7a492",
+      "name": "Brown wedge sandals with buckle detail",
+      "category": "fashion",
+      "images": 9,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/brown-wedge-sandals-with-buckle-detail/IMG_20260615_200128.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-60",
+      "id": "cc9b95b0-a2ed-5254-9ce6-c6e2e80855d8",
+      "name": "Black wedge sandals with buckle detail",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-wedge-sandals-with-buckle-detail/IMG_20260615_200423.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-61",
+      "id": "735d6381-227a-5369-bfc5-9c1d72745999",
+      "name": "Silver glitter sandals with round ornament",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/silver-glitter-sandals-with-round-ornament/IMG_20260615_200608.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-62",
+      "id": "95dc9d52-c960-555e-b4e3-73a08c87635a",
+      "name": "Black glitter sandals with round ornament",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-glitter-sandals-with-round-ornament/IMG_20260615_200822.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-63",
+      "id": "b18cfb23-feb6-5273-a6ac-b96b16f3671b",
+      "name": "Black low-heel sandals with silver-tone detail",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-low-heel-sandals-with-silver-tone-detail/IMG_20260615_200923.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-64",
+      "id": "5fe2e2f4-bdfc-5f68-8f3d-cae60bca4cdc",
+      "name": "White and cream H-strap sandals",
+      "category": "fashion",
+      "images": 8,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/white-and-cream-h-strap-sandals/IMG_20260615_201027.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-65",
+      "id": "ef4f6fc5-5ee6-5afd-8bb5-f2919636509d",
+      "name": "Gold bow square-toe sandals",
+      "category": "fashion",
+      "images": 10,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gold-bow-square-toe-sandals/IMG_20260615_201239.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-66",
+      "id": "552fc796-11d6-5392-8643-5784b0495a5e",
+      "name": "Gold bow sandals (second set)",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gold-bow-sandals-second-set/IMG_20260615_201631.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-67",
+      "id": "fad02867-a3b6-50c7-bc29-f1bf3ab55e1f",
+      "name": "Black and cream triangle-buckle sandals",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-and-cream-triangle-buckle-sandals/IMG_20260615_201837.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-68",
+      "id": "c2e16e38-977e-51bc-924a-f80a3a9867d0",
+      "name": "Silver rhinestone flat slide sandals",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/silver-rhinestone-flat-slide-sandals/IMG_20260615_203439.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-69",
+      "id": "69a33c09-09c6-54f1-b79c-eb45c5046b91",
+      "name": "Silver rhinestone heeled mule sandals",
+      "category": "fashion",
+      "images": 8,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/silver-rhinestone-heeled-mule-sandals/IMG_20260615_203751.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-70",
+      "id": "ec933b71-29c5-588d-938b-5307e5c8e759",
+      "name": "Black rhinestone heeled mule sandals",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-rhinestone-heeled-mule-sandals/IMG_20260615_204139.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-71",
+      "id": "22009ba0-7403-52f8-a3af-552c6e22e398",
+      "name": "Off-white lace-up shoes (brand unverified)",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/off-white-lace-up-shoes-brand-unverified/IMG_20260615_204453.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-72",
+      "id": "c2666093-de22-5c17-a05f-f7398a47f4db",
+      "name": "Black slide sandals with chain detail",
+      "category": "fashion",
+      "images": 9,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-slide-sandals-with-chain-detail/IMG_20260615_204636.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-73",
+      "id": "9b0702c2-a005-5de2-adb1-936e12a1f11a",
+      "name": "Gold H-strap flat sandals",
+      "category": "fashion",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gold-h-strap-flat-sandals/IMG_20260615_204837.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-74",
+      "id": "abe665b5-852f-5d39-94b5-7a13098ade5d",
+      "name": "Gold studded slide sandals",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gold-studded-slide-sandals/IMG_20260615_204849.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-75",
+      "id": "98dd0ae4-a2c4-5224-af41-a22891e4da9c",
+      "name": "Packaged food pouch with Arabic label (brand unreadable)",
+      "category": "market",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/packaged-food-pouch-with-arabic-label-brand-unreadable/IMG_20260615_211236.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-76",
+      "id": "0eeaebd7-95d4-5543-a86a-0b05ae09ebdf",
+      "name": "Silver rhinestone square-toe slide sandals",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/silver-rhinestone-square-toe-slide-sandals/IMG_20260615_211426.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-77",
+      "id": "b7918f06-227d-532e-aeaf-41ca3663e81e",
+      "name": "Beige textured slide sandals",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/beige-textured-slide-sandals/IMG_20260615_211621.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-78",
+      "id": "e2d913f9-597a-5d55-aaa5-827f3858f951",
+      "name": "Brown and tan bow sandals (Atlas mark)",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/brown-and-tan-bow-sandals-atlas-mark/IMG_20260615_212748.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-79",
+      "id": "18467428-d833-5bc0-a309-2344c0b2f590",
+      "name": "Tan and pink textured flip-flops",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/tan-and-pink-textured-flip-flops/IMG_20260615_212918.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-80",
+      "id": "a310e63e-9d1a-5ca2-b85e-55409c3d44d6",
+      "name": "Black woven-strap slide sandals (5G TIME mark)",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-woven-strap-slide-sandals-5g-time-mark/IMG_20260615_213014.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-81",
+      "id": "ca8f700f-1022-5ad7-84b6-478b26a94897",
+      "name": "Gray 5G TIME slide sandals",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gray-5g-time-slide-sandals/IMG_20260615_213530.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-82",
+      "id": "26fc7e9c-8d3d-5ab8-bd1d-c902f7be3754",
+      "name": "Brown 5G TIME slide sandals",
+      "category": "fashion",
+      "images": 9,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/brown-5g-time-slide-sandals/IMG_20260615_213719.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-83",
+      "id": "60e46e6d-dc32-594d-9b30-0bbd822a3b15",
+      "name": "Black AL-HAMMADI sandals",
+      "category": "fashion",
+      "images": 8,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-al-hammadi-sandals/IMG_20260615_214111.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-84",
+      "id": "2c3476fa-d8b9-53ee-9f87-8624787b4dd2",
+      "name": "Dark brown 5G TIME sandals",
+      "category": "fashion",
+      "images": 10,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/dark-brown-5g-time-sandals/IMG_20260615_214439.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-85",
+      "id": "323285cb-8b65-5703-9350-5f5f02e75193",
+      "name": "Black insolite sandals",
+      "category": "fashion",
+      "images": 10,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-insolite-sandals/IMG_20260615_215022.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-86",
+      "id": "4a91b258-4cbe-5ae4-814a-5006d3fc4050",
+      "name": "Black 5G TIME sandals with braided-look sole",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-5g-time-sandals-with-braided-look-sole/IMG_20260615_215417.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-87",
+      "id": "473f6129-b597-51f9-88e6-25b15e684411",
+      "name": "in sole black criss-cross sandals",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/in-sole-black-criss-cross-sandals/IMG_20260617_161919.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-88",
+      "id": "accb0db6-82fe-5eca-b2da-0f0849ad32de",
+      "name": "in sole black two-strap sandals",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/in-sole-black-two-strap-sandals/IMG_20260617_162132.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-89",
+      "id": "d4499787-8a12-58ff-9a7f-8d73d419369f",
+      "name": "Black GAMINER sneaker-style sandals",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-gaminer-sneaker-style-sandals/IMG_20260617_162451.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-90",
+      "id": "0c3e517f-65dd-5e0b-ae85-437d99fdd657",
+      "name": "Dark brown buckled sandals",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/dark-brown-buckled-sandals/IMG_20260617_162712.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-91",
+      "id": "3f6535ae-9e57-58d6-a6f0-cec22257d296",
+      "name": "Brown GAMINER woven sandals",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/brown-gaminer-woven-sandals/IMG_20260617_162905.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-92",
+      "id": "9aea6c5d-84f9-5ba1-be1b-fc4bf57ec8d5",
+      "name": "Black GAMINER woven sandals",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-gaminer-woven-sandals/IMG_20260617_163008.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-93",
+      "id": "aeed9e8c-f509-56ec-950f-31007dd8c514",
+      "name": "Gray and olive GAMINER sport sandals",
+      "category": "fashion",
+      "images": 10,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gray-and-olive-gaminer-sport-sandals/IMG_20260617_163109.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-94",
+      "id": "6956053b-e242-575f-8be5-4671763bdf53",
+      "name": "Taupe and beige GAMINER sandals",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/taupe-and-beige-gaminer-sandals/IMG_20260617_163332.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-95",
+      "id": "ac1de86a-c939-5aaa-a0a5-52c6fe95db92",
+      "name": "Black GAMINER slip-on loafers",
+      "category": "fashion",
+      "images": 7,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-gaminer-slip-on-loafers/IMG_20260617_163700.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-96",
+      "id": "4bb10119-3387-5b75-9393-a61fd1bcd1d1",
+      "name": "Black slip-on dress shoes (brand unverified)",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-slip-on-dress-shoes-brand-unverified/IMG_20260617_163955.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-97",
+      "id": "2fba3448-ffca-5360-b7ef-36e45a16ce10",
+      "name": "White and light gray mesh lace-up sneakers",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/white-and-light-gray-mesh-lace-up-sneakers/IMG_20260617_164145.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-98",
+      "id": "15f878f7-2896-5ce3-baf3-59a5476dc45f",
+      "name": "Gray lace-up sneakers",
+      "category": "fashion",
+      "images": 4,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gray-lace-up-sneakers/IMG_20260617_164316.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-99",
+      "id": "491f5d26-7af3-59ce-8a0c-8d6acfc7c09e",
+      "name": "Black lace-up sneakers",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-lace-up-sneakers/IMG_20260617_164540.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-100",
+      "id": "9fd38a77-ee7b-54a7-b5c5-17e35f079c2f",
+      "name": "Black knit slip-on sneakers",
+      "category": "fashion",
+      "images": 3,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/black-knit-slip-on-sneakers/IMG_20260617_164647.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-101",
+      "id": "d2fa6ea6-7aa4-5f72-9b40-d1b8d49b986e",
+      "name": "Dark green scarf or shawl",
+      "category": "fashion",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/dark-green-scarf-or-shawl/IMG_20260617_165704.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-102",
+      "id": "2e7fa555-1cb2-5e5d-b6b8-d495ba888ead",
+      "name": "Patterned scarves set A (multi-product photos)",
+      "category": "fashion",
+      "images": 6,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/patterned-scarves-set-a-multi-product-photos/IMG_20260617_165859.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-103",
+      "id": "4282d784-cb86-5448-8e94-84da301c8aec",
+      "name": "Patterned scarves set B (multi-product photos)",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/patterned-scarves-set-b-multi-product-photos/IMG_20260617_170225.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-104",
+      "id": "fceb3e33-4b82-59d3-93cc-d0573b45a52b",
+      "name": "Patterned scarves set C (multi-product photos)",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/patterned-scarves-set-c-multi-product-photos/IMG_20260617_170443.webp",
+      "upload_errors": 0,
+      "insert_error": "duplicate key value violates unique constraint \"zoal_products_slug_key\""
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-105",
+      "id": "3fb32162-6144-553e-91dc-b37cb0d9a16a",
+      "name": "Patterned scarves set D (multi-product photos, includes duplicate/Copy filenames)",
+      "category": "fashion",
+      "images": 5,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/patterned-scarves-set-d-multi-product-photos-includes-duplicate-copy-filenames/IMG_20260617_170621.webp",
+      "upload_errors": 27
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-106",
+      "id": "df463a11-f8fc-53c9-abe1-d68996c697a9",
+      "name": "Gray long-sleeve button-down shirt",
+      "category": "thobes",
+      "images": 2,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/gray-long-sleeve-button-down-shirt/IMG_20260617_172538.webp",
+      "upload_errors": 0
+    },
+    {
+      "friendly_id": "zoal-draft-20261224-107",
+      "id": "c34f6d40-5575-51b4-a916-d7fe0c5a93e8",
+      "name": "White long-sleeve button-down shirt",
+      "category": "thobes",
+      "images": 1,
+      "main_image": "https://jglveforpqhioxpambbq.supabase.co/storage/v1/object/public/products/products/drafts/zoal-batch-20261224/white-long-sleeve-button-down-shirt/IMG_20260617_172747.webp",
+      "upload_errors": 0
+    }
+  ]
+}

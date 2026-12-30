@@ -5,10 +5,12 @@ declare global {
   }
 }
 
+import { canLoadAnalytics } from './guard';
+
 let isTikTokPixelInitialized = false;
 
 export function initializeTikTokPixel(pixelId?: string): void {
-  if (isTikTokPixelInitialized) return;
+  if (isTikTokPixelInitialized || !canLoadAnalytics()) return;
 
   const activeId = pixelId || import.meta.env.VITE_TIKTOK_PIXEL_ID;
   if (!activeId) {

@@ -40,6 +40,16 @@ const DEFAULT_ZONES = [
 
 const INITIAL_SAVED_ADDRESSES: any[] = [];
 
+function normalizeCheckoutMobile(value: any) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (!digits) return '';
+  let local = digits;
+  if (local.startsWith('00966')) local = local.slice(5);
+  else if (local.startsWith('966')) local = local.slice(3);
+  else if (local.startsWith('0')) local = local.slice(1);
+  return /^5\d{8}$/.test(local) ? local : '';
+}
+
 function reverseGeocode(latitude: number, longitude: number, isArabic: boolean) {
   // Safe default fallback when Nominatim is loading or unavailable
   return {
@@ -77,6 +87,18 @@ export default function Checkout({
   const [city, setCity] = useState('');
   const [region, setRegion] = useState('');
   const [address, setAddress] = useState('');
+
+  // Prefill contact details for signed-in customers without overwriting edits they make.
+  useEffect(() => {
+    if (!currentUser) return;
+    const displayName = String(
+      currentUser.name || `${currentUser.firstName || ''} ${currentUser.lastName || ''}`
+    ).trim();
+    const mobile = normalizeCheckoutMobile(currentUser.phone);
+    if (displayName) setName((prev) => prev || displayName);
+    if (currentUser.email) setEmail((prev) => prev || String(currentUser.email));
+    if (mobile) setPhone((prev) => prev || mobile);
+  }, [currentUser]);
 
   // Real-time validation state
   const [phoneBlurred, setPhoneBlurred] = useState(false);
@@ -897,16 +919,11 @@ export default function Checkout({
           setAvailableShippingOptions(options);
           if (options.length > 0) {
             const preferredMethod = deliveryOption === 'local' ? 'local_delivery' : 'smsa';
-            const matchedOption = options.find(o => o.method === preferredMethod);
-            
-            if (matchedOption) {
-              setSelectedShippingOption(matchedOption);
-            } else {
-              const anyAvailable = options.find(o => o.available);
-              setSelectedShippingOption(anyAvailable || options[0]);
-              const isLocalSelected = (anyAvailable || options[0]).method === 'local_delivery';
-              setDeliveryOption(isLocalSelected ? 'local' : 'regional');
-            }
+            const preferredOption = options.find(o => o.method === preferredMethod && o.available);
+            const anyAvailable = options.find(o => o.available);
+            const chosenOption = preferredOption || anyAvailable || options[0];
+            setSelectedShippingOption(chosenOption);
+            setDeliveryOption(chosenOption.method === 'local_delivery' ? 'local' : 'regional');
           } else {
             setSelectedShippingOption(null);
           }

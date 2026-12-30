@@ -20,21 +20,19 @@ interface CustomerDashboardProps {
 }
 
 const getStatusLabel = (status: string) => {
-  switch (status) {
-    case 'Completed': return 'Completed';
-    case 'Shipped': return 'Shipped';
-    case 'Preparing': return 'Preparing';
-    case 'Cancelled': return 'Cancelled';
-    default: return 'Pending';
-  }
+  // Preserve every valid status; never collapse an unknown status to 'Pending'.
+  const known = ['Pending','Confirmed','Processing','Preparing','Packed','Ready for Shipping','Shipped','Out for Delivery','Delivered','Completed','Cancelled','Returned','Refund Requested','Refund Approved','Refund Completed'];
+  if (known.includes(status)) return status;
+  const cleaned = String(status || '').trim();
+  return cleaned || 'Unknown';
 };
 
 const getStatusIcon = (status: string) => {
   switch (status) {
-    case 'Completed': return <CheckCircle2 className="w-4 h-4" />;
-    case 'Shipped': return <Truck className="w-4 h-4" />;
-    case 'Preparing': return <PackageCheck className="w-4 h-4" />;
-    case 'Cancelled': return <AlertCircle className="w-4 h-4" />;
+    case 'Completed': case 'Delivered': return <CheckCircle2 className="w-4 h-4" />;
+    case 'Shipped': case 'Out for Delivery': return <Truck className="w-4 h-4" />;
+    case 'Preparing': case 'Packed': case 'Ready for Shipping': return <PackageCheck className="w-4 h-4" />;
+    case 'Cancelled': case 'Returned': case 'Refund Requested': case 'Refund Approved': case 'Refund Completed': return <AlertCircle className="w-4 h-4" />;
     default: return <Clock3 className="w-4 h-4" />;
   }
 };
@@ -50,7 +48,7 @@ function mapApiOrder(row: any): Order {
   return {
     id: String(row.id), date: row.created_at || row.date || '', items: Array.isArray(row.items) ? row.items : [],
     subtotal: Number(row.subtotal || 0), shipping: Number(row.shipping_cost || 0), discount: Number(row.discount_amount || 0),
-    total: Number(row.total_amount || 0), status: STATUS_MAP[String(row.status || '').toLowerCase()] || 'Pending',
+    total: Number(row.total_amount || 0), status: (STATUS_MAP[String(row.status || '').toLowerCase()] || (String(row.status || '').trim() || 'Unknown')) as Order['status'],
     customerName: row.customer_name || '', email: row.email || '', phone: row.phone || '',
     address: row.shipping_address || row.address || '', paymentMethod: row.payment_method || '—', trackingNumber: row.tracking_number || '',
   };

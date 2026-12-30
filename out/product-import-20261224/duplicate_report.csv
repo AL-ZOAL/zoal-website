@@ -1,0 +1,7 @@
+duplicate_type,indices,filenames,sha256,action,notes
+exact_original_duplicate,"481,482,483,484","IMG_20260617_170722 - Copy (2).webp; IMG_20260617_170722 - Copy - Copy.webp; IMG_20260617_170722 - Copy.webp; IMG_20260617_170722.webp","same file hash","Use one copy only; exclude the other 3 from galleries","Same bytes; flagged in group P105 (patterned scarves set D)"
+exact_original_duplicate,"485,486","IMG_20260617_170727 - Copy.webp; IMG_20260617_170727.webp","same file hash","Use one copy only; exclude the duplicate","Same bytes; flagged in group P105"
+exact_original_duplicate,"487,488,489,490","IMG_20260617_170729 - Copy (2).webp; IMG_20260617_170729 - Copy - Copy.webp; IMG_20260617_170729 - Copy.webp; IMG_20260617_170729.webp","same file hash","Use one copy only; exclude the other 3 from galleries","Same bytes; flagged in group P105"
+blank_or_unusable,"201","IMG_20260615_201608.webp","n/a","Exclude from all product galleries; needs a replacement photo","Near-solid red frame; flagged in group P061"
+watch_red_background,"260-274","15 IMG_20260615_* files","n/a","Manual background cleanup recommended before upload; not auto-retouched","Distracting red background; automatic cutout skipped to avoid product changes/halos"
+near_duplicate_check,"all","500 files","n/a","NOT TESTED at pixel-perceptual level for all pairs","Exact file hashes checked (493 unique / 500 files); burst sequences were reviewed as gallery photos"

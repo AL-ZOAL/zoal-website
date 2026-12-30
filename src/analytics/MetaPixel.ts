@@ -5,10 +5,12 @@ declare global {
   }
 }
 
+import { canLoadAnalytics } from './guard';
+
 let isMetaPixelInitialized = false;
 
 export function initializeMetaPixel(pixelId?: string): void {
-  if (isMetaPixelInitialized) return;
+  if (isMetaPixelInitialized || !canLoadAnalytics()) return;
 
   const activeId = pixelId || import.meta.env.VITE_META_PIXEL_ID;
   if (!activeId) {

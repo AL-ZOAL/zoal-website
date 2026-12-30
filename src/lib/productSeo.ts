@@ -1,103 +1,119 @@
-// Product SEO eligibility helpers.
-// Pure functions: no side effects, no React, no DB access.
+import { isProductRecordPublic } from './productVisibility';
 
-type ProductSeoRecord = {
-  status?: string | null;
-  published?: boolean | null;
-  is_active?: boolean | null;
-  isActive?: boolean | null;
-  visibility?: string | null;
-  public_visibility?: string | null;
-  publicVisibility?: string | null;
-  review_status?: string | null;
-  reviewStatus?: string | null;
-  image_url_state?: string | null;
-  imageUrlState?: string | null;
-  upload_state?: string | null;
-  uploadState?: string | null;
-  hidden_until_review?: boolean | null;
-  hiddenUntilReview?: boolean | null;
-  media_hidden?: boolean | null;
-  mediaHidden?: boolean | null;
-  price?: number | null;
-  salePrice?: number | null;
-  sale_price?: number | null;
-  images?: unknown[] | null;
-  image_urls?: unknown[] | null;
-  imageUrls?: unknown[] | null;
-  media?: { images?: unknown[] | null } | null;
-};
+/**
+ * Product schema and sitemap helpers. A product is eligible only when its
+ * price is real (> 0) and its media is verified (not hidden or pending review).
+ * Missing prices, 0.00 SAR records and mixed/pending-review photos stay out of
+ * offers, structured data item lists and sitemaps.
+ */
 
-const PUBLIC_STATUSES = new Set(['', 'active', 'published', 'publish', 'live', 'enabled']);
-const APPROVED_REVIEW_STATES = new Set(['', 'approved', 'published', 'live', 'ok']);
-const APPROVED_MEDIA_STATES = new Set(['', 'approved', 'published', 'live', 'ok', 'ready']);
-const APPROVED_VISIBILITY_STATES = new Set(['', 'public', 'visible', 'live']);
+const APPROVED_REVIEW_STATES = new Set([
+  '',
+  'approved',
+  'verified',
+  'reviewed',
+  'published',
+  'ok',
+  'pass',
+  'passed',
+  'complete',
+  'completed',
+  'split_single_product'
+]);
+
+const APPROVED_MEDIA_STATES = new Set([
+  '',
+  'uploaded',
+  'uploaded_public_urls',
+  'approved',
+  'verified',
+  'ready',
+  'public'
+]);
 
 function normalizeState(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return String(value).trim().toLowerCase();
+  return String(value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 }
 
-function toBool(value: unknown): boolean {
-  if (value === true) return true;
-  if (value === false || value === null || value === undefined) return false;
-  const s = String(value).trim().toLowerCase();
-  return s === 'true' || s === '1' || s === 'yes';
-}
-
-export function getVerifiedProductPrice(
-  product: ProductSeoRecord | null | undefined,
-  rowPrice?: number | null
-): number {
-  if (!product) {
-    const n = Number(rowPrice);
-    return Number.isFinite(n) && n > 0 ? n : 0;
+function parseList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return [];
+    if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
+      } catch {
+        // Fall through to a single URL string.
+      }
+    }
+    return [trimmed];
   }
-  const candidates = [product.salePrice, product.sale_price, product.price, rowPrice];
-  for (const c of candidates) {
-    const n = Number(c);
-    if (Number.isFinite(n) && n > 0) return n;
-  }
-  return 0;
+  return [];
 }
 
-export function getProductImageUrls(product: ProductSeoRecord | null | undefined): string[] {
-  if (!product) return [];
-  const raw = product.image_urls ?? product.imageUrls ?? product.images ?? product.media?.images ?? [];
-  if (!Array.isArray(raw)) return [];
+export function normalizeProductImageUrl(value: unknown): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
   return raw
-    .map((v) => (typeof v === 'string' ? v : (v && typeof v === 'object' && 'url' in v ? String((v as any).url) : '')))
-    .filter((v) => v.trim() !== '' && /^https?:\/\//i.test(v.trim()));
+    .replace(/&#x2F;|&#47;/gi, '/')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
 }
 
-export function isProductRecordPublic(product: ProductSeoRecord | null | undefined): boolean {
-  if (!product) return false;
-  const status = normalizeState(product.status);
-  if (status !== '' && !PUBLIC_STATUSES.has(status)) return false;
-  if (product.published === false) return false;
-  if (product.is_active === false || product.isActive === false) return false;
-  const visibility = normalizeState(product.public_visibility ?? product.publicVisibility ?? product.visibility);
-  if (!APPROVED_VISIBILITY_STATES.has(visibility)) return false;
-  return true;
+/** Collect real product image URLs from the supported catalog fields. */
+export function getProductImageUrls(product: any): string[] {
+  if (!product) return [];
+  const candidates = [
+    ...parseList(product.images),
+    ...parseList(product.image_urls),
+    ...parseList(product.image_gallery),
+    ...parseList(product.gallery),
+    ...parseList(product.image),
+    ...parseList(product.imageUrl),
+    ...parseList(product.thumbnail),
+    ...parseList(product.seoOpenGraphImage)
+  ];
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  for (const candidate of candidates) {
+    const normalized = normalizeProductImageUrl(candidate);
+    if (!normalized || normalized.startsWith('data:') || !/^https?:\/\//i.test(normalized)) continue;
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    urls.push(normalized);
+  }
+  return urls;
 }
 
-export function isProductMediaApproved(product: ProductSeoRecord | null | undefined): boolean {
+export function getVerifiedProductPrice(product: any, rowPrice?: unknown): number {
+  if (!product) return 0;
+  const candidates = [product.salePrice, product.price, rowPrice]
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  return candidates.length > 0 ? candidates[0] : 0;
+}
+
+/** True only when no review/media flag marks the product photos as hidden or pending. */
+export function isProductMediaApproved(product: any): boolean {
   if (!product) return false;
-  if (toBool(product.hidden_until_review ?? product.hiddenUntilReview)) return false;
-  if (toBool(product.media_hidden ?? product.mediaHidden)) return false;
-  const reviewStatus = normalizeState(product.review_status ?? product.reviewStatus);
-  if (!APPROVED_REVIEW_STATES.has(reviewStatus)) return false;
-  const imageUrlState = normalizeState(product.image_url_state ?? product.imageUrlState);
-  if (!APPROVED_MEDIA_STATES.has(imageUrlState)) return false;
-  const uploadState = normalizeState(product.upload_state ?? product.uploadState);
-  if (uploadState !== '' && !APPROVED_MEDIA_STATES.has(uploadState)) return false;
+  if (product.hidden_until_review === true || product.hidden_until_review === 'true') return false;
+  if (product.media_hidden === true || product.imagesHidden === true) return false;
+  const reviewState = normalizeState(product.review_status || product.reviewStatus || product.media_review_status);
+  if (!APPROVED_REVIEW_STATES.has(reviewState)) return false;
+  const imageState = normalizeState(product.image_url_state || product.imageState);
+  if (!APPROVED_MEDIA_STATES.has(imageState)) return false;
+  const uploadState = normalizeState(product.upload_state || product.uploadState);
+  if (uploadState && !APPROVED_MEDIA_STATES.has(uploadState)) return false;
+  const visibility = normalizeState(product.public_visibility || product.media_visibility);
+  if (visibility && visibility !== 'public' && visibility !== 'visible' && visibility !== 'visible_with_review_flag') return false;
   return getProductImageUrls(product).length > 0;
 }
 
-export function isProductSeoIndexable(
-  product: ProductSeoRecord | null | undefined,
-  rowPrice?: number | null
-): boolean {
+/** Product page and sitemap indexing gate: verified price plus approved media. */
+export function isProductSeoIndexable(product: any, rowPrice?: unknown): boolean {
   if (!product) return false;
   if (!isProductRecordPublic(product)) return false;
   return getVerifiedProductPrice(product, rowPrice) > 0 && isProductMediaApproved(product);

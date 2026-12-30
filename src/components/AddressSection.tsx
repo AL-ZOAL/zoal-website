@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MapPin, Plus, Trash2, Loader2, CheckCircle2, AlertCircle, X, Navigation } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useBranding } from './BrandingContext';
@@ -43,6 +43,8 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
   const [success, setSuccess] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [mapRequestId, setMapRequestId] = useState<string | null>(null);
+  const [isPickingLocation, setIsPickingLocation] = useState(false);
 
   const addresses = currentUser?.addresses || [];
 
@@ -186,6 +188,82 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
     setSuccess(null);
   };
 
+  const reverseGeocodeFromCoords = async (lat: number, lng: number) => {
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=${isAr ? 'ar' : 'en'}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      const a = data?.address || {};
+      const road = a.road || a.pedestrian || a.footway || '';
+      const house = a.house_number || '';
+      const street = [road, house].filter(Boolean).join(' ').trim();
+      if (street) setAddressLine(street);
+      const dist = a.suburb || a.neighbourhood || a.district || a.quarter || '';
+      if (dist) setDistrict(dist);
+      const cityName = a.city || a.town || a.village || a.municipality || '';
+      if (cityName) {
+        const known = ['Dammam', 'Al Hofuf', 'Riyadh', 'Jeddah', 'Khobar'];
+        const match = known.find((c) => cityName.toLowerCase().includes(c.toLowerCase()));
+        if (match) setCity(match);
+      }
+      const pc = a.postcode || '';
+      if (pc) setPostalCode(pc);
+    } catch {
+      // ignore; user can type manually
+    }
+  };
+
+  const openMapPicker = () => {
+    const requestId = `addr-${Date.now()}`;
+    setMapRequestId(requestId);
+    setIsPickingLocation(true);
+    setError(null);
+    const lang = isAr ? 'ar' : 'en';
+    const url = `/map-selection?lang=${lang}&requestId=${encodeURIComponent(requestId)}`;
+    window.open(url, 'zoal-map-picker', 'width=960,height=720');
+  };
+
+  // Listen for the picked location from MapPickerPage
+  useEffect(() => {
+    if (!mapRequestId) return;
+    const handlePayload = (payload: any) => {
+      if (!payload || payload.requestId !== mapRequestId || !payload.confirmed) return;
+      const lat = Number(payload.lat);
+      const lng = Number(payload.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      void reverseGeocodeFromCoords(lat, lng);
+      setMapRequestId(null);
+      setIsPickingLocation(false);
+      setIsAdding(true);
+    };
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel('zoal_location_channel');
+      channel.onmessage = (ev) => handlePayload(ev.data);
+    }
+
+    const poll = window.setInterval(() => {
+      try {
+        const raw = localStorage.getItem('zoal_confirmed_location');
+        if (!raw) return;
+        const payload = JSON.parse(raw);
+        if (payload?.requestId === mapRequestId && payload?.confirmed) {
+          handlePayload(payload);
+          localStorage.removeItem('zoal_confirmed_location');
+        }
+      } catch {
+        // ignore
+      }
+    }, 800);
+
+    return () => {
+      if (channel) channel.close();
+      window.clearInterval(poll);
+    };
+  }, [mapRequestId, isAr]);
+
   const handleDeleteAddress = async (id: string) => {
     const confirmMsg = isAr 
       ? 'حذف العنوان؟\n\nهل أنت متأكد من رغبتك في إزالة هذا العنوان المحفوظ؟' 
@@ -286,7 +364,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 bg-rose-950/40 border border-rose-500/20 text-rose-400 text-xs rounded-sm flex items-start gap-2 text-left"
+            className="p-3.5 bg-rose-950/40 border border-rose-500/20 text-rose-400 text-xs rounded-sm flex items-start gap-2 text-start"
           >
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{error}</span>
@@ -298,7 +376,7 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 text-xs rounded-sm flex items-start gap-2 text-left"
+            className="p-3.5 bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 text-xs rounded-sm flex items-start gap-2 text-start"
           >
             <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{success}</span>
@@ -317,10 +395,29 @@ export function AddressSection({ currentUser, onUpdateCurrentUser }: AddressSect
           >
             <h4 className="text-xs text-[#D4AF37] font-display uppercase tracking-wider border-b border-white/5 pb-2 flex items-center gap-2">
               <Navigation className="w-4 h-4" /> 
-              {editingId 
+                              {editingId 
                 ? (isAr ? 'تعديل عنوان الشحن' : 'Edit Shipping Address') 
                 : (isAr ? 'إضافة عنوان شحن جديد' : 'Add New Shipping Address')}
             </h4>
+
+            <button
+              type="button"
+              onClick={openMapPicker}
+              disabled={isPickingLocation}
+              className="w-full py-2.5 bg-black border border-[#D4AF37]/40 hover:bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-semibold uppercase tracking-widest rounded-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              {isPickingLocation ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  {isAr ? 'في انتظار اختيار الموقع...' : 'Waiting for location...'}
+                </>
+              ) : (
+                <>
+                  <MapPin className="w-3.5 h-3.5" />
+                  {isAr ? 'اختيار الموقع على الخريطة' : 'Pick location on map'}
+                </>
+              )}
+            </button>
 
             <div className="space-y-1.5">
               <label className="text-[10px] text-zinc-300 uppercase tracking-widest block font-semibold">

@@ -11,7 +11,6 @@ import {
 // Keep SEO tests offline: the static catalog and default branding are enough.
 process.env.DATABASE_URL = '';
 process.env.SUPABASE_URL = '';
-process.env.NEXT_PUBLIC_SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.supabase_service_role = '';
 const { injectServerSEO } = await import('../backend/seo.ts');
@@ -71,14 +70,14 @@ function jsonLd(html, id) {
   return JSON.parse(match[1]);
 }
 
-async function sitemapXml() {
+function sitemapXml() {
   const headers = {};
   let body = '';
   const res = {
     header(name, value) { headers[name] = value; return this; },
     send(value) { body = value; return this; }
   };
-  await serveSitemapXml({ headers: { host: HOST, 'x-forwarded-proto': 'https' } }, res);
+  serveSitemapXml({ headers: { host: HOST, 'x-forwarded-proto': 'https' } }, res);
   assert.match(headers['Content-Type'] || '', /application\/xml/);
   return body;
 }
@@ -129,9 +128,8 @@ test('English and Arabic pages get matching hreflang alternates', async () => {
   for (const [path, query, en, ar] of [
     ['/about', {}, `${ORIGIN}/about`, `${ORIGIN}/ar/about`],
     ['/ar/about', {}, `${ORIGIN}/about`, `${ORIGIN}/ar/about`],
-    ['/ar/store', { product: 'c1' }, `${ORIGIN}/store?product=c1`, `${ORIGIN}/ar/store?product=c1`],
     ['/store', { category: 'coffee' }, `${ORIGIN}/store?category=coffee`, `${ORIGIN}/ar/store?category=coffee`],
-    ['/store', { product: 'c1', category: 'coffee' }, `${ORIGIN}/store?product=c1`, `${ORIGIN}/ar/store?product=c1`],
+    ['/ar/store', { category: 'coffee' }, `${ORIGIN}/store?category=coffee`, `${ORIGIN}/ar/store?category=coffee`],
     ['/store', { collection: 'Sudan Bakery Heritage' }, `${ORIGIN}/store?collection=Sudan%20Bakery%20Heritage`, `${ORIGIN}/ar/store?collection=Sudan%20Bakery%20Heritage`]
   ]) {
     const { html, status } = await injectServerSEO(TEMPLATE, request(path, query));
@@ -227,7 +225,8 @@ test('product and category store URLs keep one canonical store URL', async () =>
   const productPath = await injectServerSEO(TEMPLATE, request('/product/c1'));
   assert.equal(productPath.status, 200);
   assert.equal(canonical(productPath.html), `${ORIGIN}/store?product=c1`);
-  assert.equal(alternate(productPath.html, 'ar'), `${ORIGIN}/ar/store?product=c1`);
+  // A zero-price product is noindex, so it gets no language alternates.
+  assert.equal(alternates(productPath.html).length, 0);
   const product = jsonLd(productPath.html, 'schema-product');
   assert.equal(product.url, `${ORIGIN}/store?product=c1`);
   assert.equal(product.aggregateRating, undefined);
@@ -239,19 +238,34 @@ test('product and category store URLs keep one canonical store URL', async () =>
   assert.match(title(categoryPath.html), /الهفوف/);
 });
 
-test('product schema omits a zero price and seeded ratings', async () => {
+test('product schema omits offers for a zero price and seeded ratings', async () => {
   const { html } = await injectServerSEO(TEMPLATE, request('/store', { product: 'c1' }));
   const product = jsonLd(html, 'schema-product');
-  assert.equal(product.offers.price, undefined);
-  assert.equal(product.offers.availability, 'https://schema.org/InStock');
+  assert.equal(product.offers, undefined);
   assert.equal(product.aggregateRating, undefined);
+  assert.equal(product.reviewCount, undefined);
+  assert.equal(robots(html), 'noindex, nofollow');
 });
 
-test('sitemap lists English and Arabic product and article URLs', async () => {
-  const xml = await sitemapXml();
-  // Live products are fetched from Supabase and may differ from static catalog.
-  // Static products with price 0 are excluded by isProductSeoIndexable.
-  // Live products (price > 0, media approved) may still appear in the sitemap.
+test('preview hosts and admin routes never leak into canonical URLs', async () => {
+  const preview = await injectServerSEO(TEMPLATE, request('/ar/store', { category: 'coffee' }, 'preview-123.vercel.app'));
+  assert.equal(canonical(preview.html), `${ORIGIN}/ar/store?category=coffee`);
+  assert.equal(alternate(preview.html, 'en'), `${ORIGIN}/store?category=coffee`);
+  assert.ok(!preview.html.includes('preview-123.vercel.app'));
+  const admin = await injectServerSEO(TEMPLATE, request('/admin'));
+  assert.equal(robots(admin.html), 'noindex, nofollow');
+  assert.equal(canonical(admin.html), '');
+  assert.equal(alternates(admin.html).length, 0);
+});
+
+test('sitemap lists only indexable public pages in English and Arabic', () => {
+  const xml = sitemapXml();
+  // Static seeded products have 0.00 SAR prices, so they must stay out offline.
+  for (const product of PRODUCTS) {
+    for (const path of [`/store?product=${encodeURIComponent(product.id)}`, `/ar/store?product=${encodeURIComponent(product.id)}`]) {
+      assert.ok(!xml.includes(`<loc>${ORIGIN}${path.replace(/&/g, '&amp;')}</loc>`), `zero-price product URL in sitemap: ${path}`);
+    }
+  }
   for (const article of ARTICLES) {
     for (const path of [`/blog/${encodeURIComponent(article.id)}`, `/ar/blog/${encodeURIComponent(article.id)}`]) {
       assert.ok(xml.includes(`<loc>${ORIGIN}${path}</loc>`), `missing article URL ${path}`);
@@ -270,11 +284,11 @@ test('sitemap lists English and Arabic product and article URLs', async () => {
   for (const privatePath of ['/admin', '/checkout', '/cart', '/login', '/track-order']) {
     assert.ok(!xml.includes(`${ORIGIN}${privatePath}<`), `private URL in sitemap: ${privatePath}`);
   }
+  const expectedUrls = (14 + 3 + 5 + ARTICLES.length) * 2;
+  assert.equal((xml.match(/<url>/g) || []).length, expectedUrls);
   assert.doesNotMatch(xml, /<lastmod>/);
 
   const staticSitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
-  const locationsFrom = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  const staticLocations = locationsFrom(staticSitemap);
-  const dynamicLocations = locationsFrom(xml);
-  assert.deepEqual(staticLocations, dynamicLocations, 'static sitemap should match dynamic sitemap');
+  const locations = (value) => [...value.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual(locations(staticSitemap), locations(xml));
 });

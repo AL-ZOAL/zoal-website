@@ -29,6 +29,7 @@ import {
 
 import { PRODUCTS } from './src/data.ts';
 import { friendlyToUUID } from './src/lib/uuidMapper.ts';
+import { isProductStatusActive, isProductRowPublic, canViewNonPublicProducts } from './src/lib/productVisibility.ts';
 import { legacyLanguageRedirect, localizedPath } from './src/lib/languageUrls.ts';
 import { injectServerSEO, warmSeoData } from './backend/seo.ts';
 import { getCachedJson, invalidateCachePrefix, invalidateCachedJson, queryRead } from './backend/db.ts';
@@ -86,6 +87,7 @@ import {
 } from './server/ai_gateway.ts';
 import * as aiTranslationsModule from './server/ai_translations.ts';
 import shippingRoutes from './server/shipping_routes.ts';
+import { DEFAULT_SHIPPING_RULES } from './server/shipping.ts';
 import * as executiveModule from './server/executive.ts';
 import * as analyticsModule from './server/analytics.ts';
 import * as kpiModule from './server/kpi.ts';
@@ -1924,7 +1926,10 @@ async function getProductPriceAndDetails(productId: string): Promise<{ price: nu
   // Read-only lookup on the shared pool. Checkout writes keep their own dedicated
   // connections so no transaction state can leak between requests.
   const rows = await queryRead<any>(
-    'SELECT price, name, data FROM zoal_supabase_products WHERE id = $1 OR friendly_id = $2',
+    `SELECT price, name, data FROM zoal_supabase_products
+     WHERE (id = $1 OR friendly_id = $2)
+       AND COALESCE(is_active, TRUE) = TRUE
+       AND LOWER(COALESCE(data->>'status', 'Published')) NOT IN ('draft', 'hidden', 'archived', 'scheduled')`,
     [productId, productId]
   );
   if (rows && rows.length > 0) {
@@ -3654,6 +3659,262 @@ Generate the translated fields in the requested JSON structure:
   }
 });
 
+// Product reviews: storefront listings and the customer "Product Reviews" tab.
+const REVIEW_ROLES = new Set(['customer', 'staff', 'admin', 'manager', 'owner']);
+
+function getReviewsClient() {
+  return getServiceSupabaseClient() || getSupabaseClient();
+}
+
+async function mapReviewProductIds(supabase: any, rows: any[]) {
+  const productUuids = Array.from(new Set(rows.map((row) => row?.product_id).filter(Boolean))) as string[];
+  if (productUuids.length === 0) return rows;
+  try {
+    const { data: productRows } = await supabase
+      .from('zoal_supabase_products')
+      .select('id, friendly_id')
+      .in('id', productUuids);
+    const friendlyIdByUuid = new Map((productRows || []).map((row: any) => [String(row.id), String(row.friendly_id || row.id)]));
+    return rows.map((row) => ({
+      ...row,
+      product_id: friendlyIdByUuid.get(String(row.product_id)) || row.product_id
+    }));
+  } catch {
+    return rows;
+  }
+}
+
+async function hasCompletedPurchase(supabase: any, userId: string, productUuid: string) {
+  const { data: orders, error: orderError } = await supabase
+    .from('zoal_orders')
+    .select('id')
+    .eq('customer_id', String(userId))
+    .in('status', ['delivered', 'completed', 'Delivered', 'Completed']);
+  if (orderError) throw orderError;
+  const orderIds = (orders || []).map((order: any) => order.id);
+  if (orderIds.length === 0) return false;
+
+  const { data: purchasedItem, error: itemError } = await supabase
+    .from('zoal_order_items')
+    .select('id')
+    .eq('product_id', productUuid)
+    .in('order_id', orderIds)
+    .limit(1)
+    .maybeSingle();
+  if (itemError) throw itemError;
+  return Boolean(purchasedItem);
+}
+
+app.get('/api/reviews', optionalAuthenticate, async (req: any, res: any) => {
+  const supabase = getReviewsClient();
+  if (!supabase) return res.status(503).json({ success: false, error: 'Reviews database is unavailable.' });
+
+  const mine = String(req.query?.mine || '').toLowerCase() === 'true';
+  const limitRaw = Number(req.query?.limit || 10);
+  const pageRaw = Number(req.query?.page || 1);
+  const limit = Math.min(Math.max(Number.isFinite(limitRaw) ? Math.floor(limitRaw) : 10, 1), 100);
+  const page = Math.max(Number.isFinite(pageRaw) ? Math.floor(pageRaw) : 1, 1);
+  const offset = (page - 1) * limit;
+
+  try {
+    let query = supabase
+      .from('zoal_reviews')
+      .select('*', { count: 'exact' });
+
+    if (mine) {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Authentication token is required' });
+      }
+      if (!REVIEW_ROLES.has(String(req.user.role || '').toLowerCase())) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Insufficient privileges for this operation' });
+      }
+      query = query.eq('user_id', String(req.user.id));
+    } else {
+      const productId = req.query?.productId || req.query?.product_id;
+      if (productId) {
+        try {
+          query = query.eq('product_id', friendlyToUUID(String(productId)));
+        } catch {
+          return res.status(400).json({ success: false, error: 'Invalid product id.' });
+        }
+      }
+      query = query.eq('is_approved', true);
+    }
+
+    const { data: reviews, error, count } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (error) throw error;
+
+    const mappedReviews = await mapReviewProductIds(supabase, reviews || []);
+    return res.json({
+      success: true,
+      data: {
+        reviews: mappedReviews,
+        pagination: {
+          page,
+          limit,
+          totalItems: count || 0,
+          totalPages: Math.ceil((count || 0) / limit),
+        }
+      }
+    });
+  } catch (err: any) {
+    console.error('GET /api/reviews failed:', err?.message || err);
+    return res.status(500).json({ success: false, error: 'Failed to load reviews.' });
+  }
+});
+
+app.post('/api/reviews', authenticateRequest, async (req: any, res: any) => {
+  const supabase = getReviewsClient();
+  if (!supabase) return res.status(503).json({ success: false, error: 'Reviews database is unavailable.' });
+
+  const { product_id, rating: ratingRaw, comment: commentRaw } = req.body || {};
+  if (!product_id) return res.status(400).json({ success: false, error: "Missing required field: 'product_id'" });
+  const rating = parseInt(String(ratingRaw), 10);
+  if (isNaN(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({ success: false, error: 'Rating must be an integer between 1 and 5 stars' });
+  }
+  const comment = typeof commentRaw === 'string' ? commentRaw.trim() : '';
+  if (!comment) return res.status(400).json({ success: false, error: "Missing required field: 'comment'" });
+  if (comment.length > 4000) return res.status(400).json({ success: false, error: 'Review comment is too long.' });
+
+  try {
+    if (!REVIEW_ROLES.has(String(req.user?.role || '').toLowerCase())) {
+      return res.status(403).json({ success: false, error: 'Forbidden: Insufficient privileges for this operation' });
+    }
+
+    let productUuid: string;
+    try {
+      productUuid = friendlyToUUID(String(product_id));
+    } catch {
+      return res.status(400).json({ success: false, error: 'Invalid product id.' });
+    }
+
+    const { data: product, error: productError } = await supabase
+      .from('zoal_products')
+      .select('id')
+      .eq('id', productUuid)
+      .maybeSingle();
+    if (productError) throw productError;
+    if (!product) return res.status(404).json({ success: false, error: 'Product not found.' });
+
+    if (String(req.user.role || '').toLowerCase() === 'customer') {
+      const eligible = await hasCompletedPurchase(supabase, req.user.id, productUuid);
+      if (!eligible) {
+        return res.status(403).json({ success: false, error: 'Reviews are available only for products from completed purchases.' });
+      }
+      const { data: existingReview, error: existingError } = await supabase
+        .from('zoal_reviews')
+        .select('id')
+        .eq('user_id', String(req.user.id))
+        .eq('product_id', productUuid)
+        .limit(1)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (existingReview) {
+        return res.status(409).json({ success: false, error: 'You already have a review for this product.' });
+      }
+    }
+
+    const { data: review, error } = await supabase
+      .from('zoal_reviews')
+      .insert({
+        user_id: String(req.user.id),
+        product_id: productUuid,
+        rating,
+        comment,
+        // New customer reviews stay pending until a moderator approves them.
+        is_approved: false
+      })
+      .select()
+      .single();
+    if (error) throw error;
+
+    return res.status(201).json({
+      success: true,
+      data: { ...review, product_id: String(product_id) }
+    });
+  } catch (err: any) {
+    console.error('POST /api/reviews failed:', err?.message || err);
+    return res.status(500).json({ success: false, error: 'Failed to save review.' });
+  }
+});
+
+app.put('/api/reviews', authenticateRequest, async (req: any, res: any) => {
+  const supabase = getReviewsClient();
+  if (!supabase) return res.status(503).json({ success: false, error: 'Reviews database is unavailable.' });
+
+  const { review_id, product_id, rating: ratingRaw, comment: commentRaw } = req.body || {};
+  if (!review_id || !product_id) return res.status(400).json({ success: false, error: 'Missing required fields.' });
+  const rating = parseInt(String(ratingRaw), 10);
+  if (isNaN(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({ success: false, error: 'Rating must be an integer between 1 and 5 stars' });
+  }
+  const comment = typeof commentRaw === 'string' ? commentRaw.trim() : '';
+  if (!comment) return res.status(400).json({ success: false, error: "Missing required field: 'comment'" });
+  if (comment.length > 4000) return res.status(400).json({ success: false, error: 'Review comment is too long.' });
+
+  try {
+    if (!REVIEW_ROLES.has(String(req.user?.role || '').toLowerCase())) {
+      return res.status(403).json({ success: false, error: 'Forbidden: Insufficient privileges for this operation' });
+    }
+
+    let productUuid: string;
+    try {
+      productUuid = friendlyToUUID(String(product_id));
+    } catch {
+      return res.status(400).json({ success: false, error: 'Invalid product id.' });
+    }
+
+    if (String(req.user.role || '').toLowerCase() === 'customer') {
+      const eligible = await hasCompletedPurchase(supabase, req.user.id, productUuid);
+      if (!eligible) {
+        return res.status(403).json({ success: false, error: 'Reviews are available only for products from completed purchases.' });
+      }
+    }
+
+    const { data: review, error } = await supabase
+      .from('zoal_reviews')
+      .update({ product_id: productUuid, rating, comment, is_approved: false })
+      .eq('id', String(review_id))
+      .eq('user_id', String(req.user.id))
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    if (!review) return res.status(404).json({ success: false, error: 'Review not found.' });
+
+    return res.json({ success: true, data: { ...review, product_id: String(product_id) } });
+  } catch (err: any) {
+    console.error('PUT /api/reviews failed:', err?.message || err);
+    return res.status(500).json({ success: false, error: 'Failed to update review.' });
+  }
+});
+
+app.delete('/api/reviews', authenticateRequest, async (req: any, res: any) => {
+  const supabase = getReviewsClient();
+  if (!supabase) return res.status(503).json({ success: false, error: 'Reviews database is unavailable.' });
+
+  const reviewId = req.query?.review_id || req.query?.reviewId || req.body?.review_id || req.body?.reviewId;
+  if (!reviewId) return res.status(400).json({ success: false, error: "Missing required field: 'review_id'" });
+
+  try {
+    const { data, error } = await supabase
+      .from('zoal_reviews')
+      .delete()
+      .eq('id', String(reviewId))
+      .eq('user_id', String(req.user.id))
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ success: false, error: 'Review not found.' });
+    return res.json({ success: true, data: { deleted: true, reviewId: String(reviewId) } });
+  } catch (err: any) {
+    console.error('DELETE /api/reviews failed:', err?.message || err);
+    return res.status(500).json({ success: false, error: 'Failed to delete review.' });
+  }
+});
+
 // Wishlist: the storefront and the customer directory both read it.
 app.get('/api/wishlist', authenticateRequest, async (req: any, res: any) => {
   const supabase = getSupabaseClient();
@@ -3661,7 +3922,23 @@ app.get('/api/wishlist', authenticateRequest, async (req: any, res: any) => {
   try {
     const { data, error } = await supabase.from('zoal_wishlist').select('*').eq('user_id', req.user.id);
     if (error) throw error;
-    return res.json({ success: true, data: data || [] });
+    const rows = data || [];
+    const productUuids = rows.map((row: any) => row.product_id).filter(Boolean);
+    let friendlyIdByUuid = new Map<string, string>();
+    if (productUuids.length > 0) {
+      const { data: productRows } = await supabase
+        .from('zoal_supabase_products')
+        .select('id, friendly_id')
+        .in('id', productUuids);
+      friendlyIdByUuid = new Map((productRows || []).map((row: any) => [String(row.id), String(row.friendly_id || row.id)]));
+    }
+    return res.json({
+      success: true,
+      data: rows.map((row: any) => ({
+        ...row,
+        product_id: friendlyIdByUuid.get(String(row.product_id)) || row.product_id
+      }))
+    });
   } catch (err: any) {
     return res.status(500).json({ error: 'Failed to retrieve wishlist.' });
   }
@@ -3669,16 +3946,36 @@ app.get('/api/wishlist', authenticateRequest, async (req: any, res: any) => {
 
 app.post('/api/wishlist', authenticateRequest, async (req: any, res: any) => {
   const { product_id } = req.body || {};
-  if (!product_id) return res.status(400).json({ error: 'product_id is required.' });
+  if (!product_id || typeof product_id !== 'string') return res.status(400).json({ error: 'product_id is required.' });
   const supabase = getSupabaseClient();
   if (!supabase) return res.json({ success: true });
   try {
+    // Wishlist rows reference the canonical product UUID, while storefront IDs are friendly IDs.
+    const productUuid = friendlyToUUID(product_id);
+    const { data: existing, error: readError } = await supabase
+      .from('zoal_wishlist')
+      .select('id')
+      .eq('user_id', req.user.id)
+      .eq('product_id', productUuid)
+      .maybeSingle();
+    if (readError) throw readError;
+
+    if (existing) {
+      const { error: deleteError } = await supabase
+        .from('zoal_wishlist')
+        .delete()
+        .eq('user_id', req.user.id)
+        .eq('product_id', productUuid);
+      if (deleteError) throw deleteError;
+      return res.json({ success: true, data: { toggled: 'removed', product_id } });
+    }
+
     const { data, error } = await supabase
       .from('zoal_wishlist')
-      .upsert({ user_id: req.user.id, product_id }, { onConflict: 'user_id,product_id' })
+      .insert({ user_id: req.user.id, product_id: productUuid })
       .select();
     if (error) throw error;
-    return res.json({ success: true, data: data?.[0] });
+    return res.json({ success: true, data: { toggled: 'added', ...(data?.[0] || {}), product_id } });
   } catch (err: any) {
     return res.status(500).json({ error: 'Failed to update wishlist.' });
   }
@@ -3692,7 +3989,7 @@ app.delete('/api/wishlist/:productId', authenticateRequest, async (req: any, res
       .from('zoal_wishlist')
       .delete()
       .eq('user_id', req.user.id)
-      .eq('product_id', req.params.productId);
+      .eq('product_id', friendlyToUUID(req.params.productId));
     if (error) throw error;
     return res.json({ success: true });
   } catch (err: any) {
@@ -3705,6 +4002,159 @@ app.post('/api/executive/insights', authenticateRequest, requireRole(['owner', '
 
 // Shipping rules and delivery options (Shipping tab and checkout)
 app.use('/api/shipping', shippingRoutes);
+
+// Checkout quote: resolves live catalog prices, shipping, coupons and the active
+// server-side tax rate. Checkout.tsx calls this before showing authoritative totals.
+app.post('/api/checkout', authenticateRequest, requireRole(['customer', 'staff', 'manager', 'admin', 'owner']), async (req: any, res: any) => {
+  try {
+    const body = req.body || {};
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (items.length === 0) return res.status(400).json({ error: 'Order items must not be empty.' });
+    if (items.length > 100) return res.status(400).json({ error: 'Too many order items.' });
+
+    const db = getServiceSupabaseClient() || getSupabaseClient();
+    if (!db) return res.status(503).json({ error: 'Checkout service is temporarily unavailable.' });
+
+    let subtotal = 0;
+    for (const item of items) {
+      const productId = String(item?.product_id || item?.productId || item?.id || '').trim();
+      const qty = Number(item?.quantity);
+      if (!productId) return res.status(400).json({ error: 'Missing product id.' });
+      if (!Number.isInteger(qty) || qty < 1 || qty > 1000) {
+        return res.status(400).json({ error: `Invalid quantity for ${productId}.` });
+      }
+      let uuid = productId;
+      try { uuid = friendlyToUUID(productId); } catch {}
+
+      let row: any = null;
+      const primary = await db
+        .from('zoal_supabase_products')
+        .select('id, friendly_id, is_active, price, data')
+        .eq('id', uuid)
+        .maybeSingle();
+      if (!primary.error && primary.data) {
+        row = primary.data;
+        if (!isProductRowPublic(row)) return res.status(400).json({ error: `Product unavailable: ${productId}` });
+        const data = row.data && typeof row.data === 'object' ? row.data : {};
+        const price = Number(data.salePrice) > 0 ? Number(data.salePrice) : Number(data.price ?? row.price);
+        if (!Number.isFinite(price) || price <= 0) return res.status(400).json({ error: `Product price unavailable: ${productId}` });
+        subtotal += price * qty;
+        continue;
+      }
+
+      const legacy = await db
+        .from('zoal_products')
+        .select('id, price, sale_price, is_active, metadata')
+        .eq('id', uuid)
+        .maybeSingle();
+      if (!legacy.error && legacy.data && legacy.data.is_active !== false) {
+        const price = Number(legacy.data.sale_price ?? legacy.data.price);
+        if (!Number.isFinite(price) || price <= 0) return res.status(400).json({ error: `Product price unavailable: ${productId}` });
+        subtotal += price * qty;
+        continue;
+      }
+      return res.status(400).json({ error: `Product not found: ${productId}` });
+    }
+
+    // Resolve the selected shipping rule on the server. The rules table is optional.
+    let shippingCost = 0;
+    const shippingMethodId = typeof body.shippingMethodId === 'string' ? body.shippingMethodId.trim() : '';
+    if (!shippingMethodId) {
+      shippingCost = subtotal >= 500 ? 0 : 35;
+    } else if (shippingMethodId === 'free') {
+      shippingCost = 0;
+    } else {
+      let matchedRule: any = null;
+      try {
+        const { data: ruleRow } = await db
+          .from('zoal_shipping_rules')
+          .select('shipping_fee, free_shipping_threshold, active')
+          .eq('id', shippingMethodId)
+          .maybeSingle();
+        if (ruleRow && ruleRow.active !== false) matchedRule = ruleRow;
+      } catch {}
+      if (!matchedRule) matchedRule = DEFAULT_SHIPPING_RULES.find((rule) => rule.id === shippingMethodId) || null;
+      if (!matchedRule) return res.status(400).json({ error: 'Selected shipping method is unavailable.' });
+      const threshold = matchedRule.free_shipping_threshold ?? 500;
+      const fee = subtotal >= threshold ? 0 : Number(matchedRule.shipping_fee);
+      if (!Number.isFinite(fee) || fee < 0) return res.status(500).json({ error: 'Invalid shipping configuration.' });
+      shippingCost = fee;
+    }
+
+    let discountAmount = 0;
+    const rawCoupon = typeof body.couponCode === 'string' ? body.couponCode.trim().toUpperCase() : '';
+    if (rawCoupon) {
+      const { data: coupon, error: couponErr } = await db
+        .from('zoal_coupons')
+        .select('*')
+        .ilike('code', rawCoupon)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (couponErr) return res.status(500).json({ error: 'Unable to validate coupon.' });
+      if (!coupon) return res.status(400).json({ error: 'Coupon is invalid or inactive.' });
+      const now = new Date();
+      const start = coupon.start_date ? new Date(coupon.start_date) : null;
+      const end = coupon.expiration_date ? new Date(coupon.expiration_date) : null;
+      if (start && now < start) return res.status(400).json({ error: 'Coupon is not active yet.' });
+      if (end && now > end) return res.status(400).json({ error: 'Coupon has expired.' });
+      if (coupon.usage_limit !== null && coupon.usage_limit !== undefined && Number(coupon.usage_count || 0) >= Number(coupon.usage_limit)) {
+        return res.status(400).json({ error: 'Coupon usage limit has been reached.' });
+      }
+      if (subtotal < Number(coupon.min_order_amount || 0)) {
+        return res.status(400).json({ error: 'Minimum order amount for this coupon has not been reached.' });
+      }
+      discountAmount = coupon.discount_type === 'percentage'
+        ? (subtotal * Number(coupon.discount_value)) / 100
+        : Number(coupon.discount_value);
+      if (coupon.discount_type === 'percentage' && coupon.max_discount_amount) {
+        discountAmount = Math.min(discountAmount, Number(coupon.max_discount_amount));
+      }
+      discountAmount = Math.min(Math.max(0, Number.isFinite(discountAmount) ? discountAmount : 0), subtotal);
+    }
+
+    const now = new Date().toISOString();
+    const { data: activeTaxRate, error: taxRateError } = await db
+      .from('zoal_tax_rates')
+      .select('id, name, rate_percentage, tax_type, start_date, end_date, is_active')
+      .eq('is_active', true)
+      .lte('start_date', now)
+      .or(`end_date.is.null,end_date.gte.${now}`)
+      .order('start_date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (taxRateError) return res.status(500).json({ error: 'Unable to resolve tax configuration.' });
+    if (!activeTaxRate) {
+      return res.status(503).json({ error: 'Tax configuration is not available. Checkout is temporarily unavailable.' });
+    }
+    const ratePercentage = Number(activeTaxRate.rate_percentage);
+    if (!Number.isFinite(ratePercentage) || ratePercentage < 0 || ratePercentage > 100) {
+      return res.status(500).json({ error: 'Invalid tax configuration.' });
+    }
+    const taxableAmount = Math.max(0, subtotal - discountAmount);
+    const taxAmount = activeTaxRate.tax_type === 'Exempt' || activeTaxRate.tax_type === 'Zero Rated'
+      ? 0
+      : Number((taxableAmount * ratePercentage / 100).toFixed(2));
+    const totalAmount = Number((taxableAmount + taxAmount + shippingCost).toFixed(2));
+
+    return res.json({
+      success: true,
+      subtotal: Number(subtotal.toFixed(2)),
+      discountAmount: Number(discountAmount.toFixed(2)),
+      shippingCost,
+      taxAmount,
+      totalAmount,
+      tax: {
+        id: activeTaxRate.id,
+        name: activeTaxRate.name,
+        type: activeTaxRate.tax_type,
+        ratePercentage
+      }
+    });
+  } catch (err: any) {
+    console.error('Checkout quote error:', err?.message || err);
+    return res.status(500).json({ error: 'Unable to calculate checkout totals.' });
+  }
+});
 
 app.get('/api/support/tickets', authenticateRequest, supportModule.getTickets);
 app.post('/api/support/tickets', authenticateRequest, supportModule.createTicket);
@@ -4063,7 +4513,7 @@ async function handleProductMutation(req: express.Request, res: express.Response
         prod.name || 'Product',
         prod.category || 'Coffee',
         Number(prod.price) || 0,
-        prod.status !== 'Hidden' && prod.status !== 'Archived',
+        isProductStatusActive(prod.status),
         JSON.stringify({ ...prod, updated_at: newUpdatedAt }),
         newUpdatedAt
       ]);
@@ -4108,7 +4558,7 @@ async function handleProductMutation(req: express.Request, res: express.Response
       mergedData.name,
       mergedData.category || 'Coffee',
       Number(mergedData.price) || 0,
-      mergedData.status !== 'Hidden' && mergedData.status !== 'Archived',
+      isProductStatusActive(mergedData.status),
       JSON.stringify(mergedData),
       newUpdatedAt,
       expectedUpdatedAt
@@ -4158,6 +4608,7 @@ const handleGetProducts = async (req: any, res: any) => {
     ? String(req.query.sort) 
     : 'created_at';
   const ascending = String(req.query.order).toUpperCase() === 'ASC';
+  const includeNonPublic = canViewNonPublicProducts(req.user);
 
   try {
     let query = supabase
@@ -4172,7 +4623,10 @@ const handleGetProducts = async (req: any, res: any) => {
       query = query.eq('category', category);
     }
 
-    query = query.order(sortField, { ascending }).range(offset, offset + limit - 1);
+    query = query.order(sortField, { ascending });
+    if (includeNonPublic) {
+      query = query.range(offset, offset + limit - 1);
+    }
 
     const { data: rows, count, error } = await query;
 
@@ -4181,7 +4635,15 @@ const handleGetProducts = async (req: any, res: any) => {
       return res.status(503).json({ error: 'Catalog temporarily unavailable.' });
     }
 
-    let products = (rows || []).map(row => ({ ...row.data, updated_at: row.updated_at, updatedAt: row.updated_at }));
+    let visibleRows = rows || [];
+    let publicTotal: number | null = null;
+    if (!includeNonPublic) {
+      visibleRows = visibleRows.filter(isProductRowPublic);
+      publicTotal = visibleRows.length;
+      visibleRows = visibleRows.slice(offset, offset + limit);
+    }
+
+    let products = visibleRows.map(row => ({ ...row.data, updated_at: row.updated_at, updatedAt: row.updated_at }));
 
     // Auto-seed table if empty (Development Only)
     if (products.length === 0 && !search && !category && offset === 0 && process.env.NODE_ENV !== 'production') {
@@ -4259,7 +4721,9 @@ const handleGetProducts = async (req: any, res: any) => {
       console.warn('⚠️ Could not enrich products with zoal_inventory:', invErr);
     }
 
-    const total = count !== null ? count : products.length;
+    const total = includeNonPublic
+      ? (count !== null ? count : products.length)
+      : (publicTotal !== null ? publicTotal : products.length);
 
     return res.json({ 
       products,
@@ -4279,7 +4743,7 @@ const handleGetProducts = async (req: any, res: any) => {
 
 // Public catalog route with a short cache. Filtered, paginated and authenticated
 // requests always hit the database so admin and search results stay exact.
-app.get('/api/products', async (req, res) => {
+app.get('/api/products', optionalAuthenticate, async (req, res) => {
   const q = req.query as any;
   const cacheable = !q.search && !q.category && (Number(q.offset) || 0) === 0 && !req.headers.authorization;
   if (!cacheable) {

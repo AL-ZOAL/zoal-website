@@ -1,0 +1,30 @@
+processed 50
+processed 100
+processed 150
+processed 200
+processed 250
+processed 300
+processed 350
+processed 400
+processed 450
+processed 500
+files 500
+original total MB 74.33 bytes 77938148
+optimized total MB 51.62 bytes 54129870
+reduction MB 22.71 pct 30.55
+status Counter({'OPTIMIZED': 500})
+quality Counter({84: 486, 81: 7, 78: 5, 75: 2})
+optimized KB min/median/max 9.8 93.5 298.9
+over 300KB 0 under 100KB 274
+mean_abs_diff max 3.541 median 1.053
+lowest RMS rows:
+476 IMG_20260617_170503.webp 4.978 3.541 OPTIMIZED
+495 IMG_20260617_172548.webp 4.53 3.242 OPTIMIZED
+480 IMG_20260617_170713.webp 4.333 2.903 OPTIMIZED
+469 IMG_20260617_170225.webp 4.305 3.055 OPTIMIZED
+474 IMG_20260617_170443.webp 4.208 2.752 OPTIMIZED
+472 IMG_20260617_170324.webp 4.007 2.888 OPTIMIZED
+491 IMG_20260617_172346.webp 3.917 2.769 OPTIMIZED
+475 IMG_20260617_170454.webp 3.718 2.445 OPTIMIZED
+479 IMG_20260617_170621.webp 3.656 2.442 OPTIMIZED
+478 IMG_20260617_170511.webp 3.642 2.431 OPTIMIZED

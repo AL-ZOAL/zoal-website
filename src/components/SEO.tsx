@@ -9,6 +9,8 @@ import { localizedPath } from '../lib/languageUrls';
 import { CATEGORY_CONTENT } from '../lib/categoryContent';
 import { getRegionPage } from '../lib/regionalAvailability';
 import type { ContentIssue } from '../lib/contentIssue';
+import { SEO_BRAND_ALT_NAMES, SEO_BRAND_NAME, SEO_SITE_ORIGIN, SEO_SUPPORT_PHONE, isAdminSeoPath } from '../lib/seoConfig';
+import { getProductImageUrls, getVerifiedProductPrice, isProductMediaApproved, isProductSeoIndexable } from '../lib/productSeo';
 
 interface SEOProps {
   currentPage: string;
@@ -335,7 +337,7 @@ function absoluteUrl(value?: string | null): string {
   if (!value) return '';
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith('data:')) return value;
-  return `${window.location.origin}${value.startsWith('/') ? '' : '/'}${value}`;
+  return `${SEO_SITE_ORIGIN}${value.startsWith('/') ? '' : '/'}${value}`;
 }
 
 export default function SEO({ currentPage, selectedProduct, selectedPost, authModalOpen, authModalView, products = [], contentIssue = null, forceNoindex = false, categoryFilter = 'all' }: SEOProps) {
@@ -343,7 +345,8 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
   const { i18n } = useTranslation();
   const lang: Lang = i18n.language === 'ar' ? 'ar' : 'en';
   const isAr = lang === 'ar';
-  const origin = window.location.origin;
+  // Canonical and schema URLs never depend on the preview or local host.
+  const origin = SEO_SITE_ORIGIN;
 
   useEffect(() => {
     const regionPage = getRegionPage(currentPage);
@@ -387,7 +390,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     let image = (settings.businessLogo && !isDefaultBrandLogo ? absoluteUrl(settings.businessLogo) : '') || defaultSocialImage;
     let imageAlt = isAr ? `شعار ${settings.businessName}` : `${settings.businessName} logo`;
     let productName = '';
-    let productBrand = settings.businessName;
+    let productBrand = SEO_BRAND_NAME;
     let canonicalOverride = '';
 
     if (contentIssue) {
@@ -429,7 +432,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       title = `${postTitle} | ${isAr ? 'مدونة زول' : 'ZOAL Journal'}`;
       description = trimDescription(postExcerpt || (isAr ? 'مقال من مدونة زول بالهفوف.' : postTitle), 165);
       path = `/blog/${selectedPost.slug || selectedPost.id}`;
-      if (selectedPost.canonical_url) canonicalOverride = selectedPost.canonical_url;
+      if (selectedPost.canonical_url && selectedPost.canonical_url.startsWith(SEO_SITE_ORIGIN)) canonicalOverride = selectedPost.canonical_url;
       label = postTitle;
       indexable = !selectedPost.status || selectedPost.status === 'published';
       ogType = 'article';
@@ -448,10 +451,13 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       description = trimDescription(rawDescription);
       path = `/store?product=${encodeURIComponent(selectedProduct.id)}`;
       label = productName;
-      indexable = true;
+      // Products without a verified price or approved media stay out of the index.
+      indexable = isProductSeoIndexable(selectedProduct);
       ogType = 'product';
-      const productImage = selectedProduct.seoOpenGraphImage || resolveProductImage(selectedProduct);
-      image = absoluteUrl(productImage) || image;
+      if (isProductMediaApproved(selectedProduct)) {
+        const productImage = selectedProduct.seoOpenGraphImage || resolveProductImage(selectedProduct);
+        image = absoluteUrl(productImage) || image;
+      }
       imageAlt = productName;
       if (selectedProduct.brand) productBrand = selectedProduct.brand;
     }
@@ -464,7 +470,8 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
 
     // Every language has its own clean URL: /portfolio and /ar/portfolio.
     const toUrl = (targetPath: string, targetLang: Lang) => `${origin}${localizedPath(targetPath, targetLang)}`;
-    const canonical = contentIssue ? '' : (canonicalOverride || toUrl(path, lang));
+    const isAdminRoute = isAdminSeoPath(path);
+    const canonical = contentIssue || isAdminRoute ? '' : (canonicalOverride || toUrl(path, lang));
     const pageUrl = toUrl(path, lang);
 
     document.title = title;
@@ -490,7 +497,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:type', ogType);
-    setMeta('property', 'og:url', canonical);
+    setMeta('property', 'og:url', isAdminRoute ? '' : canonical);
     setMeta('property', 'og:image', image);
     setMeta('property', 'og:image:alt', imageAlt);
     setMeta('property', 'og:site_name', settings.businessName);
@@ -502,7 +509,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     setMeta('name', 'twitter:image', image);
     setMeta('name', 'twitter:image:alt', imageAlt);
 
-    if (contentIssue) {
+    if (contentIssue || isAdminRoute) {
       document.querySelector('link[rel="canonical"]')?.remove();
       document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
     } else {
@@ -557,17 +564,18 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       '@context': 'https://schema.org',
       '@type': ['Organization', 'Store'],
       '@id': `${origin}/#organization`,
-      name: settings.businessName,
+      name: SEO_BRAND_NAME,
+      alternateName: SEO_BRAND_ALT_NAMES,
       url: origin,
       logo: { '@type': 'ImageObject', url: absoluteUrl(settings.favicon || settings.businessLogo) },
       email: settings.email || undefined,
-      telephone: settings.phone || undefined,
+      telephone: SEO_SUPPORT_PHONE,
       address: postalAddress,
       contactPoint: {
         '@type': 'ContactPoint',
-        telephone: settings.phone || undefined,
+        telephone: SEO_SUPPORT_PHONE,
         contactType: 'customer support',
-        areaServed: 'SA',
+        areaServed: { '@type': 'Country', name: 'Saudi Arabia' },
         availableLanguage: ['Arabic', 'English']
       },
       sameAs
@@ -578,8 +586,8 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       '@id': `${origin}/#website`,
-      name: settings.businessName || 'ZOAL',
-      alternateName: ['ZOAL', 'زول'],
+      name: SEO_BRAND_NAME,
+      alternateName: SEO_BRAND_ALT_NAMES,
       url: origin,
       inLanguage: ['en', 'ar'],
       publisher: { '@id': `${origin}/#organization` }
@@ -589,12 +597,12 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       '@context': 'https://schema.org',
       '@type': ['LocalBusiness', 'CoffeeShop', 'Bakery', 'GroceryStore', 'ClothingStore'],
       '@id': `${origin}/#localbusiness`,
-      name: settings.businessName || 'AL ZOAL Enterprise',
-      alternateName: ['ZOAL', 'زول'],
+      name: SEO_BRAND_NAME,
+      alternateName: SEO_BRAND_ALT_NAMES,
       url: origin,
       image: businessLogoUrl,
       logo: { '@type': 'ImageObject', url: businessLogoUrl },
-      telephone: settings.phone || undefined,
+      telephone: SEO_SUPPORT_PHONE,
       email: settings.email || undefined,
       address: postalAddress,
       geo: {
@@ -629,7 +637,7 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
         isPartOf: { '@id': `${origin}/#website` },
         publisher: { '@id': `${origin}/#organization` },
         about: regionPage.hasPhysicalStore
-          ? { '@type': 'Store', '@id': `${origin}/#localbusiness`, name: settings.businessName }
+          ? { '@type': 'Store', '@id': `${origin}/#localbusiness`, name: SEO_BRAND_NAME }
           : {
               '@type': 'City',
               name: regionPage.cityName[lang],
@@ -675,10 +683,11 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
       });
     }
 
-    // Store collection page: list only the products that are visible in the catalog.
-    const collectionProducts = categoryParam
+    // Store collection page: list only products with a verified price and approved media.
+    const collectionProducts = (categoryParam
       ? products.filter((item) => String(item.category || '').toLowerCase() === categoryParam)
-      : products;
+      : products
+    ).filter((item) => isProductSeoIndexable(item));
     if (currentPage === 'store' && !selectedProduct && collectionProducts.length > 0) {
       injectJsonLd('schema-collection', {
         '@context': 'https://schema.org',
@@ -703,27 +712,31 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
     }
 
     if (selectedProduct) {
-      const price = Number(selectedProduct.salePrice || selectedProduct.price || 0);
+      const price = getVerifiedProductPrice(selectedProduct);
+      const mediaApproved = isProductMediaApproved(selectedProduct);
       const hasRealPrice = price > 0;
       const hasStockState = typeof selectedProduct.inventory === 'number' && Number.isFinite(selectedProduct.inventory);
-      // Price and stock are published only when they are real values. Ratings from
-      // seeded demo reviews are not published as structured data.
-      const offers: Record<string, any> | undefined = hasRealPrice || hasStockState ? {
+      // Price and stock are published only when the price is real and the media
+      // is approved. Ratings from seeded demo reviews are not published.
+      const offers: Record<string, any> | undefined = hasRealPrice && mediaApproved ? {
         '@type': 'Offer',
         url: pageUrl,
-        priceCurrency: selectedProduct.currency || 'SAR',
-        ...(hasRealPrice ? { price: price.toFixed(2) } : {}),
+        priceCurrency: 'SAR',
+        price: price.toFixed(2),
         ...(hasStockState ? { availability: selectedProduct.inventory > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
         itemCondition: 'https://schema.org/NewCondition',
-        seller: { '@id': `${origin}/#localbusiness`, name: settings.businessName }
+        seller: { '@id': `${origin}/#localbusiness`, name: SEO_BRAND_NAME }
       } : undefined;
+      const productImages = mediaApproved
+        ? getProductImageUrls(selectedProduct).map(absoluteUrl).filter(Boolean)
+        : [];
       const productSchema: Record<string, any> = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         '@id': `${pageUrl}#product`,
         url: pageUrl,
         name: productName,
-        image: (selectedProduct.images?.length ? selectedProduct.images : [image]).map(absoluteUrl).filter(Boolean),
+        ...(productImages.length > 0 ? { image: productImages } : {}),
         description: trimDescription(
           (isAr && ((selectedProduct as any).description_ar || (selectedProduct as any).descriptionAr)) ||
             selectedProduct.description ||
@@ -731,9 +744,9 @@ export default function SEO({ currentPage, selectedProduct, selectedPost, authMo
             productName,
           500
         ),
-        sku: selectedProduct.sku || `ZOAL-${selectedProduct.id.slice(0, 8).toUpperCase()}`,
-        brand: { '@type': 'Brand', name: productBrand },
-        offers
+        ...(selectedProduct.sku ? { sku: selectedProduct.sku } : {}),
+        brand: { '@type': 'Brand', name: productBrand || SEO_BRAND_NAME },
+        ...(offers ? { offers } : {})
       };
       injectJsonLd('schema-product', productSchema);
     } else {
