@@ -326,7 +326,7 @@ export default function ReviewsSection() {
                         ) : (
                           <div className="space-y-4">
                             {customerReviews.map((rev) => (
-                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-start ltr:text-start rtl:text-end">
+                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-start">
                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                   <div className="flex items-center gap-3">
                                     <img 
@@ -352,7 +352,7 @@ export default function ReviewsSection() {
                                   <span className="text-zinc-500 font-mono text-[10px]">{rev.date}</span>
                                 </div>
 
-                                <p className="text-zinc-300 text-xs font-sans leading-relaxed rtl:pr-13 ltr:pl-13">{rev.comment}</p>
+                                <p className="text-zinc-300 text-xs font-sans leading-relaxed ps-13">{rev.comment}</p>
 
                                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
                                   <button

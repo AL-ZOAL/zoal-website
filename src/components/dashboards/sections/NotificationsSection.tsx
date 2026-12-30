@@ -74,7 +74,7 @@ export default function NotificationsSection() {
                                 key={notif.id}
                                 onClick={() => activeNotificationEngine.markAsRead(notif.id)}
                                 className={`p-4 flex items-start justify-between gap-4 cursor-pointer transition-colors ${
-                                  !notif.read ? 'bg-[#D4AF37]/[0.03] border-l-2 border-[#D4AF37]' : 'opacity-60'
+                                  !notif.read ? 'bg-[#D4AF37]/[0.03] border-s-2 border-[#D4AF37]' : 'opacity-60'
                                 }`}
                               >
                                 <div className="space-y-1 text-start">
