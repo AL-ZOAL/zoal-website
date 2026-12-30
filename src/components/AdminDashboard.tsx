@@ -77,6 +77,8 @@ import { useBranding } from './BrandingContext';
 import { supabaseClient } from '../lib/supabaseClient';
 import { useNotificationEngine } from '../lib/notificationStore';
 import { ConfirmationModal } from './common/ConfirmationModal';
+import { useTranslation } from 'react-i18next';
+import { isArabicLanguage } from '../i18n';
 
 // Available categories for Select inputs
 const ALL_CATEGORIES: { id: BusinessCategory; name: string }[] = [
@@ -113,6 +115,8 @@ export default function AdminDashboard({
 }: AdminDashboardProps) {
   // 1. Route Guard & RBAC Protection
   const isAdmin = currentUser && ['admin', 'owner', 'manager', 'staff'].includes(String(currentUser.role || '').toLowerCase());
+  const { i18n } = useTranslation();
+  const isAr = isArabicLanguage(i18n.language);
 
   // State management for navigation
   const [activeTab, setActiveTab] = useState<string>(initialTab || 'dashboard');
@@ -2839,20 +2843,22 @@ export default function AdminDashboard({
           </div>
           <div className="space-y-2">
             <span className="text-[10px] tracking-[0.4em] text-red-500 uppercase font-display block">
-              Guard Shield
+              {isAr ? 'منطقة مقيدة' : 'Restricted area'}
             </span>
             <h1 className="text-xl font-bold tracking-wider uppercase font-display text-white">
-              Privilege Level Violation
+              {isAr ? 'ليست لديك صلاحية للوصول' : "You can't open this page"}
             </h1>
             <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-              This panel is bound exclusively for accounts with authorized <span className="text-red-400 font-mono font-bold">Admin</span> credentials. Your current access profile has been restricted.
+              {isAr
+                ? 'هذه الصفحة متاحة لحسابات الإدارة فقط. حسابك الحالي لا يملك الصلاحية اللازمة.'
+                : 'This page is for admin accounts only. Your account does not have the access it needs yet.'}
             </p>
           </div>
 
-          <div className="p-3 bg-black border border-white/5 rounded-xs text-[10px] font-mono text-zinc-500 text-left space-y-1">
-            <p>• Principal ID: {currentUser ? currentUser.email : 'Unauthenticated'}</p>
-            <p>• Auth Level: {currentUser ? currentUser.role : 'None'}</p>
-            <p>• Shield Policy: RBAC Route Guard V3</p>
+          <div className="p-3 bg-black border border-white/5 rounded-xs text-[10px] font-mono text-zinc-500 text-start space-y-1">
+            <p>• {isAr ? 'الحساب:' : 'Signed in as:'} {currentUser ? currentUser.email : (isAr ? 'غير مسجل' : 'Not signed in')}</p>
+            <p>• {isAr ? 'الدور:' : 'Role:'} {currentUser ? currentUser.role : (isAr ? 'لا يوجد' : 'None')}</p>
+            <p>• {isAr ? 'سبب المنع: هذا الدور لا يملك الصلاحية التي تحتاجها الصفحة.' : 'Access rule: this role does not have the permission this page needs.'}</p>
           </div>
 
           <div className="flex flex-col gap-2 pt-2">
@@ -2860,7 +2866,7 @@ export default function AdminDashboard({
               onClick={() => setCurrentPage('home')}
               className="w-full bg-white hover:bg-zinc-200 text-black py-2.5 rounded-xs text-[10px] font-display uppercase tracking-widest cursor-pointer font-bold transition-all"
             >
-              Return to Web
+              {isAr ? 'العودة إلى الموقع' : 'Back to website'}
             </button>
             <button
               onClick={() => {
@@ -2869,7 +2875,7 @@ export default function AdminDashboard({
               }}
               className="w-full bg-zinc-900 border border-white/10 hover:border-red-500 hover:text-red-500 text-zinc-400 py-2.5 rounded-xs text-[10px] font-display uppercase tracking-widest cursor-pointer transition-all"
             >
-              Terminate Session / Re-Login
+              {isAr ? 'تسجيل الخروج والدخول من جديد' : 'Log out and sign in again'}
             </button>
           </div>
         </motion.div>
@@ -2877,51 +2883,53 @@ export default function AdminDashboard({
     );
   }
 
-  // Links for the elegant unified responsive sidebar (Shared by Admin and Owner)
-  const sidebarLinks: ({ category: string } | { id: string; name: string; icon: React.ComponentType<any> })[] = [
-    { category: 'Core Operations' },
-    { id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
-    { id: 'products', name: 'Products Catalog', icon: Package },
-    { id: 'categories', name: 'Categories Div', icon: FolderTree },
-    { id: 'brands', name: 'Brands', icon: Tag },
-    { id: 'orders', name: 'Customer Orders', icon: ClipboardList },
-    { id: 'inventory', name: 'Stock Management', icon: RefreshCw },
-    { id: 'warehouses', name: 'Warehouses', icon: Layers },
-    { id: 'customers', name: 'Customer Directory', icon: Users },
-    { id: 'support', name: 'Support Center', icon: LifeBuoy },
+  // Sidebar links: plain names in English and Arabic, grouped by purpose.
+  const sidebarLinks: ({ category: string; categoryAr: string } | { id: string; name: string; nameAr: string; icon: React.ComponentType<any> })[] = [
+    { category: 'Operations', categoryAr: 'العمليات' },
+    { id: 'dashboard', name: 'Dashboard', nameAr: 'لوحة التحكم', icon: LayoutDashboard },
+    { id: 'products', name: 'Products', nameAr: 'المنتجات', icon: Package },
+    { id: 'categories', name: 'Categories', nameAr: 'التصنيفات', icon: FolderTree },
+    { id: 'brands', name: 'Brands', nameAr: 'العلامات التجارية', icon: Tag },
+    { id: 'orders', name: 'Orders', nameAr: 'الطلبات', icon: ClipboardList },
+    { id: 'inventory', name: 'Inventory & Stock', nameAr: 'المخزون', icon: RefreshCw },
+    { id: 'warehouses', name: 'Warehouses', nameAr: 'المستودعات', icon: Layers },
+    { id: 'customers', name: 'Customers', nameAr: 'العملاء', icon: Users },
+    { id: 'support', name: 'Support', nameAr: 'الدعم الفني', icon: LifeBuoy },
 
-    { category: 'Administrative & Systems' },
-    { id: 'cms', name: 'Website CMS', icon: Compass },
-    { id: 'blog_cms', name: 'Blog & News CMS', icon: FileText },
-    { id: 'media', name: 'Media Library', icon: HardDrive },
-    { id: 'marketing', name: 'Marketing', icon: Gift },
-    { id: 'coupons', name: 'Coupons', icon: Award },
-    { id: 'legal', name: 'Legal Center', icon: FileText },
-    { id: 'payments', name: 'Payments', icon: CreditCard },
-    { id: 'shipping', name: 'Shipping', icon: Truck },
-    { id: 'taxes', name: 'Taxes', icon: Sliders },
-    { id: 'notifications', name: 'System Notifications', icon: Bell },
-    { id: 'logs', name: 'Audit Logs', icon: Activity },
-    { id: 'security', name: 'Security Center', icon: Shield },
-    { id: 'ai_center', name: 'AI Center', icon: Sparkles },
-    { id: 'ai_review_center', name: 'AI Translation Queue', icon: Languages },
-    { id: 'rbac', name: 'RBAC', icon: Lock },
-    { id: 'third_party', name: '3rd Party', icon: Plug },
-    { id: 'settings', name: 'Settings', icon: Settings },
-    { id: 'profile', name: 'My Profile', icon: User },
+    { category: 'Website & Marketing', categoryAr: 'الموقع والتسويق' },
+    { id: 'cms', name: 'Website Content', nameAr: 'محتوى الموقع', icon: Compass },
+    { id: 'blog_cms', name: 'Blog & News', nameAr: 'المدونة والأخبار', icon: FileText },
+    { id: 'media', name: 'Media Library', nameAr: 'مكتبة الوسائط', icon: HardDrive },
+    { id: 'marketing', name: 'Marketing', nameAr: 'التسويق', icon: Gift },
+    { id: 'coupons', name: 'Coupons', nameAr: 'أكواد الخصم', icon: Award },
 
-    { category: 'Executive Suite' },
-    { id: 'executive_dashboard', name: 'Executive Dashboard', icon: Landmark },
-    { id: 'bi', name: 'Business Intelligence', icon: TrendingUp },
-    { id: 'financial', name: 'Financial Intelligence', icon: CreditCard },
-    { id: 'regional', name: 'Regional Analytics', icon: Globe },
-    { id: 'strategic', name: 'Strategic Reports', icon: FileText },
-    { id: 'kpi', name: 'Company KPI Center', icon: Award },
-    { id: 'growth', name: 'Growth Analytics', icon: ArrowUpRight },
-    { id: 'health', name: 'Enterprise Health Monitor', icon: Activity },
-    { id: 'forecast', name: 'Executive Forecast', icon: Calendar },
-    { id: 'briefing', name: 'AI Executive Briefing', icon: Sparkles },
-    { id: 'decision', name: 'Executive Decision Center', icon: Sliders },
+    { category: 'Settings & Access', categoryAr: 'الإعدادات والصلاحيات' },
+    { id: 'legal', name: 'Legal & Policies', nameAr: 'السياسات القانونية', icon: FileText },
+    { id: 'payments', name: 'Payments', nameAr: 'المدفوعات', icon: CreditCard },
+    { id: 'shipping', name: 'Shipping', nameAr: 'الشحن', icon: Truck },
+    { id: 'taxes', name: 'Taxes', nameAr: 'الضرائب', icon: Sliders },
+    { id: 'notifications', name: 'Notifications', nameAr: 'الإشعارات', icon: Bell },
+    { id: 'logs', name: 'Activity Log', nameAr: 'سجل النشاط', icon: Activity },
+    { id: 'security', name: 'Security', nameAr: 'الأمان', icon: Shield },
+    { id: 'ai_center', name: 'AI Tools', nameAr: 'أدوات الذكاء الاصطناعي', icon: Sparkles },
+    { id: 'ai_review_center', name: 'Translation Review', nameAr: 'مراجعة الترجمة', icon: Languages },
+    { id: 'rbac', name: 'Roles & Permissions', nameAr: 'الأدوار والصلاحيات', icon: Lock },
+    { id: 'third_party', name: 'Connected Services', nameAr: 'الخدمات المتصلة', icon: Plug },
+    { id: 'settings', name: 'Settings', nameAr: 'الإعدادات', icon: Settings },
+    { id: 'profile', name: 'My Account', nameAr: 'حسابي', icon: User },
+
+    { category: 'Executive', categoryAr: 'الإدارة التنفيذية' },
+    { id: 'executive_dashboard', name: 'Executive Overview', nameAr: 'نظرة الإدارة', icon: Landmark },
+    { id: 'bi', name: 'Business Insights', nameAr: 'رؤى الأعمال', icon: TrendingUp },
+    { id: 'financial', name: 'Finance', nameAr: 'المالية', icon: CreditCard },
+    { id: 'regional', name: 'Regional Sales', nameAr: 'المبيعات حسب المنطقة', icon: Globe },
+    { id: 'strategic', name: 'Strategic Reports', nameAr: 'التقارير الاستراتيجية', icon: FileText },
+    { id: 'kpi', name: 'Company Targets', nameAr: 'مؤشرات الأداء', icon: Award },
+    { id: 'growth', name: 'Growth', nameAr: 'النمو', icon: ArrowUpRight },
+    { id: 'health', name: 'System Health', nameAr: 'صحة النظام', icon: Activity },
+    { id: 'forecast', name: 'Forecast', nameAr: 'التوقعات', icon: Calendar },
+    { id: 'briefing', name: 'AI Briefing', nameAr: 'الموجز التنفيذي', icon: Sparkles },
+    { id: 'decision', name: 'Scenario Planner', nameAr: 'محاكاة القرارات', icon: Sliders },
   ];
 
   // One plain sentence per section, so no tab is a blank wall of controls.
@@ -2965,7 +2973,49 @@ export default function AdminDashboard({
     briefing: 'A written AI summary of the current business position.',
     decision: 'Test a business decision before you apply it.'
   };
-  const activeSectionName = (sidebarLinks.find((link) => 'id' in link && link.id === activeTab) as { name?: string } | undefined)?.name || '';
+  const sectionHelpAr: Record<string, string> = {
+    dashboard: 'أهم أرقام العمل في لمحة سريعة.',
+    products: 'أضف المنتجات وعدّلها واحذفها من الكتالوج.',
+    categories: 'اجمع المنتجات في تصنيفات ليسهل على العملاء إيجادها.',
+    brands: 'العلامات التجارية والمورّدون لمنتجاتك.',
+    orders: 'تابع كل طلب من الدفع حتى التسليم.',
+    inventory: 'كميات المخزون والتعديلات وتنبيهات نقص المخزون.',
+    warehouses: 'مواقع التخزين والمخزون المحفوظ في كل موقع.',
+    customers: 'ملفات العملاء وسجل الشراء والملاحظات.',
+    support: 'تذاكر العملاء والردود وتقارير الخدمة.',
+    cms: 'النصوص واللافتات والصفحات الظاهرة على الموقع.',
+    blog_cms: 'اكتب المقالات وأدر التعليقات وجدول المنشورات.',
+    media: 'الصور والملفات المستخدمة في الموقع والكتالوج.',
+    marketing: 'الحملات التسويقية وقوائم الجمهور التي ترسل إليها.',
+    coupons: 'أكواد الخصم التي يدخلها العملاء عند الدفع.',
+    legal: 'السياسات والمستندات القانونية مع سجل الإصدارات.',
+    payments: 'حالة بوابات الدفع وسجلات المدفوعات.',
+    shipping: 'مناطق التوصيل والأسعار وأرقام تتبع الطلبات.',
+    taxes: 'نسب الضريبة والمناطق التي تطبق فيها.',
+    notifications: 'التنبيهات التي ترسل إلى الموظفين والعملاء.',
+    logs: 'سجل من غيّر ماذا ومتى.',
+    security: 'حسابات الإدارة وقواعد الوصول والتحكم في الجلسات.',
+    ai_center: 'أدوات الذكاء الاصطناعي والتعليمات والاتصال بمزوّد الخدمة.',
+    ai_review_center: 'راجع الترجمات التي يولدها الذكاء الاصطناعي ووافق عليها قبل نشرها.',
+    rbac: 'أي دور يستطيع استخدام أي جزء من النظام.',
+    third_party: 'الخدمات الخارجية المتصلة بالمتجر.',
+    settings: 'إعدادات المتجر العامة وهوية المتجر.',
+    profile: 'بيانات حسابك وكلمة المرور.',
+    executive_dashboard: 'الإيرادات والتكاليف والأرباح للشركة كاملة.',
+    bi: 'الاتجاهات والمقارنات في أنحاء العمل.',
+    financial: 'الدخل والمصروفات وأداء الأرباح.',
+    regional: 'المبيعات والطلب موزعة حسب المنطقة.',
+    strategic: 'تقارير طويلة المدى مبنية على بيانات حية.',
+    kpi: 'الأهداف والتقدم في بطاقة أداء الشركة.',
+    growth: 'سرعة نمو العملاء والطلبات والإيرادات.',
+    health: 'حالة النظام وفحوص صحة الخدمات.',
+    forecast: 'الإيرادات والطلبات المتوقعة للفترات القادمة.',
+    briefing: 'ملخص مكتوب بالذكاء الاصطناعي لوضع العمل الحالي.',
+    decision: 'اختبر قراراً قبل تطبيقه.'
+  };
+  const activeSectionEntry = sidebarLinks.find((link) => 'id' in link && link.id === activeTab) as { name?: string; nameAr?: string } | undefined;
+  const activeSectionName = isAr ? (activeSectionEntry?.nameAr || activeSectionEntry?.name || '') : (activeSectionEntry?.name || '');
+  const activeSectionHelp = isAr ? (sectionHelpAr[activeTab] || sectionHelp[activeTab]) : sectionHelp[activeTab];
 
   // Resolve the live permissions of the signed-in role.
   const currentRoleKey = String(currentUser?.role || '').toLowerCase();
@@ -2978,12 +3028,15 @@ export default function AdminDashboard({
     if (!required || required.length === 0) return true;
     return required.some((permission) => effectivePermissions.includes(permission));
   };
-  const roleLabel = currentRoleKey === 'owner' ? 'Owner' : currentRoleKey === 'admin' ? 'Administrator' : currentRoleKey === 'manager' ? 'Manager' : currentRoleKey === 'staff' ? 'Staff' : currentRoleKey === 'editor' ? 'Editor' : 'Team member';
+  const roleLabelEn = currentRoleKey === 'owner' ? 'Owner' : currentRoleKey === 'admin' ? 'Administrator' : currentRoleKey === 'manager' ? 'Manager' : currentRoleKey === 'staff' ? 'Staff' : currentRoleKey === 'editor' ? 'Editor' : 'Team member';
+  const roleLabelAr = currentRoleKey === 'owner' ? 'المالك' : currentRoleKey === 'admin' ? 'مسؤول' : currentRoleKey === 'manager' ? 'مدير' : currentRoleKey === 'staff' ? 'موظف' : currentRoleKey === 'editor' ? 'محرر' : 'عضو الفريق';
+  const roleLabel = isAr ? roleLabelAr : roleLabelEn;
+  const roleTitle = currentRoleKey === 'owner' ? 'OWNER' : currentRoleKey === 'admin' ? 'ADMINISTRATOR' : currentRoleKey === 'manager' ? 'MANAGER' : currentRoleKey === 'staff' ? 'STAFF' : 'ADMINISTRATOR';
 
   // Hide sidebar entries the current role cannot open, and drop empty categories.
   const visibleSidebarLinks = (() => {
     const list: typeof sidebarLinks = [];
-    let pendingCategory: { category: string } | null = null;
+    let pendingCategory: { category: string; categoryAr: string } | null = null;
     for (const link of sidebarLinks) {
       if ('category' in link) { pendingCategory = link; continue; }
       if (!canAccessSection(link.id)) continue;
@@ -2994,11 +3047,11 @@ export default function AdminDashboard({
   })();
 
   return (
-    <div className="bg-black text-white min-h-screen flex" id="enterprise-admin-panel">
+    <div className="bg-black text-white min-h-screen flex" id="enterprise-admin-panel" dir={isAr ? 'rtl' : 'ltr'}>
       
       {/* A. Desktop Collapsible Sidebar */}
       <aside 
-        className={`hidden md:flex flex-col bg-zinc-950 border-r border-white/5 transition-all duration-300 select-none ${
+        className={`hidden md:flex flex-col bg-zinc-950 border-e border-white/5 transition-all duration-300 select-none ${
           sidebarCollapsed ? 'w-16' : 'w-64'
         }`}
       >
@@ -3009,29 +3062,32 @@ export default function AdminDashboard({
               <div className="w-2.5 h-2.5 rounded-full bg-gold-pure animate-pulse" />
               <div>
                 <span className="text-[8px] tracking-[0.3em] text-gold-pure font-bold block">AL ZOAL</span>
-                <span className="text-xs tracking-widest text-white uppercase font-display font-semibold">HQ CONTROL</span>
+                <span className="text-xs tracking-widest text-white uppercase font-display font-semibold">{isAr ? 'إدارة المتجر' : 'Store Admin'}</span>
               </div>
             </div>
           )}
           <button 
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="p-1 border border-white/5 rounded-xs hover:border-gold-pure/40 text-zinc-400 hover:text-white mx-auto cursor-pointer"
+            aria-label={sidebarCollapsed ? (isAr ? 'توسيع القائمة' : 'Expand sidebar') : (isAr ? 'طي القائمة' : 'Collapse sidebar')}
+            aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? (isAr ? 'توسيع القائمة' : 'Expand sidebar') : (isAr ? 'طي القائمة' : 'Collapse sidebar')}
+            className="p-2 min-h-9 min-w-9 border border-white/5 rounded-xs hover:border-gold-pure/40 text-zinc-400 hover:text-white mx-auto cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
           >
-            {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronRight className="w-4 h-4 rotate-180" />}
+            <ChevronRight className={`w-4 h-4 ${sidebarCollapsed ? 'rtl:rotate-180' : 'rotate-180 rtl:rotate-0'}`} />
           </button>
         </div>
 
         {/* Scrollable Nav Link Stack */}
-        <nav className="flex-grow py-6 overflow-y-auto space-y-1.5 px-3 scrollbar-none">
+        <nav aria-label={isAr ? 'أقسام لوحة الإدارة' : 'Admin sections'} className="flex-grow py-6 overflow-y-auto space-y-1.5 px-3 scrollbar-none">
           {visibleSidebarLinks.map((link, index) => {
             if ('category' in link) {
               if (sidebarCollapsed) {
                 return <div key={`sep-${index}`} className="border-t border-white/10 my-3" />;
               }
               return (
-                <div key={`cat-${index}`} className="pt-4 pb-1 px-3">
-                  <span className="text-[8px] font-mono tracking-[0.3em] uppercase text-gold-pure/70 block font-bold">
-                    {link.category}
+                <div key={`cat-${index}`} className="pt-5 pb-1 px-3">
+                  <span className="text-[9px] font-mono tracking-[0.2em] uppercase text-gold-pure/70 block font-bold">
+                    {isAr ? link.categoryAr : link.category}
                   </span>
                 </div>
               );
@@ -3039,22 +3095,32 @@ export default function AdminDashboard({
 
             const IconComponent = link.icon;
             const isActive = activeTab === link.id;
+            const isLocked = !canAccessSection(link.id);
+            const linkName = isAr ? link.nameAr : link.name;
+            const lockHint = isAr ? 'يتطلب صلاحية إضافية' : 'Needs more access';
             return (
               <button
                 key={link.id}
                 onClick={() => setActiveTab(link.id)}
-                className={`w-full py-2 px-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border-l-2 ${
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={isLocked ? `${linkName} — ${lockHint}` : linkName}
+                className={`w-full min-h-10 py-2 px-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border-s-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60 ${
                   isActive
                     ? 'bg-gold-pure/10 text-gold-pure font-semibold border-gold-pure'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/5 border-transparent'
+                    : isLocked
+                      ? 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04] border-transparent'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/5 border-transparent'
                 }`}
-                title={link.name}
+                title={isLocked ? `${linkName} — ${lockHint}` : linkName}
               >
                 <IconComponent className="w-4.5 h-4.5 shrink-0" />
                 {!sidebarCollapsed && (
-                  <span className="text-[10px] uppercase tracking-wider text-left block font-sans truncate">
-                    {link.name}
-                  </span>
+                  <>
+                    <span className="text-[10px] uppercase tracking-wider text-start block font-sans truncate flex-1">
+                      {linkName}
+                    </span>
+                    {isLocked && <Lock className="w-3 h-3 shrink-0 opacity-70" aria-hidden="true" />}
+                  </>
                 )}
               </button>
             );
@@ -3066,19 +3132,20 @@ export default function AdminDashboard({
           <button
             onClick={() => {
               setConfirmConfig({
-                title: 'TERMINATE SESSION?',
-                message: 'Terminate Secure Administration Session?',
+                title: isAr ? 'تسجيل الخروج؟' : 'Log out?',
+                message: isAr ? 'هل تريد تسجيل الخروج من لوحة الإدارة؟' : 'Do you want to log out of the admin panel?',
                 onConfirm: () => {
                   onLogout();
                   setCurrentPage('home');
                 },
-                confirmLabel: 'Logout'
+                confirmLabel: isAr ? 'تسجيل الخروج' : 'Log out'
               });
             }}
-            className="w-full py-2.5 rounded-xs border border-rose-500/30 text-rose-400 hover:bg-rose-950/20 text-[10px] uppercase tracking-widest font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            aria-label={isAr ? 'تسجيل الخروج' : 'Log out'}
+            className="w-full min-h-10 py-2.5 rounded-xs border border-rose-500/30 text-rose-400 hover:bg-rose-950/20 text-[10px] uppercase tracking-widest font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
           >
             <LogOut className="w-4 h-4" />
-            {!sidebarCollapsed && <span>Logout Panel</span>}
+            {!sidebarCollapsed && <span>{isAr ? 'تسجيل الخروج' : 'Log out'}</span>}
           </button>
         </div>
       </aside>
@@ -3086,7 +3153,7 @@ export default function AdminDashboard({
       {/* B. Mobile Drawer Sidebar (collapsible) */}
       <AnimatePresence>
         {mobileSidebarOpen && (
-          <div className="fixed inset-0 z-50 md:hidden flex">
+          <div className="fixed inset-0 z-50 md:hidden flex" role="dialog" aria-modal="true" aria-label={isAr ? 'قائمة لوحة الإدارة' : 'Admin navigation'}>
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -3094,36 +3161,39 @@ export default function AdminDashboard({
               exit={{ opacity: 0 }}
               onClick={() => setMobileSidebarOpen(false)}
               className="absolute inset-0 bg-black"
+              aria-hidden="true"
             />
 
             {/* Sidebar content */}
             <motion.div
-              initial={{ x: '-100%' }}
+              id="admin-mobile-navigation"
+              initial={{ x: isAr ? '100%' : '-100%' }}
               animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
+              exit={{ x: isAr ? '100%' : '-100%' }}
               transition={{ type: 'tween', duration: 0.3 }}
-              className="relative w-64 bg-zinc-950 border-r border-white/5 flex flex-col h-full z-10"
+              className="relative w-72 max-w-[85vw] bg-zinc-950 border-e border-white/5 flex flex-col h-full z-10"
             >
-              <div className="h-20 flex items-center justify-between px-4 border-b border-white/5">
+              <div className="h-16 flex items-center justify-between px-4 border-b border-white/5">
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-gold-pure animate-pulse" />
-                  <span className="text-xs tracking-widest uppercase font-display font-semibold">ZOAL HQ CONTROL</span>
+                  <span className="text-xs tracking-widest uppercase font-display font-semibold">{isAr ? 'إدارة زول' : 'ZOAL Admin'}</span>
                 </div>
                 <button 
                   onClick={() => setMobileSidebarOpen(false)}
-                  className="p-1 border border-white/10 rounded-xs text-zinc-400 hover:text-white cursor-pointer"
+                  aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
+                  className="p-2 min-h-[44px]! min-w-[44px]! border border-white/10 rounded-xs text-zinc-400 hover:text-white cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
                 >
-                  <X className="w-4.5 h-4.5" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <nav className="flex-grow py-4 overflow-y-auto space-y-1 px-3">
+              <nav aria-label={isAr ? 'أقسام لوحة الإدارة' : 'Admin sections'} className="flex-grow py-4 overflow-y-auto space-y-1 px-3">
                 {visibleSidebarLinks.map((link, index) => {
                   if ('category' in link) {
                     return (
                       <div key={`cat-${index}`} className="pt-4 pb-1 px-3">
-                        <span className="text-[8px] font-mono tracking-[0.3em] uppercase text-gold-pure/70 block font-bold">
-                          {link.category}
+                        <span className="text-[9px] font-mono tracking-[0.2em] uppercase text-gold-pure/70 block font-bold">
+                          {isAr ? link.categoryAr : link.category}
                         </span>
                       </div>
                     );
@@ -3131,6 +3201,9 @@ export default function AdminDashboard({
 
                   const IconComponent = link.icon;
                   const isActive = activeTab === link.id;
+                  const isLocked = !canAccessSection(link.id);
+                  const linkName = isAr ? link.nameAr : link.name;
+                  const lockHint = isAr ? 'يتطلب صلاحية إضافية' : 'Needs more access';
                   return (
                     <button
                       key={link.id}
@@ -3138,16 +3211,21 @@ export default function AdminDashboard({
                         setActiveTab(link.id);
                         setMobileSidebarOpen(false);
                       }}
-                      className={`w-full py-2 px-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border-l-2 ${
+                      aria-current={isActive ? 'page' : undefined}
+                      aria-label={isLocked ? `${linkName} — ${lockHint}` : linkName}
+                      className={`w-full min-h-11 py-2.5 px-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border-s-2 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60 ${
                         isActive
                           ? 'bg-gold-pure/10 text-gold-pure font-semibold border-gold-pure'
-                          : 'text-zinc-400 hover:text-white hover:bg-white/5 border-transparent'
+                          : isLocked
+                            ? 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04] border-transparent'
+                            : 'text-zinc-400 hover:text-white hover:bg-white/5 border-transparent'
                       }`}
                     >
-                      <IconComponent className="w-4 h-4 shrink-0" />
-                      <span className="text-[10.5px] uppercase tracking-wider block text-left font-sans truncate">
-                        {link.name}
+                      <IconComponent className="w-4.5 h-4.5 shrink-0" />
+                      <span className="text-[11px] uppercase tracking-wider block text-start font-sans truncate flex-1">
+                        {linkName}
                       </span>
+                      {isLocked && <Lock className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />}
                     </button>
                   );
                 })}
@@ -3159,10 +3237,10 @@ export default function AdminDashboard({
                     onLogout();
                     setCurrentPage('home');
                   }}
-                  className="w-full py-2.5 rounded-xs border border-rose-500/20 text-rose-400 text-[10px] uppercase tracking-widest font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-11 py-2.5 rounded-xs border border-rose-500/20 text-rose-400 text-[10px] uppercase tracking-widest font-bold flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Logout</span>
+                  <span>{isAr ? 'تسجيل الخروج' : 'Log out'}</span>
                 </button>
               </div>
             </motion.div>
@@ -3178,9 +3256,12 @@ export default function AdminDashboard({
           {/* Menu button for mobile */}
           <button 
             onClick={() => setMobileSidebarOpen(true)}
-            className="md:hidden p-1.5 sm:p-2 border border-white/10 rounded-xs text-zinc-400 hover:text-white cursor-pointer shrink-0"
+            aria-label={isAr ? 'فتح قائمة التنقل' : 'Open navigation menu'}
+            aria-expanded={mobileSidebarOpen}
+            aria-controls="admin-mobile-navigation"
+            className="md:hidden p-2 min-h-11 min-w-11 border border-white/10 rounded-xs text-zinc-400 hover:text-white hover:border-gold-pure/40 cursor-pointer shrink-0 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
           >
-            <Menu className="w-4 h-4 sm:w-5 sm:h-5" />
+            <Menu className="w-5 h-5" />
           </button>
 
           {/* Back button */}
@@ -3210,11 +3291,11 @@ export default function AdminDashboard({
                 setCurrentPage('home');
               }
             }}
-            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 bg-white/5 hover:bg-gold-pure/20 border border-white/10 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs transition-all duration-300 group cursor-pointer shrink-0"
-            aria-label="Go Back"
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 min-h-9 py-1 sm:py-1.5 bg-white/5 hover:bg-gold-pure/20 border border-white/10 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs transition-all duration-300 group cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
+            aria-label={isAr ? 'رجوع' : 'Go back'}
           >
-            <ArrowLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider sm:tracking-widest font-bold">Back</span>
+            <ArrowLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5 rtl:rotate-180 group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5 transition-transform" />
+            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider sm:tracking-widest font-bold">{isAr ? 'رجوع' : 'Back'}</span>
           </button>
 
           {/* Quick Search */}
@@ -3222,7 +3303,8 @@ export default function AdminDashboard({
             <Search className="w-3.5 h-3.5 text-zinc-500" />
             <input 
               type="text" 
-              placeholder="Search master registries (SKUs, IDs, Names)..."
+              placeholder={isAr ? 'ابحث في المنتجات والطلبات والعملاء…' : 'Search products, orders and customers…'}
+              aria-label={isAr ? 'بحث سريع' : 'Quick search'}
               className="bg-transparent text-white placeholder-zinc-500 outline-none text-[10px] font-sans w-full"
             />
           </div>
@@ -3248,12 +3330,12 @@ export default function AdminDashboard({
                     : 'text-zinc-500'
             }>
               {dashboardSyncState === 'verified'
-                ? 'Server Data Verified'
+                ? (isAr ? 'البيانات متزامنة' : 'Data is in sync')
                 : dashboardSyncState === 'refreshing'
-                  ? 'Verifying Server Data…'
+                  ? (isAr ? 'جارٍ التحقق من البيانات…' : 'Checking data…')
                   : dashboardSyncState === 'failed'
-                    ? 'Verification Failed'
-                    : 'Server Sync Status Unknown'}
+                    ? (isAr ? 'فشل التحديث' : 'Sync failed')
+                    : (isAr ? 'حالة التزامن غير معروفة' : 'Sync status unknown')}
             </span>
           </div>
 
@@ -3265,12 +3347,15 @@ export default function AdminDashboard({
             <div className="relative shrink-0">
               <button 
                 onClick={() => onOpenNotifications ? onOpenNotifications() : setActiveTab('notifications')}
-                className="p-1.5 sm:p-2 border border-white/5 rounded-xs hover:border-gold-pure/40 text-zinc-400 hover:text-white cursor-pointer relative flex items-center justify-center"
-                title="Open Enterprise Notifications"
+                className="p-2 min-h-10 min-w-10 border border-white/5 rounded-xs hover:border-gold-pure/40 text-zinc-400 hover:text-white cursor-pointer relative flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
+                title={isAr ? 'فتح الإشعارات' : 'Open notifications'}
+                aria-label={unreadNotifCount > 0
+                  ? (isAr ? `الإشعارات، ${unreadNotifCount} غير مقروء` : `Notifications, ${unreadNotifCount} unread`)
+                  : (isAr ? 'الإشعارات' : 'Notifications')}
               >
                 <Bell className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[14px] sm:min-w-[18px] h-3.5 sm:h-4 px-1 bg-[#D4AF37] text-black text-[7.5px] sm:text-[9px] font-bold rounded-full flex items-center justify-center shadow-[0_0_8px_rgba(212,175,55,0.6)] animate-pulse">
+                  <span aria-hidden="true" className="absolute -top-1 -end-1 min-w-[14px] sm:min-w-[18px] h-3.5 sm:h-4 px-1 bg-[#D4AF37] text-black text-[7.5px] sm:text-[9px] font-bold rounded-full flex items-center justify-center shadow-[0_0_8px_rgba(212,175,55,0.6)] animate-pulse">
                     {unreadNotifCount}
                   </span>
                 )}
@@ -3279,12 +3364,12 @@ export default function AdminDashboard({
 
             {/* Profile Dropdown */}
             <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3 shrink-0 min-w-0 max-w-[95px] min-[380px]:max-w-[125px] sm:max-w-[180px] md:max-w-none">
-              <div className="text-right min-w-0 flex-1 overflow-hidden">
-                <span className="text-[8.5px] sm:text-[10px] text-white font-bold block uppercase tracking-wide leading-tight truncate" title={currentUser?.name || 'Administrator'}>
-                  {currentUser?.name || 'Administrator'}
+              <div className="text-end min-w-0 flex-1 overflow-hidden">
+                <span className="text-[8.5px] sm:text-[10px] text-white font-bold block uppercase tracking-wide leading-tight truncate" title={currentUser?.name || (isAr ? 'مسؤول' : 'Administrator')}>
+                  {currentUser?.name || (isAr ? 'مسؤول' : 'Administrator')}
                 </span>
                 <span className="text-[7px] sm:text-[8px] font-mono text-gold-pure block tracking-wider sm:tracking-widest uppercase mt-0.5 leading-none truncate">
-                  {currentUser?.role === 'owner' ? 'OWNER' : currentUser?.role === 'admin' ? 'ADMINISTRATOR' : currentUser?.role === 'manager' ? 'MANAGER' : currentUser?.role === 'staff' ? 'STAFF' : 'ADMINISTRATOR'}
+                  {isAr ? roleLabelAr : roleTitle}
                 </span>
               </div>
               <div className="w-7 h-7 sm:w-8.5 sm:h-8.5 rounded-full border border-gold-pure bg-zinc-900 flex items-center justify-center text-[10px] sm:text-xs font-mono font-bold text-gold-pure select-none uppercase shrink-0">
@@ -3301,33 +3386,35 @@ export default function AdminDashboard({
         >
           
           {/* Plain-language help strip for every section except the overview */}
-          {activeTab !== 'dashboard' && sectionHelp[activeTab] && (
-            <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-gradient-to-r from-gold-pure/[0.07] via-white/[0.02] to-transparent px-4 py-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold-pure/15 text-gold-pure">
+          {activeTab !== 'dashboard' && activeSectionHelp && (
+            <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-gradient-to-r rtl:bg-gradient-to-l from-gold-pure/[0.07] via-white/[0.02] to-transparent px-4 py-3">
+              <span aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold-pure/15 text-gold-pure">
                 <Info className="h-3.5 w-3.5" />
               </span>
               <p className="text-[11.5px] leading-relaxed text-zinc-400">
                 <span className="font-semibold uppercase tracking-wider text-white">{activeSectionName}</span>
                 <span className="mx-1.5 text-zinc-600">—</span>
-                {sectionHelp[activeTab]}
+                {activeSectionHelp}
               </p>
             </div>
           )}
 
           {!canAccessSection(activeTab) ? (
             <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-8 sm:p-12 text-center space-y-4">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-300">
+              <span aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-300">
                 <Lock className="h-5 w-5" />
               </span>
-              <h3 className="font-display text-sm uppercase tracking-widest text-white">This section needs more access</h3>
+              <h3 className="font-display text-sm uppercase tracking-widest text-white">{isAr ? 'هذا القسم يحتاج صلاحية إضافية' : 'This section needs more access'}</h3>
               <p className="mx-auto max-w-md text-[11.5px] leading-relaxed text-zinc-400">
-                Your role is {roleLabel}. It cannot open {activeSectionName || 'this section'} yet. Ask the owner to add the permission in Staff Roles &amp; Permissions, then open the section again.
+                {isAr
+                  ? `دورك الحالي: ${roleLabel}. لا يستطيع فتح ${activeSectionName || 'هذا القسم'} حتى الآن. اطلب من المالك إضافة الصلاحية في «الأدوار والصلاحيات»، ثم افتح القسم مرة أخرى.`
+                  : `Your role is ${roleLabel}. It cannot open ${activeSectionName || 'this section'} yet. Ask the owner to add the permission in Roles & Permissions, then open the section again.`}
               </p>
               <button
                 onClick={() => setActiveTab('dashboard')}
-                className="cursor-pointer rounded-md bg-gold-pure px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-black transition-colors hover:bg-gold-light"
+                className="cursor-pointer rounded-md bg-gold-pure px-4 py-2 min-h-10 text-[10px] font-bold uppercase tracking-widest text-black transition-colors hover:bg-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-pure/60"
               >
-                Back to dashboard
+                {isAr ? 'العودة إلى لوحة التحكم' : 'Back to dashboard'}
               </button>
             </div>
           ) : (
@@ -3335,14 +3422,14 @@ export default function AdminDashboard({
           {/* I. TAB: DASHBOARD OVERVIEW */}
           {/* I. TAB: DASHBOARD OVERVIEW */}
           {activeTab === 'dashboard' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Analytical Intelligence...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل لوحة التحكم…' : 'Loading dashboard…'}</div>}>
               <div className="space-y-8 animate-fade-in">
                 {/* Header Title Section */}
                 <div className="flex flex-row items-center justify-between gap-3 border-b border-white/5 pb-4 w-full max-w-full overflow-hidden">
-                  <div className="min-w-0 flex-1 overflow-hidden pr-2">
-                    <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-display block mb-1">ZOAL Sovereign Control</span>
+                  <div className="min-w-0 flex-1 overflow-hidden pe-2">
+                    <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-display block mb-1">{isAr ? 'نظرة عامة' : 'Overview'}</span>
                     <h2 className="text-sm sm:text-xl lg:text-2xl font-bold tracking-tight sm:tracking-widest font-display uppercase text-white truncate leading-tight">
-                      {currentUser?.role === 'owner' ? 'OWNER' : currentUser?.role === 'admin' ? 'ADMINISTRATOR' : currentUser?.role === 'manager' ? 'MANAGER' : currentUser?.role === 'staff' ? 'STAFF' : 'ADMINISTRATOR'} DASHBOARD
+                      {isAr ? `لوحة تحكم ${roleLabelAr}` : `${roleLabelEn} dashboard`}
                     </h2>
                   </div>
                   {/* Sync & Refresh Actions */}
@@ -3354,7 +3441,7 @@ export default function AdminDashboard({
                       className="py-1.5 px-2.5 sm:px-3 border border-gold-pure/30 text-gold-pure hover:bg-gold-pure/10 disabled:opacity-60 disabled:cursor-not-allowed rounded-xs text-[8.5px] sm:text-[9px] uppercase tracking-widest font-mono font-bold cursor-pointer transition-all flex items-center justify-center gap-1.5 shrink-0"
                     >
                       <RefreshCw className={`w-3 h-3 text-gold-pure ${dashboardSyncState === 'refreshing' ? 'animate-spin' : ''}`} />
-                      {dashboardSyncState === 'refreshing' ? 'Verifying…' : 'Refresh Data'}
+                      {dashboardSyncState === 'refreshing' ? (isAr ? 'جارٍ المزامنة…' : 'Syncing…') : (isAr ? 'مزامنة الآن' : 'Sync Latest')}
                     </button>
                   </div>
                 </div>
@@ -3375,13 +3462,13 @@ export default function AdminDashboard({
                 )}
 
                 {/* 3. Bottom Columns: Quick Action and Recent Widgets */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-left">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-start">
                   
                   {/* Column A: Recent Orders List */}
                   <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4">
                     <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                      <h3 className="text-white text-[10px] font-display uppercase tracking-widest">Recent Orders</h3>
-                      <button onClick={() => setActiveTab('orders')} className="text-[8px] uppercase font-mono text-gold-pure hover:text-white">View All</button>
+                      <h3 className="text-white text-[10px] font-display uppercase tracking-widest">{isAr ? 'أحدث الطلبات' : 'Recent Orders'}</h3>
+                      <button onClick={() => setActiveTab('orders')} className="text-[8px] uppercase font-mono text-gold-pure hover:text-white">{isAr ? 'عرض الكل' : 'View All'}</button>
                     </div>
                     <div className="space-y-3.5">
                       {orders.slice(0, 4).map(o => (
@@ -3394,7 +3481,7 @@ export default function AdminDashboard({
                             <span className="text-[10px] font-mono text-white font-bold block">{o.id}</span>
                             <span className="text-[8.5px] text-zinc-500 font-sans block">{o.customerName} • {o.items.length} items</span>
                           </div>
-                          <div className="text-right space-y-1">
+                          <div className="text-end space-y-1">
                             <span className="text-[10px] font-mono text-gold-pure font-bold block">{formatCurrency(o.total)} SAR</span>
                             <span className={`inline-block px-1.5 py-0.5 rounded-sm text-[7px] uppercase font-mono ${
                               o.status === 'Completed' ? 'bg-emerald-900/20 text-emerald-400' :
@@ -3412,8 +3499,8 @@ export default function AdminDashboard({
                   {/* Column B: System Activity Logs */}
                   <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4">
                     <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                      <h3 className="text-white text-[10px] font-display uppercase tracking-widest">System Activity Logs</h3>
-                      <button onClick={() => setActiveTab('logs')} className="text-[8px] uppercase font-mono text-zinc-500 hover:text-white">Audit</button>
+                      <h3 className="text-white text-[10px] font-display uppercase tracking-widest">{isAr ? 'سجل النشاط' : 'Activity Log'}</h3>
+                      <button onClick={() => setActiveTab('logs')} className="text-[8px] uppercase font-mono text-zinc-500 hover:text-white">{isAr ? 'تدقيق' : 'Audit'}</button>
                     </div>
                     <div className="space-y-3 font-mono text-[9px]">
                       {systemLogs.slice(0, 5).map((log, idx) => (
@@ -3434,7 +3521,7 @@ export default function AdminDashboard({
                   {/* Column C: Quick Action Panel */}
                   <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4">
                     <div className="border-b border-white/5 pb-2">
-                      <h3 className="text-white text-[10px] font-display uppercase tracking-widest">QUICK ACTIONS</h3>
+                      <h3 className="text-white text-[10px] font-display uppercase tracking-widest">{isAr ? 'إجراءات سريعة' : 'Quick Actions'}</h3>
                     </div>
                     <div className="grid grid-cols-2 gap-3.5">
                       <button 
@@ -3442,28 +3529,28 @@ export default function AdminDashboard({
                         className="p-4 bg-black border border-white/5 hover:border-gold-pure/40 rounded-xs text-center space-y-2 cursor-pointer transition-colors"
                       >
                         <Plus className="w-5 h-5 mx-auto text-gold-pure" />
-                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">Add Product</span>
+                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">{isAr ? 'إضافة منتج' : 'Add Product'}</span>
                       </button>
                       <button 
                         onClick={() => handleAddCategory()}
                         className="p-4 bg-black border border-white/5 hover:border-gold-pure/40 rounded-xs text-center space-y-2 cursor-pointer transition-colors"
                       >
                         <FolderTree className="w-5 h-5 mx-auto text-gold-pure" />
-                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">Add Category</span>
+                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">{isAr ? 'إضافة تصنيف' : 'Add Category'}</span>
                       </button>
                       <button 
                         onClick={() => handleAddBrand()}
                         className="p-4 bg-black border border-white/5 hover:border-gold-pure/40 rounded-xs text-center space-y-2 cursor-pointer transition-colors"
                       >
                         <Tag className="w-5 h-5 mx-auto text-gold-pure" />
-                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">Add Brand</span>
+                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">{isAr ? 'إضافة علامة تجارية' : 'Add Brand'}</span>
                       </button>
                       <button 
                         onClick={handleBulkExport}
                         className="p-4 bg-black border border-white/5 hover:border-gold-pure/40 rounded-xs text-center space-y-2 cursor-pointer transition-colors"
                       >
                         <Download className="w-5 h-5 mx-auto text-zinc-400" />
-                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">Bulk Export</span>
+                        <span className="text-[8.5px] uppercase tracking-widest font-bold text-white block">{isAr ? 'تصدير جماعي' : 'Bulk Export'}</span>
                       </button>
                     </div>
                   </div>
@@ -3475,19 +3562,19 @@ export default function AdminDashboard({
 
           {/* II. TAB: PRODUCTS CATALOG (CRUD) */}
           {activeTab === 'products' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Initializing Catalog Workbench...</div>}>
-              <div className="space-y-6 text-left animate-fade-in">
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل المنتجات…' : 'Loading products…'}</div>}>
+              <div className="space-y-6 text-start animate-fade-in">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
                 <div>
-                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ZOAL STORE</span>
-                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">PRODUCT MANAGEMENT</h2>
+                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الكتالوج' : 'Catalog'}</span>
+                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'المنتجات' : 'Products'}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button 
                     onClick={startCreateProduct}
                     className="py-1.5 px-3 bg-gold-pure hover:bg-gold-pure/90 text-black rounded-xs text-[9px] uppercase tracking-widest font-bold cursor-pointer transition-all flex items-center gap-1"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add New Product
+                    <Plus className="w-3.5 h-3.5" /> {isAr ? 'إضافة منتج جديد' : 'Add New Product'}
                   </button>
                   
                   <div className="relative flex items-center gap-1.5">
@@ -3501,11 +3588,11 @@ export default function AdminDashboard({
                       {isImporting ? (
                         <>
                           <div className="w-3 h-3 border-2 border-gold-pure border-t-transparent rounded-full animate-spin"></div>
-                          Import in progress...
+                          {isAr ? 'جارٍ الاستيراد…' : 'Import in progress...'}
                         </>
                       ) : (
                         <>
-                          <Upload className="w-3.5 h-3.5" /> Import <ChevronDown className="w-3 h-3 ml-0.5" />
+                          <Upload className="w-3.5 h-3.5" /> Import <ChevronDown className="w-3 h-3 ms-0.5" />
                         </>
                       )}
                     </button>
@@ -3515,18 +3602,18 @@ export default function AdminDashboard({
                         className="py-1.5 px-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 rounded-xs text-[9px] uppercase tracking-widest font-mono transition-all cursor-pointer flex items-center gap-1"
                         title="Cancel ongoing import"
                       >
-                        <X className="w-3 h-3" /> Cancel
+                        <X className="w-3 h-3" /> {isAr ? 'إلغاء' : 'Cancel'}
                       </button>
                     )}
                     {isImportMenuOpen && !isImporting && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setIsImportMenuOpen(false)}></div>
-                        <div className="absolute top-full right-0 mt-1 bg-zinc-950 border border-white/10 rounded-xs shadow-2xl z-50 w-40 overflow-hidden animate-fade-in">
-                          <button onClick={handleImportCSVClick} className="w-full text-left px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all border-b border-white/5">
-                            Import CSV
+                        <div className="absolute top-full end-0 mt-1 bg-zinc-950 border border-white/10 rounded-xs shadow-2xl z-50 w-40 overflow-hidden animate-fade-in">
+                          <button onClick={handleImportCSVClick} className="w-full text-start px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all border-b border-white/5">
+                            {isAr ? 'استيراد CSV' : 'Import CSV'}
                           </button>
-                          <button onClick={handleImportExcelClick} className="w-full text-left px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
-                            Import Excel
+                          <button onClick={handleImportExcelClick} className="w-full text-start px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+                            {isAr ? 'استيراد Excel' : 'Import Excel'}
                           </button>
                         </div>
                       </>
@@ -3538,16 +3625,16 @@ export default function AdminDashboard({
                       onClick={handleBulkExport}
                       className="py-1.5 px-3 border border-white/10 hover:border-white text-zinc-400 hover:text-white rounded-xs text-[9px] uppercase tracking-widest font-mono cursor-pointer transition-all flex items-center gap-1"
                     >
-                      <Download className="w-3.5 h-3.5" /> Export <ChevronDown className="w-3 h-3 ml-0.5" />
+                      <Download className="w-3.5 h-3.5" /> Export <ChevronDown className="w-3 h-3 ms-0.5" />
                     </button>
                     {isExportMenuOpen && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setIsExportMenuOpen(false)}></div>
-                        <div className="absolute top-full right-0 mt-1 bg-zinc-950 border border-white/10 rounded-xs shadow-2xl z-50 w-40 overflow-hidden animate-fade-in">
-                          <button onClick={handleExportCSV} className="w-full text-left px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all border-b border-white/5">
+                        <div className="absolute top-full end-0 mt-1 bg-zinc-950 border border-white/10 rounded-xs shadow-2xl z-50 w-40 overflow-hidden animate-fade-in">
+                          <button onClick={handleExportCSV} className="w-full text-start px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all border-b border-white/5">
                             Export CSV
                           </button>
-                          <button onClick={handleExportExcel} className="w-full text-left px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+                          <button onClick={handleExportExcel} className="w-full text-start px-4 py-2.5 text-[9px] uppercase tracking-widest font-mono text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
                             Export Excel
                           </button>
                         </div>
@@ -3641,7 +3728,7 @@ export default function AdminDashboard({
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.98, y: -10 }}
                     transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="bg-zinc-950 border border-gold-pure/30 p-5 rounded-xs space-y-6 text-left relative z-50 shadow-[0_20px_50px_rgba(0,0,0,0.5)] my-4"
+                    className="bg-zinc-950 border border-gold-pure/30 p-5 rounded-xs space-y-6 text-start relative z-50 shadow-[0_20px_50px_rgba(0,0,0,0.5)] my-4"
                   >
                     <div className="flex justify-between items-center border-b border-white/5 pb-2">
                       <span className="text-[10px] tracking-widest text-gold-pure uppercase font-bold flex items-center gap-1.5">
@@ -3671,14 +3758,14 @@ export default function AdminDashboard({
                   <div className="flex items-center gap-2">
                     <Package className="w-5 h-5 text-gold-pure animate-pulse" />
                     <div>
-                      <span className="text-[8px] tracking-widest text-zinc-500 uppercase block font-mono">ACTIVE WORKBENCH SELECTION</span>
+                      <span className="text-[8px] tracking-widest text-zinc-500 uppercase block font-mono">{isAr ? 'التحديد النشط في مساحة العمل' : 'ACTIVE WORKBENCH SELECTION'}</span>
                       <h3 className="text-sm font-bold font-serif text-white">
-                        {selectedPmsProduct ? `${selectedPmsProduct.name} (${selectedPmsProduct.sku || 'No SKU'})` : 'No Product Selected'}
+                        {selectedPmsProduct ? `${selectedPmsProduct.name} (${selectedPmsProduct.sku || (isAr ? 'بدون SKU' : 'No SKU')})` : (isAr ? 'لم يتم اختيار منتج' : 'No Product Selected')}
                       </h3>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[9px] font-mono text-zinc-400 uppercase">Select Target Product:</span>
+                    <span className="text-[9px] font-mono text-zinc-400 uppercase">{isAr ? 'اختر المنتج المستهدف:' : 'Select Target Product:'}</span>
                     <select
                       value={selectedPmsProductId}
                       onChange={(e) => setSelectedPmsProductId(e.target.value)}
@@ -3686,7 +3773,7 @@ export default function AdminDashboard({
                     >
                       {allProducts.map(p => (
                         <option key={p.id} value={p.id}>
-                          {p.name} [{p.sku || 'No SKU'}]
+                          {p.name} [{p.sku || (isAr ? 'بدون SKU' : 'No SKU')}]
                         </option>
                       ))}
                     </select>
@@ -3699,42 +3786,42 @@ export default function AdminDashboard({
                   {/* Product statistics bento grid */}
                   <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
-                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Total Products</span>
+                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'إجمالي المنتجات' : 'Total Products'}</span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span className="text-lg font-bold text-white font-mono">{productStats.total}</span>
                     <Package className="w-3.5 h-3.5 text-zinc-600" />
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
-                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Active / Published</span>
+                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'نشط / منشور' : 'Active / Published'}</span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span className="text-lg font-bold text-emerald-400 font-mono">{productStats.active}</span>
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500/40" />
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
-                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Draft Products</span>
+                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'منتجات مسودة' : 'Draft Products'}</span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span className="text-lg font-bold text-amber-500 font-mono">{productStats.draft}</span>
                     <FileText className="w-3.5 h-3.5 text-amber-500/40" />
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
-                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Featured Products</span>
+                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'منتجات مميّزة' : 'Featured Products'}</span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span className="text-lg font-bold text-gold-pure font-mono">{productStats.featured}</span>
                     <Award className="w-3.5 h-3.5 text-gold-pure/40" />
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
-                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Low Stock Items</span>
+                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'عناصر منخفضة المخزون' : 'Low Stock Items'}</span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span className={`text-lg font-bold font-mono ${productStats.lowStock > 0 ? 'text-amber-400' : 'text-zinc-500'}`}>{productStats.lowStock}</span>
                     <AlertCircle className={`w-3.5 h-3.5 ${productStats.lowStock > 0 ? 'text-amber-500' : 'text-zinc-600'}`} />
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-3 border border-white/5 rounded-xs flex flex-col justify-between">
-                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">Out of Stock</span>
+                  <span className="text-[8px] font-mono text-zinc-500 uppercase tracking-widest">{isAr ? 'نفد المخزون' : 'Out of Stock'}</span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span className={`text-lg font-bold font-mono ${productStats.outOfStock > 0 ? 'text-rose-500' : 'text-zinc-500'}`}>{productStats.outOfStock}</span>
                     <AlertCircle className={`w-3.5 h-3.5 ${productStats.outOfStock > 0 ? 'text-rose-500' : 'text-zinc-600'}`} />
@@ -3745,12 +3832,12 @@ export default function AdminDashboard({
               {/* Automatic Low Stock Alerts Center */}
               {productStats.lowStock + productStats.outOfStock > 0 && (
                 <div className="bg-amber-950/20 border border-amber-900/40 p-3.5 rounded-xs flex flex-col md:flex-row md:items-center justify-between gap-3 animate-pulse">
-                  <div className="flex items-center gap-2.5 text-left">
+                  <div className="flex items-center gap-2.5 text-start">
                     <div className="p-1.5 bg-amber-500/10 rounded-full text-amber-500">
                       <AlertCircle className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-amber-400 font-mono uppercase tracking-wide">Automatic Stock depletion Warning</p>
+                      <p className="text-[11px] font-bold text-amber-400 font-mono uppercase tracking-wide">{isAr ? 'تحذير نفاد المخزون تلقائيًا' : 'Automatic Stock depletion Warning'}</p>
                       <p className="text-[10px] text-zinc-400 leading-snug">
                         System has detected <span className="text-rose-400 font-bold">{productStats.outOfStock} out-of-stock</span> and <span className="text-amber-400 font-bold">{productStats.lowStock} low-stock</span> artisanal coffee or spice items in the active catalog.
                       </p>
@@ -3788,7 +3875,7 @@ export default function AdminDashboard({
                       <Search className="w-3.5 h-3.5 text-zinc-500" />
                       <input 
                         type="text" 
-                        placeholder="Search name, SKU, tags..."
+                        placeholder={isAr ? 'ابحث بالاسم أو SKU أو الوسوم...' : 'Search name, SKU, tags...'}
                         value={productSearch}
                         onChange={(e) => { setProductSearch(e.target.value); setProductCurrentPage(1); }}
                         className="bg-transparent text-white placeholder-zinc-500 outline-none text-[10px] w-full"
@@ -3800,12 +3887,12 @@ export default function AdminDashboard({
                       onChange={(e) => { setProductCategoryFilter(e.target.value); setProductCurrentPage(1); }}
                       className="bg-black border border-white/5 text-zinc-300 text-[10px] py-1.5 px-3 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Categories</option>
-                      <option value="coffee">Coffee Cafe</option>
-                      <option value="bakery">Bakery Heritage</option>
-                      <option value="market">Organic Market</option>
-                      <option value="fashion">Premium Toob</option>
-                      <option value="thobes">Luxury Thobes</option>
+                      <option value="all">{isAr ? 'جميع التصنيفات' : 'All Categories'}</option>
+                      <option value="coffee">{isAr ? 'مقهى القهوة' : 'Coffee Cafe'}</option>
+                      <option value="bakery">{isAr ? 'مخبز تراثي' : 'Bakery Heritage'}</option>
+                      <option value="market">{isAr ? 'سوق عضوي' : 'Organic Market'}</option>
+                      <option value="fashion">{isAr ? 'توب فاخر' : 'Premium Toob'}</option>
+                      <option value="thobes">{isAr ? 'ثياب فاخرة' : 'Luxury Thobes'}</option>
                     </select>
 
                     <button
@@ -3827,7 +3914,7 @@ export default function AdminDashboard({
 
                   {/* Right Controls (View Toggle + Page Size) */}
                   <div className="flex items-center gap-2 self-end md:self-auto">
-                    <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest mr-1">View Style:</span>
+                    <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest me-1">View Style:</span>
                     <div className="inline-flex rounded-xs border border-white/5 p-0.5 bg-black">
                       <button 
                         onClick={() => setProductViewMode('table')}
@@ -3876,13 +3963,13 @@ export default function AdminDashboard({
                 {/* Advanced Filters Panel */}
                 <div className="bg-black border border-white/5 p-4 rounded-xs grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                   <div className="space-y-1">
-                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">Brands</label>
+                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'العلامات التجارية' : 'Brands'}</label>
                     <select
                       value={filterBrand}
                       onChange={(e) => { setFilterBrand(e.target.value); setProductCurrentPage(1); }}
                       className="w-full bg-zinc-950 border border-white/5 text-zinc-300 py-1 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Brands</option>
+                      <option value="all">{isAr ? 'جميع العلامات' : 'All Brands'}</option>
                       <option value="AL ZOAL Specialty Roasters">AL ZOAL Specialty Roasters</option>
                       <option value="AL ZOAL Premium">AL ZOAL Premium</option>
                       <option value="Sudan Harvest Co-op">Sudan Harvest Co-op</option>
@@ -3892,13 +3979,13 @@ export default function AdminDashboard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">Stock Level</label>
+                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'مستوى المخزون' : 'Stock Level'}</label>
                     <select
                       value={filterStockStatus}
                       onChange={(e) => { setFilterStockStatus(e.target.value); setProductCurrentPage(1); }}
                       className="w-full bg-zinc-950 border border-white/5 text-zinc-300 py-1 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Stocks</option>
+                      <option value="all">{isAr ? 'جميع المخزونات' : 'All Stocks'}</option>
                       <option value="in-stock">In Stock (&gt; Low Threshold)</option>
                       <option value="low-stock">Low Stock (≤ Threshold)</option>
                       <option value="out-of-stock">Out of Stock (0 units)</option>
@@ -3906,15 +3993,15 @@ export default function AdminDashboard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">Featured Status</label>
+                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'حالة التمييز' : 'Featured Status'}</label>
                     <select
                       value={filterFeatured}
                       onChange={(e) => { setFilterFeatured(e.target.value); setProductCurrentPage(1); }}
                       className="w-full bg-zinc-950 border border-white/5 text-zinc-300 py-1 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Selections</option>
+                      <option value="all">{isAr ? 'جميع الاختيارات' : 'All Selections'}</option>
                       <option value="featured">Featured / Popular Only</option>
-                      <option value="not-featured">Standard Catalog Only</option>
+                      <option value="not-featured">{isAr ? 'الكتالوج القياسي فقط' : 'Standard Catalog Only'}</option>
                     </select>
                   </div>
 
@@ -3925,18 +4012,18 @@ export default function AdminDashboard({
                       onChange={(e) => { setFilterDiscounted(e.target.value); setProductCurrentPage(1); }}
                       className="w-full bg-zinc-950 border border-white/5 text-zinc-300 py-1 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Prices</option>
+                      <option value="all">{isAr ? 'جميع الأسعار' : 'All Prices'}</option>
                       <option value="discounted">Discounted / On Sale Only</option>
-                      <option value="not-discounted">Regular MSRP Only</option>
+                      <option value="not-discounted">{isAr ? 'السعر العادي فقط' : 'Regular MSRP Only'}</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">Price Range (SAR)</label>
+                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'نطاق السعر (ر.س)' : 'Price Range (SAR)'}</label>
                     <div className="flex gap-2 items-center">
                       <input 
                         type="number" 
-                        placeholder="Min Price"
+                        placeholder={isAr ? 'الحد الأدنى للسعر' : 'Min Price'}
                         value={filterMinPrice}
                         onChange={(e) => { setFilterMinPrice(e.target.value); setProductCurrentPage(1); }}
                         className="w-1/2 bg-zinc-950 border border-white/5 text-white p-1 rounded-xs text-[10px] outline-none focus:border-gold-pure font-mono"
@@ -3944,7 +4031,7 @@ export default function AdminDashboard({
                       <span className="text-zinc-600 font-mono text-[9px]">-</span>
                       <input 
                         type="number" 
-                        placeholder="Max Price"
+                        placeholder={isAr ? 'الحد الأقصى للسعر' : 'Max Price'}
                         value={filterMaxPrice}
                         onChange={(e) => { setFilterMaxPrice(e.target.value); setProductCurrentPage(1); }}
                         className="w-1/2 bg-zinc-950 border border-white/5 text-white p-1 rounded-xs text-[10px] outline-none focus:border-gold-pure font-mono"
@@ -3953,19 +4040,19 @@ export default function AdminDashboard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">Product Status</label>
+                    <label className="text-[9px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'حالة المنتج' : 'Product Status'}</label>
                     <select
                       value={filterStatus}
                       onChange={(e) => { setFilterStatus(e.target.value); setProductCurrentPage(1); }}
                       className="w-full bg-zinc-950 border border-white/5 text-zinc-300 py-1 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Statuses</option>
+                      <option value="all">{isAr ? 'جميع الحالات' : 'All Statuses'}</option>
                       <option value="Published">Published / Active</option>
-                      <option value="Draft">Draft</option>
-                      <option value="Hidden">Hidden</option>
-                      <option value="Archived">Archived</option>
-                      <option value="Scheduled">Scheduled</option>
-                      <option value="Discontinued">Discontinued</option>
+                      <option value="Draft">{isAr ? 'مسودة' : 'Draft'}</option>
+                      <option value="Hidden">{isAr ? 'مخفي' : 'Hidden'}</option>
+                      <option value="Archived">{isAr ? 'مؤرشف' : 'Archived'}</option>
+                      <option value="Scheduled">{isAr ? 'مجدول' : 'Scheduled'}</option>
+                      <option value="Discontinued">{isAr ? 'متوقف' : 'Discontinued'}</option>
                     </select>
                   </div>
 
@@ -4086,7 +4173,7 @@ export default function AdminDashboard({
               {/* Product Views: Grid vs List */}
               {productViewMode === 'table' ? (
                 <div className="bg-zinc-950 border border-white/5 rounded-xs overflow-x-auto">
-                  <table className="w-full text-left text-xs divide-y divide-white/5">
+                  <table className="w-full text-start text-xs divide-y divide-white/5">
                     <thead className="bg-black text-zinc-500 text-[8.5px] uppercase tracking-widest">
                       <tr>
                         <th className="p-4 w-10">
@@ -4109,7 +4196,7 @@ export default function AdminDashboard({
                             className="accent-gold-pure"
                           />
                         </th>
-                        {visibleColumns.visual && <th className="p-4 w-14">Visual</th>}
+                        {visibleColumns.visual && <th className="p-4 w-14">{isAr ? 'صورة' : 'Visual'}</th>}
                         {visibleColumns.name && (
                           <th className="p-4 cursor-pointer hover:text-white" onClick={() => {
                             const nextOrder = productSortOrder === 'asc' ? 'desc' : 'asc';
@@ -4166,7 +4253,7 @@ export default function AdminDashboard({
                           </th>
                         )}
                         {visibleColumns.price && (
-                          <th className="p-4 text-right cursor-pointer hover:text-white" onClick={() => {
+                          <th className="p-4 text-end cursor-pointer hover:text-white" onClick={() => {
                             const nextOrder = productSortOrder === 'asc' ? 'desc' : 'asc';
                             setProductSortOrder(nextOrder);
                             setProductSortField('price');
@@ -4242,7 +4329,7 @@ export default function AdminDashboard({
                             </div>
                           </th>
                         )}
-                        {visibleColumns.actions && <th className="p-4 text-right">List Actions</th>}
+                        {visibleColumns.actions && <th className="p-4 text-end">{isAr ? 'الإجراءات' : 'List Actions'}</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -4331,7 +4418,7 @@ export default function AdminDashboard({
                                 </td>
                               )}
                               {visibleColumns.price && (
-                                <td className="p-4 text-right font-mono text-[10.5px]">
+                                <td className="p-4 text-end font-mono text-[10.5px]">
                                   {p.salePrice ? (
                                     <div className="space-y-0.5">
                                       <span className="text-zinc-600 line-through block text-[9px]">{formatCurrency(p.price)} SAR</span>
@@ -4366,8 +4453,8 @@ export default function AdminDashboard({
                                     }`}>
                                       {p.inventory} units
                                     </span>
-                                    {isLowStock && <span className="text-[7.5px] text-amber-400 font-mono mt-1 animate-pulse">Low Stock Alarm</span>}
-                                    {isOutOfStock && <span className="text-[7.5px] text-rose-500 font-mono mt-1 font-bold">Depleted</span>}
+                                    {isLowStock && <span className="text-[7.5px] text-amber-400 font-mono mt-1 animate-pulse">{isAr ? 'تنبيه مخزون منخفض' : 'Low Stock Alarm'}</span>}
+                                    {isOutOfStock && <span className="text-[7.5px] text-rose-500 font-mono mt-1 font-bold">{isAr ? 'نفد' : 'Depleted'}</span>}
                                   </div>
                                 </td>
                               )}
@@ -4402,7 +4489,7 @@ export default function AdminDashboard({
                                 </td>
                               )}
                               {visibleColumns.actions && (
-                                <td className="p-4 text-right">
+                                <td className="p-4 text-end">
                                   <div className="inline-flex gap-2">
                                     <button 
                                       onClick={() => startEditProduct(p)}
@@ -4508,14 +4595,14 @@ export default function AdminDashboard({
                           </div>
 
                           {/* Info */}
-                          <div className="space-y-1 text-left">
+                          <div className="space-y-1 text-start">
                             <span className="text-[8px] font-mono tracking-widest text-gold-pure uppercase">
                               {p.category} Category
                             </span>
                             <h3 className="text-xs text-white font-bold group-hover:text-gold-pure transition-colors line-clamp-1">
                               {p.name}
                             </h3>
-                            {p.nameAr && p.nameAr !== p.name && <p className="text-[9.5px] text-zinc-500 font-sans text-right">{p.nameAr}</p>}
+                            {p.nameAr && p.nameAr !== p.name && <p className="text-[9.5px] text-zinc-500 font-sans text-end">{p.nameAr}</p>}
                             <p className="text-[9px] text-zinc-400 font-mono">
                               SKU: {p.sku || p.id.slice(0, 10).toUpperCase()}
                             </p>
@@ -4523,19 +4610,19 @@ export default function AdminDashboard({
 
                           {/* Financials & Stock */}
                           <div className="flex justify-between items-end pt-2 border-t border-white/5">
-                            <div className="text-left">
-                              <p className="text-[8px] text-zinc-500 uppercase tracking-widest font-mono">Price</p>
+                            <div className="text-start">
+                              <p className="text-[8px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'السعر' : 'Price'}</p>
                               {p.salePrice ? (
                                 <div className="font-mono text-xs">
-                                  <span className="text-zinc-600 line-through mr-1 text-[10px]">{formatCurrency(p.price)} SAR</span>
+                                  <span className="text-zinc-600 line-through me-1 text-[10px]">{formatCurrency(p.price)} SAR</span>
                                   <span className="text-gold-pure font-bold">{formatCurrency(p.salePrice)} SAR</span>
                                 </div>
                               ) : (
                                 <p className="font-mono text-xs text-white font-bold">{formatCurrency(p.price)} SAR</p>
                               )}
                             </div>
-                            <div className="text-right">
-                              <p className="text-[8px] text-zinc-500 uppercase tracking-widest font-mono">Inventory</p>
+                            <div className="text-end">
+                              <p className="text-[8px] text-zinc-500 uppercase tracking-widest font-mono">{isAr ? 'المخزون' : 'Inventory'}</p>
                               <p className={`font-mono text-xs font-bold ${
                                 isOutOfStock ? 'text-rose-400' : isLowStock ? 'text-amber-400' : 'text-emerald-400'
                               }`}>
@@ -4642,7 +4729,7 @@ export default function AdminDashboard({
 
           {/* III. TAB: CATEGORIES DIV (CRUD) */}
           {activeTab === 'categories' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Initializing Taxonomy...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل التصنيفات…' : 'Loading categories…'}</div>}>
               <CategoryManagement 
                 categories={categories}
                 setCategories={setCategories}
@@ -4653,12 +4740,12 @@ export default function AdminDashboard({
           )}
           
           {activeTab === 'ai_center' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Booting AI Core...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل أدوات الذكاء الاصطناعي…' : 'Loading AI tools…'}</div>}>
               <EnterpriseAiWorkspace />
             </React.Suspense>
           )}
           {activeTab === 'ai_review_center' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Initializing Neural Review...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل مراجعة الترجمة…' : 'Loading translation review…'}</div>}>
               <EnterpriseAiReviewCenter 
                 currentUser={{
                   name: currentUser?.email?.split('@')[0] || 'Admin',
@@ -4669,39 +4756,39 @@ export default function AdminDashboard({
             </React.Suspense>
           )}
           {activeTab === 'blog_cms' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Editorial System...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل المدونة…' : 'Loading blog…'}</div>}>
               <EnterpriseBlogManager />
             </React.Suspense>
           )}
           {activeTab === 'regional' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Mapping Regional Intelligence...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل المبيعات الإقليمية…' : 'Loading regional sales…'}</div>}>
               <EnterpriseRegionalAnalytics />
             </React.Suspense>
           )}
           {activeTab === 'kpi' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Calculating Global KPIs...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل مؤشرات الأداء…' : 'Loading targets…'}</div>}>
               <EnterpriseKpiDashboard />
             </React.Suspense>
           )}
           {activeTab === 'forecast' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Processing Market Forecasts...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل التوقعات…' : 'Loading forecast…'}</div>}>
               <EnterpriseForecastDashboard />
             </React.Suspense>
           )}
           {activeTab === 'briefing' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Synthesizing Executive Briefing...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل الموجز التنفيذي…' : 'Loading AI briefing…'}</div>}>
               <EnterpriseAiExecutiveBriefing />
             </React.Suspense>
           )}
           {activeTab === 'decision' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Simulation Engine...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل محاكاة القرارات…' : 'Loading scenario planner…'}</div>}>
               <EnterpriseDecisionSimulation />
             </React.Suspense>
           )}
 
           {/* IV. TAB: BRANDS */}
           {activeTab === 'brands' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Brand Identity...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل العلامات التجارية…' : 'Loading brands…'}</div>}>
               <BrandManagement 
                 brands={brands}
                 setBrands={setBrands}
@@ -4713,7 +4800,7 @@ export default function AdminDashboard({
 
           {/* V. TAB: CUSTOMER ORDERS */}
           {activeTab === 'orders' && (
-            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Order Management...</div>}>
+            <React.Suspense fallback={<div className="p-12 text-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل الطلبات…' : 'Loading orders…'}</div>}>
               <EnterpriseOrderManagement
                 currentUser={currentUser}
                 orders={orders}
@@ -4724,11 +4811,11 @@ export default function AdminDashboard({
 
           {/* DEPRECATED ADMIN ORDER VIEW */}
           {false && activeTab === 'orders' && (
-            <div className="space-y-6 text-left animate-fade-in">
+            <div className="space-y-6 text-start animate-fade-in">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
                 <div>
-                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ZOAL FULFILLMENT GATE</span>
-                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">CUSTOMER ORDERS</h2>
+                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'بوابة تسليم زول' : 'ZOAL FULFILLMENT GATE'}</span>
+                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'طلبات العملاء' : 'CUSTOMER ORDERS'}</h2>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -4763,7 +4850,7 @@ export default function AdminDashboard({
                       <Search className="w-3 h-3 text-zinc-500" />
                       <input 
                         type="text" 
-                        placeholder="Name, email, serial..."
+                        placeholder={isAr ? 'الاسم أو البريد أو الرقم التسلسلي...' : 'Name, email, serial...'}
                         value={orderSearch}
                         onChange={(e) => setOrderSearch(e.target.value)}
                         className="bg-transparent text-white outline-none text-[10px] w-full placeholder-zinc-600"
@@ -4771,40 +4858,40 @@ export default function AdminDashboard({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[8.5px] font-mono uppercase text-zinc-500">Delivery Stage</label>
+                    <label className="text-[8.5px] font-mono uppercase text-zinc-500">{isAr ? 'مرحلة التسليم' : 'Delivery Stage'}</label>
                     <select
                       value={orderStatusFilter}
                       onChange={(e) => setOrderStatusFilter(e.target.value)}
                       className="bg-black w-full border border-white/10 text-zinc-300 text-[10px] py-1.5 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Stages</option>
-                      <option value="Pending">Pending</option>
-                      <option value="Confirmed">Confirmed</option>
-                      <option value="Processing">Processing</option>
-                      <option value="Packed">Packed</option>
-                      <option value="Shipped">Shipped</option>
-                      <option value="Completed">Delivered</option>
-                      <option value="Cancelled">Cancelled</option>
-                      <option value="Returned">Returned</option>
-                      <option value="Refund Requests">Refund Requests</option>
+                      <option value="all">{isAr ? 'جميع المراحل' : 'All Stages'}</option>
+                      <option value="Pending">{isAr ? 'قيد الانتظار' : 'Pending'}</option>
+                      <option value="Confirmed">{isAr ? 'مؤكد' : 'Confirmed'}</option>
+                      <option value="Processing">{isAr ? 'قيد المعالجة' : 'Processing'}</option>
+                      <option value="Packed">{isAr ? 'تم التعبئة' : 'Packed'}</option>
+                      <option value="Shipped">{isAr ? 'تم الشحن' : 'Shipped'}</option>
+                      <option value="Completed">{isAr ? 'تم التسليم' : 'Delivered'}</option>
+                      <option value="Cancelled">{isAr ? 'ملغى' : 'Cancelled'}</option>
+                      <option value="Returned">{isAr ? 'تم الإرجاع' : 'Returned'}</option>
+                      <option value="Refund Requests">{isAr ? 'طلبات الاسترداد' : 'Refund Requests'}</option>
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[8.5px] font-mono uppercase text-zinc-500">Payment Status</label>
+                    <label className="text-[8.5px] font-mono uppercase text-zinc-500">{isAr ? 'حالة الدفع' : 'Payment Status'}</label>
                     <select
                       value={orderPaymentFilter}
                       onChange={(e) => setOrderPaymentFilter(e.target.value)}
                       className="bg-black w-full border border-white/10 text-zinc-300 text-[10px] py-1.5 px-2 rounded-xs outline-none focus:border-gold-pure"
                     >
-                      <option value="all">All Payment Statuses</option>
-                      <option value="Paid">Paid</option>
-                      <option value="Unpaid">Unpaid</option>
-                      <option value="Refunded">Refunded</option>
-                      <option value="Partially Refunded">Partially Refunded</option>
+                      <option value="all">{isAr ? 'جميع حالات الدفع' : 'All Payment Statuses'}</option>
+                      <option value="Paid">{isAr ? 'مدفوع' : 'Paid'}</option>
+                      <option value="Unpaid">{isAr ? 'غير مدفوع' : 'Unpaid'}</option>
+                      <option value="Refunded">{isAr ? 'تم الاسترداد' : 'Refunded'}</option>
+                      <option value="Partially Refunded">{isAr ? 'مسترد جزئياً' : 'Partially Refunded'}</option>
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[8.5px] font-mono uppercase text-zinc-500">Order Date</label>
+                    <label className="text-[8.5px] font-mono uppercase text-zinc-500">{isAr ? 'تاريخ الطلب' : 'Order Date'}</label>
                     <input 
                       type="date" 
                       value={orderDateFilter}
@@ -4817,7 +4904,7 @@ export default function AdminDashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-white/5">
                   <div className="flex gap-2">
                     <div className="w-1/2 space-y-1">
-                      <label className="text-[8.5px] font-mono uppercase text-zinc-500">Min Amount (SAR)</label>
+                      <label className="text-[8.5px] font-mono uppercase text-zinc-500">{isAr ? 'الحد الأدنى (ر.س)' : 'Min Amount (SAR)'}</label>
                       <input 
                         type="number" 
                         placeholder="0"
@@ -4827,7 +4914,7 @@ export default function AdminDashboard({
                       />
                     </div>
                     <div className="w-1/2 space-y-1">
-                      <label className="text-[8.5px] font-mono uppercase text-zinc-500">Max Amount (SAR)</label>
+                      <label className="text-[8.5px] font-mono uppercase text-zinc-500">{isAr ? 'الحد الأقصى (ر.س)' : 'Max Amount (SAR)'}</label>
                       <input 
                         type="number" 
                         placeholder="10000"
@@ -4911,7 +4998,7 @@ export default function AdminDashboard({
 
               {/* Orders Table */}
               <div className="bg-zinc-950 border border-white/5 rounded-xs overflow-x-auto">
-                <table className="w-full text-left text-xs divide-y divide-white/5">
+                <table className="w-full text-start text-xs divide-y divide-white/5">
                   <thead className="bg-black text-zinc-500 text-[8.5px] uppercase tracking-widest font-mono">
                     <tr>
                       <th className="p-4 w-10">
@@ -4928,14 +5015,14 @@ export default function AdminDashboard({
                           className="accent-gold-pure rounded-xs cursor-pointer"
                         />
                       </th>
-                      <th className="p-4">Serial ID</th>
-                      <th className="p-4">Customer Client</th>
-                      <th className="p-4">Date</th>
-                      <th className="p-4">Items Summary</th>
-                      <th className="p-4 text-right">Invoice Sum</th>
-                      <th className="p-4">Payment</th>
-                      <th className="p-4">Fulfillment Stage</th>
-                      <th className="p-4 text-right">Actions</th>
+                      <th className="p-4">{isAr ? 'الرقم التسلسلي' : 'Serial ID'}</th>
+                      <th className="p-4">{isAr ? 'العميل' : 'Customer Client'}</th>
+                      <th className="p-4">{isAr ? 'التاريخ' : 'Date'}</th>
+                      <th className="p-4">{isAr ? 'ملخص العناصر' : 'Items Summary'}</th>
+                      <th className="p-4 text-end">{isAr ? 'مبلغ الفاتورة' : 'Invoice Sum'}</th>
+                      <th className="p-4">{isAr ? 'الدفع' : 'Payment'}</th>
+                      <th className="p-4">{isAr ? 'مرحلة التسليم' : 'Fulfillment Stage'}</th>
+                      <th className="p-4 text-end">{isAr ? 'الإجراءات' : 'Actions'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5 font-mono text-[10px]">
@@ -4971,7 +5058,7 @@ export default function AdminDashboard({
                           <td className="p-4 font-sans max-w-xs truncate text-zinc-400">
                             {o.items.map(itm => `${itm.quantity}x ${itm.name}`).join(', ')}
                           </td>
-                          <td className="p-4 text-right font-bold text-gold-pure text-[10.5px]">
+                          <td className="p-4 text-end font-bold text-gold-pure text-[10.5px]">
                             {formatCurrency(o.total)} SAR
                           </td>
                           <td className="p-4 text-[9px]">
@@ -4995,7 +5082,7 @@ export default function AdminDashboard({
                               {humanizeStatus(o.status)}
                             </span>
                           </td>
-                          <td className="p-4 text-right">
+                          <td className="p-4 text-end">
                             <button 
                               onClick={() => setSelectedOrder(o)}
                               className="py-1 px-2 bg-white text-black hover:bg-gold-pure rounded-xs text-[9px] font-bold tracking-wider uppercase cursor-pointer"
@@ -5014,19 +5101,19 @@ export default function AdminDashboard({
 
           {/* ORDER DETAIL FLYOUT MODAL */}
           {selectedOrder && (
-            <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in text-left">
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in text-start">
               <div className="bg-zinc-950 border border-white/10 rounded-sm max-w-4xl w-full p-6 md:p-8 space-y-6 max-h-[90vh] overflow-y-auto relative shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
                 <button 
                   onClick={() => setSelectedOrder(null)}
-                  className="absolute top-4 right-4 text-zinc-500 hover:text-white cursor-pointer"
+                  className="absolute top-4 end-4 text-zinc-500 hover:text-white cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
 
                 <div className="flex flex-col md:flex-row justify-between gap-6 border-b border-white/5 pb-4">
                   <div>
-                    <span className="text-[8.5px] font-mono text-gold-pure uppercase tracking-widest block">SECURED ORDER AUDIT</span>
-                    <h2 className="text-xl font-bold font-display uppercase tracking-wider text-white">ORDER RECORD {selectedOrder.id}</h2>
+                    <span className="text-[8.5px] font-mono text-gold-pure uppercase tracking-widest block">{isAr ? 'تدقيق الطلب المؤمّن' : 'SECURED ORDER AUDIT'}</span>
+                    <h2 className="text-xl font-bold font-display uppercase tracking-wider text-white">{isAr ? `سجل الطلب ${selectedOrder.id}` : `ORDER RECORD ${selectedOrder.id}`}</h2>
                     <p className="text-[10px] text-zinc-500 font-mono mt-1">Customer List: {selectedOrder.customerName} • {selectedOrder.date}</p>
                   </div>
                   <div className="flex gap-2 items-center">
@@ -5118,18 +5205,18 @@ export default function AdminDashboard({
                   {/* Left block: Timeline & Customer Details */}
                   <div className="space-y-6 md:col-span-1">
                     <div className="bg-black/40 border border-white/5 p-4 rounded-xs space-y-3">
-                      <h4 className="text-[10px] font-mono uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2">Customer Details</h4>
+                      <h4 className="text-[10px] font-mono uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2">{isAr ? 'تفاصيل العميل' : 'Customer Details'}</h4>
                       <div className="space-y-2 text-[10.5px] text-zinc-400">
-                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">Customer Name</span> <strong className="text-white">{selectedOrder.customerName}</strong></p>
-                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">Verified Email</span> {selectedOrder.email}</p>
-                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">Contact Phone</span> {selectedOrder.phone}</p>
-                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">Payment Panel</span> {selectedOrder.paymentMethod || 'Mastercard (Saudi)'}</p>
+                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">{isAr ? 'اسم العميل' : 'Customer Name'}</span> <strong className="text-white">{selectedOrder.customerName}</strong></p>
+                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">{isAr ? 'البريد الموثّق' : 'Verified Email'}</span> {selectedOrder.email}</p>
+                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">{isAr ? 'هاتف التواصل' : 'Contact Phone'}</span> {selectedOrder.phone}</p>
+                        <p><span className="text-zinc-600 block text-[8px] uppercase font-mono">{isAr ? 'طريقة الدفع' : 'Payment Panel'}</span> {selectedOrder.paymentMethod || 'Mastercard (Saudi)'}</p>
                       </div>
                     </div>
 
                     <div className="bg-black/40 border border-white/5 p-4 rounded-xs space-y-3">
-                      <h4 className="text-[10px] font-mono uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2 font-bold">Fulfillment Timeline</h4>
-                      <div className="space-y-4 relative pl-3 border-l border-white/5">
+                      <h4 className="text-[10px] font-mono uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2 font-bold">{isAr ? 'الجدول الزمني للتنفيذ' : 'Fulfillment Timeline'}</h4>
+                      <div className="space-y-4 relative ps-3 border-s border-white/5">
                         {selectedOrder.timeline?.map((step: any, sIdx: number) => (
                           <div key={sIdx} className="relative text-[10px]">
                             <div className="absolute -left-[16.5px] top-1 w-2.5 h-2.5 rounded-full bg-gold-pure border-2 border-black" />
@@ -5145,10 +5232,10 @@ export default function AdminDashboard({
                   {/* Middle block: Edit Status, Logistics, Notes */}
                   <div className="space-y-6 md:col-span-1">
                     <div className="bg-black/40 border border-white/5 p-4 rounded-xs space-y-4">
-                      <h4 className="text-[10px] font-mono uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2 font-bold font-display">Logistics Controller</h4>
+                      <h4 className="text-[10px] font-mono uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2 font-bold font-display">{isAr ? 'متحكم لوغستيكس' : 'Logistics Controller'}</h4>
                       
                       <div className="space-y-2">
-                        <label className="text-[8.5px] font-mono uppercase text-zinc-500">Delivery Stage</label>
+                        <label className="text-[8.5px] font-mono uppercase text-zinc-500">{isAr ? 'مرحلة التسليم' : 'Delivery Stage'}</label>
                         <select
                           value={selectedOrder.status || 'Pending'}
                           onChange={(e) => {
@@ -5174,20 +5261,20 @@ export default function AdminDashboard({
                           }}
                           className="bg-black w-full border border-white/10 text-white text-[10px] py-1.5 px-2 rounded-xs outline-none focus:border-gold-pure font-mono"
                         >
-                          <option value="Pending">Pending</option>
-                          <option value="Confirmed">Confirmed</option>
-                          <option value="Processing">Processing</option>
-                          <option value="Packed">Packed</option>
-                          <option value="Shipped">Shipped</option>
-                          <option value="Completed">Delivered</option>
-                          <option value="Cancelled">Cancelled</option>
-                          <option value="Returned">Returned</option>
-                          <option value="Refund Requests">Refund Requests</option>
+                          <option value="Pending">{isAr ? 'قيد الانتظار' : 'Pending'}</option>
+                          <option value="Confirmed">{isAr ? 'مؤكد' : 'Confirmed'}</option>
+                          <option value="Processing">{isAr ? 'قيد المعالجة' : 'Processing'}</option>
+                          <option value="Packed">{isAr ? 'تم التعبئة' : 'Packed'}</option>
+                          <option value="Shipped">{isAr ? 'تم الشحن' : 'Shipped'}</option>
+                          <option value="Completed">{isAr ? 'تم التسليم' : 'Delivered'}</option>
+                          <option value="Cancelled">{isAr ? 'ملغى' : 'Cancelled'}</option>
+                          <option value="Returned">{isAr ? 'تم الإرجاع' : 'Returned'}</option>
+                          <option value="Refund Requests">{isAr ? 'طلبات الاسترداد' : 'Refund Requests'}</option>
                         </select>
                       </div>
 
                       <div className="space-y-2 font-mono">
-                        <label className="text-[8.5px] uppercase text-zinc-500 block">Payment Status override</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500 block">{isAr ? 'تجاوز حالة الدفع' : 'Payment Status override'}</label>
                         <select
                           value={selectedOrder.paymentStatus || 'Paid'}
                           onChange={(e) => {
@@ -5204,15 +5291,15 @@ export default function AdminDashboard({
                           }}
                           className="bg-black w-full border border-white/10 text-white text-[10px] py-1.5 px-2 rounded-xs outline-none focus:border-gold-pure"
                         >
-                          <option value="Unpaid">Unpaid</option>
-                          <option value="Paid">Paid</option>
-                          <option value="Refunded">Refunded</option>
-                          <option value="Partially Refunded">Partially Refunded</option>
+                          <option value="Unpaid">{isAr ? 'غير مدفوع' : 'Unpaid'}</option>
+                          <option value="Paid">{isAr ? 'مدفوع' : 'Paid'}</option>
+                          <option value="Refunded">{isAr ? 'تم الاسترداد' : 'Refunded'}</option>
+                          <option value="Partially Refunded">{isAr ? 'مسترد جزئياً' : 'Partially Refunded'}</option>
                         </select>
                       </div>
 
                       <div className="space-y-2 font-mono text-[10px]">
-                        <label className="text-[8.5px] uppercase text-zinc-500 block">Carrier Agent</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500 block">{isAr ? 'وكيل النقل' : 'Carrier Agent'}</label>
                         <input 
                           type="text" 
                           value={selectedOrder.carrier || ''}
@@ -5232,7 +5319,7 @@ export default function AdminDashboard({
                       </div>
 
                       <div className="space-y-2 font-mono text-[10px]">
-                        <label className="text-[8.5px] uppercase text-zinc-500 block">Tracking Code</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500 block">{isAr ? 'رمز التتبع' : 'Tracking Code'}</label>
                         <input 
                           type="text" 
                           value={selectedOrder.trackingNumber || ''}
@@ -5422,16 +5509,16 @@ export default function AdminDashboard({
 
                     {/* Notes block */}
                     <div className="bg-black/40 border border-white/5 p-4 rounded-xs space-y-3 font-mono">
-                      <h4 className="text-[10px] uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2 font-bold">Administrative Notes</h4>
+                      <h4 className="text-[10px] uppercase text-gold-pure tracking-widest border-b border-white/5 pb-2 font-bold">{isAr ? 'ملاحظات إدارية' : 'Administrative Notes'}</h4>
                       <p className="text-[9.5px] text-zinc-400 font-sans italic leading-relaxed">
-                        <strong className="text-zinc-600 block font-mono text-[8.5px] not-italic uppercase">Customer instructions</strong>
+                        <strong className="text-zinc-600 block font-mono text-[8.5px] not-italic uppercase">{isAr ? 'تعليمات العميل' : 'Customer instructions'}</strong>
                         "{selectedOrder.address.includes('Notes:') ? selectedOrder.address.split('Notes:')[1] : 'No customized message provided.'}"
                       </p>
                       
                       <div className="space-y-1 pt-2">
-                        <span className="text-[8px] uppercase text-zinc-500">Internal Staff Log Notes</span>
+                        <span className="text-[8px] uppercase text-zinc-500">{isAr ? 'ملاحظات الموظفين الداخلية' : 'Internal Staff Log Notes'}</span>
                         <textarea
-                          placeholder="Type internal notes regarding size, tailoring adjustments, packaging status..."
+                          placeholder={isAr ? 'اكتب ملاحظات داخلية حول المقاس والتعديلات والتعبئة...' : 'Type internal notes regarding size, tailoring adjustments, packaging status...'}
                           value={selectedOrder.adminNotes || ''}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -5454,7 +5541,7 @@ export default function AdminDashboard({
                   <div className="space-y-4 md:col-span-1 bg-white text-zinc-900 p-6 rounded-xs shadow-[0_4px_30px_rgba(255,255,255,0.05)] border border-white/10 select-none">
                     <div className="text-center pb-4 border-b border-dashed border-zinc-300">
                       <span className="font-display font-black text-xs uppercase tracking-widest block">AL ZOAL</span>
-                      <span className="text-[7.5px] tracking-[0.4em] uppercase text-zinc-500 font-mono block mb-1">Luxury Artisans</span>
+                      <span className="text-[7.5px] tracking-[0.4em] uppercase text-zinc-500 font-mono block mb-1">{isAr ? 'حرفيو الفخامة' : 'Luxury Artisans'}</span>
                       <span className="text-[7.5px] font-mono block text-zinc-400">DAMMAM HQ • SAUDI ARABIA</span>
                       <span className="text-[7.5px] font-mono block text-zinc-400">VAT Registration No. 3409187321</span>
                     </div>
@@ -5502,7 +5589,7 @@ export default function AdminDashboard({
 
           {/* VI. TAB: INVENTORY MATRIX */}
           {activeTab === 'inventory' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Inventory Systems...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل المخزون…' : 'Loading inventory…'}</div>}>
               <EnterpriseInventoryManagement
                 currentUser={currentUser}
                 products={allProducts}
@@ -5514,7 +5601,7 @@ export default function AdminDashboard({
 
           {/* VII. TAB: CUSTOMERS DIRECTORY */}
           {activeTab === 'customers' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Loading Customer Relations...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل العملاء…' : 'Loading customers…'}</div>}>
               <EnterpriseCrm
                 currentUser={currentUser}
                 orders={orders}
@@ -5525,11 +5612,11 @@ export default function AdminDashboard({
 
           {/* VIII. TAB: ARTISANAL STAFF MATRIX */}
           {activeTab === 'staff' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
                 <div>
-                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">TEAM MANAGEMENT</span>
-                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">STAFF ROLES & PERMISSIONS</h2>
+                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الفريق' : 'Team'}</span>
+                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الموظفون والصلاحيات' : 'Staff & Permissions'}</h2>
                 </div>
                 
                 {/* Workforce Segment Selector */}
@@ -5626,7 +5713,7 @@ export default function AdminDashboard({
                                       );
                                     })
                                   ) : (
-                                    <span className="text-zinc-600 italic">No privileges assigned</span>
+                                    <span className="text-zinc-600 italic">{isAr ? 'لم تُعيّن صلاحيات' : 'No privileges assigned'}</span>
                                   )}
                                 </div>
                               </div>
@@ -5702,8 +5789,8 @@ export default function AdminDashboard({
                   
                   {/* Explanation card with option to add custom roles */}
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-zinc-950 border border-white/5 p-4 rounded-xs gap-4">
-                    <div className="text-left space-y-1">
-                      <strong className="text-white text-xs uppercase tracking-wider block">Role-Based Access Control (RBAC) Console</strong>
+                    <div className="text-start space-y-1">
+                      <strong className="text-white text-xs uppercase tracking-wider block">{isAr ? 'وحدة التحكم RBAC' : 'Role-Based Access Control (RBAC) Console'}</strong>
                       <p className="text-[10px] text-zinc-500 font-sans leading-relaxed">
                         Customize permissions mapped to each system role. Changes immediately affect all staff designated under that role category.
                       </p>
@@ -5720,7 +5807,7 @@ export default function AdminDashboard({
                   <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                     {rolesList.map(r => (
                       <div key={r.id} className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4 flex flex-col justify-between">
-                        <div className="space-y-3 text-left">
+                        <div className="space-y-3 text-start">
                           <div className="border-b border-white/5 pb-2 flex justify-between items-start">
                             <div>
                               <h4 className="text-gold-pure text-[12px] font-bold uppercase tracking-wider">{r.name}</h4>
@@ -5747,7 +5834,7 @@ export default function AdminDashboard({
                           </div>
 
                           <div className="space-y-2.5 pt-1">
-                            <span className="text-[8px] uppercase text-zinc-500 tracking-wider font-bold block">Assigned Permissions Matrix</span>
+                            <span className="text-[8px] uppercase text-zinc-500 tracking-wider font-bold block">{isAr ? 'مصفوفة الصلاحيات المعيّنة' : 'Assigned Permissions Matrix'}</span>
                             
                             <div className="space-y-2">
                               {availablePermissions.map(p => {
@@ -5810,15 +5897,15 @@ export default function AdminDashboard({
 
               {/* Staff ADD modal popup */}
               {isAddStaffOpen && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in text-left text-zinc-400 font-sans">
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in text-start text-zinc-400 font-sans">
                   <div className="bg-zinc-950 border border-white/10 rounded-sm max-w-md w-full p-6 space-y-6 relative">
                     <button 
                       onClick={() => setIsAddStaffOpen(false)}
-                      className="absolute top-4 right-4 text-zinc-500 hover:text-white cursor-pointer font-mono"
+                      className="absolute top-4 end-4 text-zinc-500 hover:text-white cursor-pointer font-mono"
                     >
                       <X className="w-5 h-5" />
                     </button>
-                    <h3 className="text-white text-md font-bold uppercase tracking-wider font-display">REGISTER SUPPORT STAFF</h3>
+                    <h3 className="text-white text-md font-bold uppercase tracking-wider font-display">{isAr ? 'تسجيل موظف دعم' : 'REGISTER SUPPORT STAFF'}</h3>
                     
                     <form onSubmit={(e) => {
                       e.preventDefault();
@@ -5845,15 +5932,15 @@ export default function AdminDashboard({
                       alert(`Support staff account successfully created for ${name}.`);
                     }} className="space-y-4 text-[10px]">
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">Full Name</label>
+                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'الاسم الكامل' : 'Full Name'}</label>
                         <input type="text" name="staff_name" required className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">Verified Business Email</label>
+                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'البريد التجاري الموثّق' : 'Verified Business Email'}</label>
                         <input type="email" name="staff_email" required className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">Designated RBAC Access Level</label>
+                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'مستوى الوصول RBAC' : 'Designated RBAC Access Level'}</label>
                         <select name="staff_role" className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure uppercase font-mono text-[9px]">
                           {rolesList.map(r => (
                             <option key={r.id} value={r.name}>{r.name} Access Plan</option>
@@ -5870,17 +5957,17 @@ export default function AdminDashboard({
 
               {/* Workforce Password Reset Modal */}
               {isResetPasswordModalOpen && resetPasswordStaff && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in text-left text-zinc-400 font-sans">
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in text-start text-zinc-400 font-sans">
                   <div className="bg-zinc-950 border border-white/10 rounded-sm max-w-sm w-full p-6 space-y-6 relative">
                     <button 
                       onClick={() => setIsResetPasswordModalOpen(false)}
-                      className="absolute top-4 right-4 text-zinc-500 hover:text-white cursor-pointer font-mono"
+                      className="absolute top-4 end-4 text-zinc-500 hover:text-white cursor-pointer font-mono"
                     >
                       <X className="w-5 h-5" />
                     </button>
                     
                     <div className="space-y-1">
-                      <h3 className="text-white text-md font-bold uppercase tracking-wider font-display">RESET CREDENTIALS</h3>
+                      <h3 className="text-white text-md font-bold uppercase tracking-wider font-display">{isAr ? 'إعادة تعيين بيانات الدخول' : 'RESET CREDENTIALS'}</h3>
                       <p className="text-[9px] text-zinc-500 font-mono">Modifying access for: <span className="text-[#D4AF37]">{resetPasswordStaff.name}</span></p>
                     </div>
 
@@ -5900,7 +5987,7 @@ export default function AdminDashboard({
                     }} className="space-y-4 text-[10px]">
                       
                       <div className="space-y-1.5">
-                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">New Password</label>
+                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'كلمة المرور الجديدة' : 'New Password'}</label>
                         <div className="relative">
                           <input 
                             type={showNewResetPassword ? 'text' : 'password'}
@@ -5908,12 +5995,12 @@ export default function AdminDashboard({
                             onChange={(e) => setNewResetPassword(e.target.value)}
                             required
                             placeholder="••••••••"
-                            className="bg-black w-full border border-white/10 text-white p-2.5 pr-11 text-[11px] rounded-xs outline-none focus:border-gold-pure transition-colors font-mono"
+                            className="bg-black w-full border border-white/10 text-white p-2.5 pe-11 text-[11px] rounded-xs outline-none focus:border-gold-pure transition-colors font-mono"
                           />
                           <button
                             type="button"
                             onClick={() => setShowNewResetPassword(!showNewResetPassword)}
-                            className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-[#D4AF37]/60 hover:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none"
+                            className="absolute end-0 top-0 h-full w-11 flex items-center justify-center text-[#D4AF37]/60 hover:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none"
                             aria-label={showNewResetPassword ? 'Hide password' : 'Show password'}
                           >
                             {showNewResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -5923,7 +6010,7 @@ export default function AdminDashboard({
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">Confirm New Password</label>
+                        <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'تأكيد كلمة المرور' : 'Confirm New Password'}</label>
                         <div className="relative">
                           <input 
                             type={showConfirmResetPassword ? 'text' : 'password'}
@@ -5931,12 +6018,12 @@ export default function AdminDashboard({
                             onChange={(e) => setConfirmResetPassword(e.target.value)}
                             required
                             placeholder="••••••••"
-                            className="bg-black w-full border border-white/10 text-white p-2.5 pr-11 text-[11px] rounded-xs outline-none focus:border-gold-pure transition-colors font-mono"
+                            className="bg-black w-full border border-white/10 text-white p-2.5 pe-11 text-[11px] rounded-xs outline-none focus:border-gold-pure transition-colors font-mono"
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmResetPassword(!showConfirmResetPassword)}
-                            className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-[#D4AF37]/60 hover:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none"
+                            className="absolute end-0 top-0 h-full w-11 flex items-center justify-center text-[#D4AF37]/60 hover:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none"
                             aria-label={showConfirmResetPassword ? 'Hide password' : 'Show password'}
                           >
                             {showConfirmResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -5957,15 +6044,15 @@ export default function AdminDashboard({
 
               {/* Define Custom Role Modal */}
               {isAddRoleOpen && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in text-left text-zinc-400 font-sans">
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in text-start text-zinc-400 font-sans">
                   <div className="bg-zinc-950 border border-white/10 rounded-sm max-w-md w-full p-6 space-y-6 relative">
                     <button 
                       onClick={() => setIsAddRoleOpen(false)}
-                      className="absolute top-4 right-4 text-zinc-500 hover:text-white cursor-pointer font-mono"
+                      className="absolute top-4 end-4 text-zinc-500 hover:text-white cursor-pointer font-mono"
                     >
                       <X className="w-5 h-5" />
                     </button>
-                    <h3 className="text-white text-md font-bold uppercase tracking-wider font-display">DEFINE CUSTOM ACCESS ROLE</h3>
+                    <h3 className="text-white text-md font-bold uppercase tracking-wider font-display">{isAr ? 'تحديد دور وصول مخصص' : 'DEFINE CUSTOM ACCESS ROLE'}</h3>
                     
                     <form onSubmit={(e) => {
                       e.preventDefault();
@@ -5990,15 +6077,15 @@ export default function AdminDashboard({
                       alert(`Custom role "${name}" successfully registered and synchronized.`);
                     }} className="space-y-4 text-[10px] font-mono">
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Role Designation Name</label>
-                        <input type="text" name="role_name" placeholder="e.g. Warehouse Clerk" required className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure" />
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'اسم الدور' : 'Role Designation Name'}</label>
+                        <input type="text" name="role_name" placeholder={isAr ? 'مثال: موظف مستودع' : 'e.g. Warehouse Clerk'} required className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Operational Description</label>
-                        <textarea rows={3} name="role_desc" placeholder="Provide a brief summary of what personnel assigned to this role handle..." required className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure font-sans" />
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'الوصف التشغيلي' : 'Operational Description'}</label>
+                        <textarea rows={3} name="role_desc" placeholder={isAr ? 'قدّم ملخصًا موجزًا لما يديره الموظفون المعيّنون لهذا الدور...' : 'Provide a brief summary of what personnel assigned to this role handle...'} required className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure font-sans" />
                       </div>
                       <button type="submit" className="w-full bg-white text-black hover:bg-gold-pure font-bold uppercase tracking-widest py-2 rounded-xs text-[9px] cursor-pointer mt-4 font-sans">
-                        Save Role Blueprint
+                        {isAr ? 'حفظ مخطط الدور' : 'Save Role Blueprint'}
                       </button>
                     </form>
                   </div>
@@ -6009,7 +6096,7 @@ export default function AdminDashboard({
 
           {/* IX. TAB: WEBSITE CMS MANAGE HOMEPAGE */}
           {activeTab === 'cms' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Initializing Sovereign CMS...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل محتوى الموقع…' : 'Loading website content…'}</div>}>
               <EnterpriseCmsManager
                 currentUser={currentUser}
                 addLog={addLog}
@@ -6045,7 +6132,7 @@ export default function AdminDashboard({
 
           {/* X. TAB: CAMPAIGNS & MARKETING */}
           {activeTab === 'marketing' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Launching Marketing Engine...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل التسويق…' : 'Loading marketing…'}</div>}>
               <CampaignsMarketingPanel
                 coupons={coupons}
                 setCoupons={setCoupons}
@@ -6073,34 +6160,34 @@ export default function AdminDashboard({
 
           {/* XI. TAB: REPORTS SECTOR */}
           {activeTab === 'reports' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">REPORTS & ANALYTICS</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">REPORTS OVERVIEW</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'التقارير' : 'Reports'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'التقارير' : 'Reports'}</h2>
               </div>
 
               {/* Interactive Report Configurator */}
               <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-[10px]">
                   <div className="space-y-1">
-                    <label className="text-[8.5px] uppercase font-mono text-zinc-500">Select Report</label>
+                    <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'اختر التقرير' : 'Select Report'}</label>
                     <select 
                       id="report-type-selector"
                       defaultValue="sales"
                       className="bg-black w-full border border-white/10 text-white p-2 rounded-xs outline-none focus:border-gold-pure font-mono text-[10px]"
                     >
-                      <option value="sales">Sales Report</option>
-                      <option value="revenue">TOTAL REVENUE</option>
-                      <option value="orders">Customer Orders Log</option>
-                      <option value="customers">Customer List</option>
-                      <option value="products">High-Fulfillment Products</option>
-                      <option value="inventory">Warehouse Inventories Audit</option>
-                      <option value="taxes">Taxation & GAAP Compliance</option>
+                      <option value="sales">{isAr ? 'تقرير المبيعات' : 'Sales Report'}</option>
+                      <option value="revenue">{isAr ? 'إجمالي الإيرادات' : 'TOTAL REVENUE'}</option>
+                      <option value="orders">{isAr ? 'سجل طلبات العملاء' : 'Customer Orders Log'}</option>
+                      <option value="customers">{isAr ? 'قائمة العملاء' : 'Customer List'}</option>
+                      <option value="products">{isAr ? 'منتجات عالية التسليم' : 'High-Fulfillment Products'}</option>
+                      <option value="inventory">{isAr ? 'تدقيق مخزون المستودعات' : 'Warehouse Inventories Audit'}</option>
+                      <option value="taxes">{isAr ? 'الضرائب والامتثال' : 'Taxation & GAAP Compliance'}</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[8.5px] uppercase font-mono text-zinc-500">Start Date</label>
+                    <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'تاريخ البداية' : 'Start Date'}</label>
                     <input 
                       id="report-start-date"
                       type="date" 
@@ -6110,7 +6197,7 @@ export default function AdminDashboard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[8.5px] uppercase font-mono text-zinc-500">End Date</label>
+                    <label className="text-[8.5px] uppercase font-mono text-zinc-500">{isAr ? 'تاريخ النهاية' : 'End Date'}</label>
                     <input 
                       id="report-end-date"
                       type="date" 
@@ -6271,8 +6358,8 @@ export default function AdminDashboard({
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4 font-mono text-[10px]" id="report-view-container">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-white/5 pb-4 gap-4">
                   <div>
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500">Report Preview</span>
-                    <h3 className="text-white text-sm font-bold uppercase tracking-wider font-display">Report Results</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500">{isAr ? 'معاينة التقرير' : 'Report Preview'}</span>
+                    <h3 className="text-white text-sm font-bold uppercase tracking-wider font-display">{isAr ? 'نتائج التقرير' : 'Report Results'}</h3>
                   </div>
 
                   {/* Export Options (PDF, Excel, CSV) */}
@@ -6343,7 +6430,7 @@ export default function AdminDashboard({
                           printWin.document.write(`
                             <html>
                               <head>
-                                <title>AL ZOAL - Financial Report Audit</title>
+                                <title>{isAr ? 'AL ZOAL - تدقيق التقرير المالي' : 'AL ZOAL - Financial Report Audit'}</title>
                                 <style>
                                   body { font-family: 'Courier New', Courier, monospace; background: #fff; color: #000; padding: 40px; }
                                   h1 { text-align: center; font-size: 20px; letter-spacing: 3px; border-bottom: 2px solid #000; padding-bottom: 10px; text-transform: uppercase; }
@@ -6355,7 +6442,7 @@ export default function AdminDashboard({
                                 </style>
                               </head>
                               <body>
-                                <h1>AL ZOAL FINANCIAL REPORT AUDIT</h1>
+                                <h1>{isAr ? 'AL ZOAL - تدقيق التقرير المالي' : 'AL ZOAL FINANCIAL REPORT AUDIT'}</h1>
                                 <div class="metadata">
                                   <strong>• REPORT CATEGORY:</strong> ${activeReport.type.toUpperCase()}<br/>
                                   <strong>• RANGE INTERVAL:</strong> ${activeReport.start} to ${activeReport.end}<br/>
@@ -6372,8 +6459,8 @@ export default function AdminDashboard({
                                       <th>Field 1</th>
                                       <th>Field 2</th>
                                       <th>Field 3</th>
-                                      <th>Yield Amount</th>
-                                      <th>Status</th>
+                                      <th>{isAr ? 'المبلغ' : 'Yield Amount'}</th>
+                                      <th>{isAr ? 'الحالة' : 'Status'}</th>
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -6416,20 +6503,20 @@ export default function AdminDashboard({
 
                 {/* Displaying Current Compiled Metrics */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="bg-black border border-white/5 p-4 rounded-xs text-left space-y-1">
-                    <span className="text-[8px] uppercase text-zinc-500 block">Total Rows</span>
+                  <div className="bg-black border border-white/5 p-4 rounded-xs text-start space-y-1">
+                    <span className="text-[8px] uppercase text-zinc-500 block">{isAr ? 'إجمالي الصفوف' : 'Total Rows'}</span>
                     <strong className="text-white text-md font-sans block">
                       {((window as any)._activeReport?.count !== undefined) ? (window as any)._activeReport.count : '—'} Active Entities
                     </strong>
                   </div>
-                  <div className="bg-black border border-white/5 p-4 rounded-xs text-left space-y-1">
-                    <span className="text-[8px] uppercase text-zinc-500 block">Total Sales Amount</span>
+                  <div className="bg-black border border-white/5 p-4 rounded-xs text-start space-y-1">
+                    <span className="text-[8px] uppercase text-zinc-500 block">{isAr ? 'إجمالي مبلغ المبيعات' : 'Total Sales Amount'}</span>
                     <strong className="text-gold-pure text-md font-sans block">
                       {((window as any)._activeReport?.total !== undefined) ? `${(window as any)._activeReport.total} SAR` : '—'}
                     </strong>
                   </div>
-                  <div className="bg-black border border-white/5 p-4 rounded-xs text-left space-y-1">
-                    <span className="text-[8px] uppercase text-zinc-500 block">Report Status</span>
+                  <div className="bg-black border border-white/5 p-4 rounded-xs text-start space-y-1">
+                    <span className="text-[8px] uppercase text-zinc-500 block">{isAr ? 'حالة التقرير' : 'Report Status'}</span>
                     <strong className="text-emerald-400 text-md font-sans block flex items-center gap-1">
                       <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Verified
                     </strong>
@@ -6438,15 +6525,15 @@ export default function AdminDashboard({
 
                 {/* Render compiled rows preview */}
                 <div className="bg-black border border-white/5 rounded-xs overflow-hidden mt-4">
-                  <table className="w-full text-left divide-y divide-white/5">
+                  <table className="w-full text-start divide-y divide-white/5">
                     <thead className="bg-zinc-950 text-zinc-500 text-[8px] font-mono uppercase tracking-widest">
                       <tr>
-                        <th className="p-3">Ref ID</th>
-                        <th className="p-3">Primary</th>
-                        <th className="p-3">Secondary</th>
-                        <th className="p-3">Tertiary</th>
-                        <th className="p-3 text-right font-bold">Total Amount</th>
-                        <th className="p-3 text-right">Status</th>
+                        <th className="p-3">{isAr ? 'المعرّف' : 'Ref ID'}</th>
+                        <th className="p-3">{isAr ? 'أساسي' : 'Primary'}</th>
+                        <th className="p-3">{isAr ? 'ثانوي' : 'Secondary'}</th>
+                        <th className="p-3">{isAr ? 'ثالث' : 'Tertiary'}</th>
+                        <th className="p-3 text-end font-bold">{isAr ? 'المبلغ الإجمالي' : 'Total Amount'}</th>
+                        <th className="p-3 text-end">{isAr ? 'الحالة' : 'Status'}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 text-[9px] font-mono text-zinc-400">
@@ -6457,8 +6544,8 @@ export default function AdminDashboard({
                             <td className="p-3 font-sans font-semibold text-zinc-300">{row.col1}</td>
                             <td className="p-3">{row.col2}</td>
                             <td className="p-3 text-zinc-500">{row.col3}</td>
-                            <td className="p-3 text-right text-gold-pure font-bold">{row.col4}</td>
-                            <td className="p-3 text-right">
+                            <td className="p-3 text-end text-gold-pure font-bold">{row.col4}</td>
+                            <td className="p-3 text-end">
                               <span className="bg-white/5 border border-white/10 px-1 py-0.5 rounded-sm text-[8px] uppercase font-bold text-zinc-300">
                                 {humanizeStatus(row.status)}
                               </span>
@@ -6468,7 +6555,7 @@ export default function AdminDashboard({
                       ) : (
                         <tr>
                           <td colSpan={6} className="p-10 text-center text-zinc-500 font-sans">
-                            No report generated yet. Select a report type, choose date range, and click <strong className="text-gold-pure uppercase">Generate Report</strong>.
+                            {isAr ? 'لم يتم إنشاء تقرير بعد. اختر نوع التقرير ونطاق التاريخ ثم انقر ' : 'No report generated yet. Select a report type, choose date range, and click '}<strong className="text-gold-pure uppercase">{isAr ? 'إنشاء تقرير' : 'Generate Report'}</strong>.
                           </td>
                         </tr>
                       )}
@@ -6481,40 +6568,40 @@ export default function AdminDashboard({
 
           {/* XII. TAB: ANALYTICS SECTOR */}
           {activeTab === 'analytics' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ZOAL ANALYTICS</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">BUSINESS ANALYTICS</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'التحليلات' : 'Analytics'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'التحليلات' : 'Analytics'}</h2>
               </div>
 
               {/* Core Analytics Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-[10px]">
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs">
-                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">Average Order Value (AOV)</span>
+                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">{isAr ? 'متوسط قيمة الطلب' : 'Average Order Value (AOV)'}</span>
                   <div className="flex justify-between items-baseline mt-1">
                     <strong className="text-white text-md font-sans">348.50 SAR</strong>
                     <span className="text-emerald-400 text-[8px] font-bold flex items-center gap-0.5"><TrendingUp className="w-2.5 h-2.5" /> +5.2%</span>
                   </div>
                 </div>
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs">
-                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">New Customer Rate</span>
+                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">{isAr ? 'معدل العملاء الجدد' : 'New Customer Rate'}</span>
                   <div className="flex justify-between items-baseline mt-1">
                     <strong className="text-white text-md font-sans">18.4%</strong>
                     <span className="text-emerald-400 text-[8px] font-bold flex items-center gap-0.5"><TrendingUp className="w-2.5 h-2.5" /> +12%</span>
                   </div>
                 </div>
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs">
-                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">Average Conversion Rate</span>
+                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">{isAr ? 'معدل التحويل' : 'Average Conversion Rate'}</span>
                   <div className="flex justify-between items-baseline mt-1">
                     <strong className="text-white text-md font-sans">4.16%</strong>
                     <span className="text-emerald-400 text-[8px] font-bold flex items-center gap-0.5"><TrendingUp className="w-2.5 h-2.5" /> +1.1%</span>
                   </div>
                 </div>
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs">
-                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">Cart Abandonment Rate</span>
+                  <span className="text-zinc-500 text-[8px] uppercase tracking-widest block">{isAr ? 'معدل التخلي عن السلة' : 'Cart Abandonment Rate'}</span>
                   <div className="flex justify-between items-baseline mt-1">
                     <strong className="text-white text-md font-sans">52.8%</strong>
-                    <span className="text-zinc-400 text-[8px] font-bold flex items-center gap-0.5">Optimal</span>
+                    <span className="text-zinc-400 text-[8px] font-bold flex items-center gap-0.5">{isAr ? 'مثالي' : 'Optimal'}</span>
                   </div>
                 </div>
               </div>
@@ -6525,8 +6612,8 @@ export default function AdminDashboard({
                 {/* 1. Revenue Trends Area Chart */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Gross Income Velocity</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Revenue Trends (Monthly Yield)</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'سرعة الدخل الإجمالي' : 'Gross Income Velocity'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'اتجاهات الإيرادات (العائد الشهري)' : 'Revenue Trends (Monthly Yield)'}</h3>
                   </div>
                   <div className="h-60 font-mono text-[9px]">
                     <ResponsiveContainer width="100%" height="100%">
@@ -6549,8 +6636,8 @@ export default function AdminDashboard({
                 {/* 2. Sales Performance Dual Chart */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Operations metrics</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Sales Performance (Volume vs AOV)</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'مقاييس العمليات' : 'Operations metrics'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'أداء المبيعات (الحجم مقابل متوسط قيمة الطلب)' : 'Sales Performance (Volume vs AOV)'}</h3>
                   </div>
                   <div className="h-60 font-mono text-[9px]">
                     <ResponsiveContainer width="100%" height="100%">
@@ -6577,8 +6664,8 @@ export default function AdminDashboard({
                 {/* 3. Top Products Horizontal Bar Chart */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Fulfillment High performers</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Top Selling Products</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'أفضل أداء التسليم' : 'Fulfillment High performers'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'المنتجات الأكثر مبيعاً' : 'Top Selling Products'}</h3>
                   </div>
                   <div className="h-60 font-mono text-[9px]">
                     <ResponsiveContainer width="100%" height="100%">
@@ -6599,8 +6686,8 @@ export default function AdminDashboard({
                 {/* 4. Top Categories Distribution Pie Chart */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Luxury segments share</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Top Performing Categories</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'حصة الشرائح الفاخرة' : 'Luxury segments share'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'التصنيفات الأفضل أداءً' : 'Top Performing Categories'}</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center h-60">
                     <div className="col-span-2 h-full">
@@ -6653,8 +6740,8 @@ export default function AdminDashboard({
                 {/* 5. Customer Growth Line Chart */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Customer List</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Customer Growth Index</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'قائمة العملاء' : 'Customer List'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'مؤشر نمو العملاء' : 'Customer Growth Index'}</h3>
                   </div>
                   <div className="h-60 font-mono text-[9px]">
                     <ResponsiveContainer width="100%" height="100%">
@@ -6679,8 +6766,8 @@ export default function AdminDashboard({
                 {/* 6. Returning Customers Retention */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Customer Loyalty score</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Returning Customers Retention</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'نقاط ولاء العملاء' : 'Customer Loyalty score'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'احتفاظ العملاء العائدين' : 'Returning Customers Retention'}</h3>
                   </div>
                   <div className="flex flex-col justify-center items-center h-60 space-y-6">
                     <div className="relative w-36 h-36 flex items-center justify-center">
@@ -6692,7 +6779,7 @@ export default function AdminDashboard({
                         <circle cx="72" cy="72" r="40" stroke="#AA8C2C" strokeWidth="6" fill="transparent" strokeDasharray="251.32" strokeDashoffset="170.90" /> {/* Returning 32% */}
                       </svg>
                       <div className="text-center font-sans">
-                        <span className="text-[10px] uppercase font-mono text-zinc-500 block">Returning Rate</span>
+                        <span className="text-[10px] uppercase font-mono text-zinc-500 block">{isAr ? 'معدل العودة' : 'Returning Rate'}</span>
                         <strong className="text-white text-lg font-bold">32.0%</strong>
                       </div>
                     </div>
@@ -6712,8 +6799,8 @@ export default function AdminDashboard({
                 {/* 7. Conversion Funnel Progress Layout */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Customer Conversion steps</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Premium Conversion Funnel</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'خطوات تحويل العملاء' : 'Customer Conversion steps'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'قمع التحويل المميز' : 'Premium Conversion Funnel'}</h3>
                   </div>
                   <div className="space-y-4 py-2 font-mono text-[10px]">
                     {[
@@ -6739,17 +6826,17 @@ export default function AdminDashboard({
                 {/* 8. Traffic Placeholders and Locations Table */}
                 <div className="bg-zinc-950 border border-white/5 p-5 rounded-xs space-y-3">
                   <div className="border-b border-white/5 pb-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">Geographical tracking</span>
-                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">Top Traffic Regions</h3>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-mono">{isAr ? 'التتبع الجغرافي' : 'Geographical tracking'}</span>
+                    <h3 className="text-xs uppercase font-mono text-gold-pure tracking-widest font-bold">{isAr ? 'المناطق الأكثر زيارة' : 'Top Traffic Regions'}</h3>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-[9px] font-mono divide-y divide-white/5">
+                    <table className="w-full text-start text-[9px] font-mono divide-y divide-white/5">
                       <thead>
                         <tr className="text-zinc-500 uppercase tracking-widest text-[8px]">
                           <th className="py-2">Province / Location</th>
-                          <th className="py-2 text-right">Sessions</th>
-                          <th className="py-2 text-right">Traffic Share</th>
-                          <th className="py-2 text-right">Bounce Rate</th>
+                          <th className="py-2 text-end">{isAr ? 'الجلسات' : 'Sessions'}</th>
+                          <th className="py-2 text-end">{isAr ? 'حصة الزيارات' : 'Traffic Share'}</th>
+                          <th className="py-2 text-end">{isAr ? 'معدل الارتداد' : 'Bounce Rate'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5 text-zinc-400">
@@ -6762,9 +6849,9 @@ export default function AdminDashboard({
                         ].map((traffic, tIdx) => (
                           <tr key={tIdx} className="hover:bg-white/5 duration-100">
                             <td className="py-2.5 text-white font-sans">{traffic.location}</td>
-                            <td className="py-2.5 text-right">{traffic.sessions.toLocaleString()}</td>
-                            <td className="py-2.5 text-right font-bold text-gold-pure">{traffic.percentage}</td>
-                            <td className="py-2.5 text-right text-zinc-500">{traffic.bounceRate}</td>
+                            <td className="py-2.5 text-end">{traffic.sessions.toLocaleString()}</td>
+                            <td className="py-2.5 text-end font-bold text-gold-pure">{traffic.percentage}</td>
+                            <td className="py-2.5 text-end text-zinc-500">{traffic.bounceRate}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -6778,11 +6865,11 @@ export default function AdminDashboard({
 
           {/* XIII. TAB: NOTIFICATIONS TERMINAL */}
           {activeTab === 'notifications' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-white/5 pb-4 gap-4">
                 <div>
-                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">NOTIFICATIONS</span>
-                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">SYSTEM NOTIFICATIONS</h2>
+                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الإشعارات' : 'NOTIFICATIONS'}</span>
+                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الإشعارات' : 'Notifications'}</h2>
                 </div>
                 
                 {/* Actions Panel */}
@@ -6815,7 +6902,7 @@ export default function AdminDashboard({
                 <div className="space-y-4">
                   {/* Status Filters */}
                   <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs space-y-2">
-                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-bold block">Filter Status</span>
+                    <span className="text-[8px] uppercase tracking-widest text-zinc-500 font-bold block">{isAr ? 'تصفية الحالة' : 'Filter Status'}</span>
                     <div className="flex flex-col gap-1">
                       {[
                         { id: 'all', name: 'All Notifications' },
@@ -6834,8 +6921,8 @@ export default function AdminDashboard({
                               if (stage) stage.innerHTML = f.id;
                               addLog(`Applied notifications status filter: ${f.id.toUpperCase()}`, "Notifications Center");
                             }}
-                            className={`w-full text-left p-1.5 rounded-sm transition-all text-[9.5px] uppercase font-bold flex justify-between items-center ${
-                              activeId === f.id ? 'bg-white text-black pl-2.5' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                            className={`w-full text-start p-1.5 rounded-sm transition-all text-[9.5px] uppercase font-bold flex justify-between items-center ${
+                              activeId === f.id ? 'bg-white text-black ps-2.5' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                             }`}
                           >
                             <span>{f.name}</span>
@@ -6877,8 +6964,8 @@ export default function AdminDashboard({
                               if (stage) stage.innerHTML = f.id;
                               addLog(`Applied notifications category filter: ${f.id.toUpperCase()}`, "Notifications Center");
                             }}
-                            className={`w-full text-left p-1.5 rounded-sm transition-all text-[9px] uppercase font-bold flex justify-between items-center ${
-                              activeId === f.id ? 'bg-gold-pure text-black pl-2' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                            className={`w-full text-start p-1.5 rounded-sm transition-all text-[9px] uppercase font-bold flex justify-between items-center ${
+                              activeId === f.id ? 'bg-gold-pure text-black ps-2' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                             }`}
                           >
                             <span>{f.name}</span>
@@ -6920,7 +7007,7 @@ export default function AdminDashboard({
                       return (
                         <div className="bg-zinc-950 border border-white/5 p-12 rounded-xs text-center font-sans space-y-2">
                           <AlertCircle className="w-6 h-6 text-zinc-600 mx-auto" />
-                          <h4 className="text-white text-sm font-bold uppercase tracking-wider font-display font-mono">List is clean</h4>
+                          <h4 className="text-white text-sm font-bold uppercase tracking-wider font-display font-mono">{isAr ? 'القائمة نظيفة' : 'List is clean'}</h4>
                           <p className="text-zinc-500 text-[10.5px]">No registered alerts match the selected filters ({statusFilter} / {categoryFilter}).</p>
                         </div>
                       );
@@ -6933,7 +7020,7 @@ export default function AdminDashboard({
                           !n.read ? 'border-l-2 border-l-gold-pure border-white/5' : 'border-white/5 opacity-60'
                         }`}
                       >
-                        <div className="space-y-1.5 text-left max-w-xl">
+                        <div className="space-y-1.5 text-start max-w-xl">
                           <div className="flex items-center gap-2">
                             {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-gold-pure animate-ping" />}
                             <span className={`font-mono font-bold uppercase tracking-wider text-[10.5px] ${
@@ -6999,10 +7086,10 @@ export default function AdminDashboard({
 
           {/* XIV. TAB: SETTINGS & POLICIES SECURITY */}
           {activeTab === 'settings' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">SETTINGS</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">STORE SETTINGS</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الإعدادات' : 'SETTINGS'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'إعدادات المتجر' : 'Store Settings'}</h2>
               </div>
 
               {/* Settings Tab Selectors */}
@@ -7046,8 +7133,8 @@ export default function AdminDashboard({
                 {((window as any)._settingsActiveSub || 'profile') === 'profile' && (
                   <div className="space-y-4 animate-fade-in">
                     <div>
-                      <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1">Business Information</span>
-                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">Manage your store details, contact information, logos, and default region settings.</p>
+                      <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1">{isAr ? 'معلومات العمل' : 'Business Information'}</span>
+                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">{isAr ? 'أدر تفاصيل المتجر ومعلومات التواصل والشعارات وإعدادات المنطقة الافتراضية.' : 'Manage your store details, contact information, logos, and default region settings.'}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono">
@@ -7061,7 +7148,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Business Address</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'عنوان العمل' : 'Business Address'}</label>
                         <input 
                           type="text" 
                           id="settings-biz-address"
@@ -7070,7 +7157,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Support Email</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'بريد الدعم' : 'Support Email'}</label>
                         <input 
                           type="email" 
                           id="settings-biz-email"
@@ -7079,7 +7166,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Phone Number</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'رقم الهاتف' : 'Phone Number'}</label>
                         <input 
                           type="text" 
                           id="settings-biz-phone"
@@ -7090,7 +7177,7 @@ export default function AdminDashboard({
                       <div className="space-y-1">
                         <label className="text-[8.5px] uppercase text-zinc-500 flex items-center justify-between">
                           <span>Store Logo (Static First + Dynamic Override)</span>
-                          <span className="text-[8px] text-gold-pure uppercase font-semibold">CMS Override Enabled</span>
+                          <span className="text-[8px] text-gold-pure uppercase font-semibold">{isAr ? 'تجاوز CMS مفعّل' : 'CMS Override Enabled'}</span>
                         </label>
                         <div className="flex items-center space-x-2 rtl:space-x-reverse">
                           <div className="w-8 h-8 flex items-center justify-center shrink-0">
@@ -7115,12 +7202,12 @@ export default function AdminDashboard({
                       </div>
                       <div className="space-y-1">
                         <label className="text-[8.5px] uppercase text-zinc-500 flex items-center justify-between">
-                          <span>Favicon</span>
-                          <span className="text-[8px] text-gold-pure uppercase font-semibold">Protected Static Asset</span>
+                          <span>{isAr ? 'الأيقونة' : 'Favicon'}</span>
+                          <span className="text-[8px] text-gold-pure uppercase font-semibold">{isAr ? 'أصل ثابت محمي' : 'Protected Static Asset'}</span>
                         </label>
                         <div className="bg-black/80 border border-white/10 text-zinc-400 p-2 text-[10px] rounded-xs flex items-center justify-between">
-                          <span className="text-[9.5px] text-zinc-400">Favicon synchronized with Protected Logo.</span>
-                          <span className="text-[8px] bg-white/5 text-zinc-400 px-1.5 py-0.5 rounded-xs uppercase font-mono">Static</span>
+                          <span className="text-[9.5px] text-zinc-400">{isAr ? 'الأيقونة متزامنة مع الشعار المحمي.' : 'Favicon synchronized with Protected Logo.'}</span>
+                          <span className="text-[8px] bg-white/5 text-zinc-400 px-1.5 py-0.5 rounded-xs uppercase font-mono">{isAr ? 'ثابت' : 'Static'}</span>
                         </div>
                         <input 
                           type="hidden" 
@@ -7129,7 +7216,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Instagram Link</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'رابط إنستغرام' : 'Instagram Link'}</label>
                         <input 
                           type="text" 
                           id="settings-biz-instagram"
@@ -7147,26 +7234,26 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Default Language</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'اللغة الافتراضية' : 'Default Language'}</label>
                         <select 
                           id="settings-biz-lang"
                           defaultValue={globalSettings.language}
                           className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure"
                         >
-                          <option value="en">English (US Standard)</option>
+                          <option value="en">{isAr ? 'الإنجليزية (المعيار الأمريكي)' : 'English (US Standard)'}</option>
                           <option value="ar">العربية (Kingdom of Saudi Arabia)</option>
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Default Currency</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'العملة الافتراضية' : 'Default Currency'}</label>
                         <select 
                           id="settings-biz-currency"
                           defaultValue={globalSettings.currency}
                           className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure"
                         >
-                          <option value="SAR">SAR (Saudi Riyal)</option>
-                          <option value="AED">AED (Emirati Dirham)</option>
-                          <option value="USD">USD (United States Dollar)</option>
+                          <option value="SAR">{isAr ? 'SAR (ريال سعودي)' : 'SAR (Saudi Riyal)'}</option>
+                          <option value="AED">{isAr ? 'AED (درهم إماراتي)' : 'AED (Emirati Dirham)'}</option>
+                          <option value="USD">{isAr ? 'USD (دولار أمريكي)' : 'USD (United States Dollar)'}</option>
                         </select>
                       </div>
                     </div>
@@ -7178,12 +7265,12 @@ export default function AdminDashboard({
                   <div className="space-y-4 animate-fade-in">
                     <div>
                       <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1">Shipping & Taxes</span>
-                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">Manage your shipping rates, free shipping thresholds, and tax settings.</p>
+                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">{isAr ? 'أدر رسوم الشحن وحدود الشحن المجاني وإعدادات الضرائب.' : 'Manage your shipping rates, free shipping thresholds, and tax settings.'}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono">
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Standard Shipping Fee (SAR)</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'رسوم الشحن القياسية (ر.س)' : 'Standard Shipping Fee (SAR)'}</label>
                         <input 
                           type="number" 
                           id="settings-ship-fee"
@@ -7192,7 +7279,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Free Shipping Threshold (SAR)</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'حد الشحن المجاني (ر.س)' : 'Free Shipping Threshold (SAR)'}</label>
                         <input 
                           type="number" 
                           id="settings-ship-free"
@@ -7210,7 +7297,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Tax ID (TRN)</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'الرقم الضريبي (TRN)' : 'Tax ID (TRN)'}</label>
                         <input 
                           type="text" 
                           id="settings-tax-id"
@@ -7226,13 +7313,13 @@ export default function AdminDashboard({
                 {((window as any)._settingsActiveSub || 'profile') === 'smtp' && (
                   <div className="space-y-4 animate-fade-in">
                     <div>
-                      <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1">Email Settings</span>
-                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">Configure your transactional SMTP email settings to send order receipts and system alerts.</p>
+                      <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1">{isAr ? 'إعدادات البريد' : 'Email Settings'}</span>
+                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">{isAr ? 'اضبط إعدادات بريد SMTP لإرسال إيصالات الطلبات وتنبيهات النظام.' : 'Configure your transactional SMTP email settings to send order receipts and system alerts.'}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono">
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">SMTP Host</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'مضيف SMTP' : 'SMTP Host'}</label>
                         <input 
                           type="text" 
                           id="settings-smtp-host"
@@ -7241,7 +7328,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">SMTP Port</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'منفذ SMTP' : 'SMTP Port'}</label>
                         <input 
                           type="text" 
                           id="settings-smtp-port"
@@ -7250,7 +7337,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">SMTP Username</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'اسم مستخدم SMTP' : 'SMTP Username'}</label>
                         <input 
                           type="text" 
                           id="settings-smtp-user"
@@ -7259,18 +7346,18 @@ export default function AdminDashboard({
                         />
                       </div>
                        <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">SMTP Password</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'كلمة مرور SMTP' : 'SMTP Password'}</label>
                         <div className="relative">
                           <input 
                             type={showAdminSmtpPass ? 'text' : 'password'} 
                             id="settings-smtp-pass"
-                            placeholder="•••••••••••• (Leave blank to keep existing secret)"
-                            className="bg-black w-full border border-white/10 text-white p-2 pr-11 text-[10px] rounded-xs outline-none focus:border-gold-pure placeholder:text-zinc-600"
+                            placeholder={isAr ? '•••••••••••• (اتركه فارغًا للإبقاء على السر الحالي)' : '•••••••••••• (Leave blank to keep existing secret)'}
+                            className="bg-black w-full border border-white/10 text-white p-2 pe-11 text-[10px] rounded-xs outline-none focus:border-gold-pure placeholder:text-zinc-600"
                           />
                           <button
                             type="button"
                             onClick={() => setShowAdminSmtpPass(!showAdminSmtpPass)}
-                            className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-[#D4AF37]/80 hover:text-[#D4AF37] focus:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/40 rounded-xs"
+                            className="absolute end-0 top-0 h-full w-11 flex items-center justify-center text-[#D4AF37]/80 hover:text-[#D4AF37] focus:text-[#D4AF37] transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/40 rounded-xs"
                             aria-label={showAdminSmtpPass ? 'Hide SMTP password' : 'Show SMTP password'}
                           >
                             {showAdminSmtpPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -7286,12 +7373,12 @@ export default function AdminDashboard({
                   <div className="space-y-4 animate-fade-in">
                     <div>
                       <span className="text-[8.5px] font-mono uppercase text-gold-pure tracking-widest block font-bold border-b border-white/5 pb-1">Security & Backups</span>
-                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">Configure security firewalls, whitelist IPs, session duration limit, and download system backups.</p>
+                      <p className="text-zinc-400 font-sans leading-relaxed text-[10.5px] mt-1">{isAr ? 'اضبط جدران الحماية وقائمة IP المسموح بها ومدة الجلسة وتنزيل النسخ الاحتياطية.' : 'Configure security firewalls, whitelist IPs, session duration limit, and download system backups.'}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono">
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">IP Whitelist</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'قائمة IP المسموح بها' : 'IP Whitelist'}</label>
                         <input 
                           type="text" 
                           id="settings-ip-whitelist"
@@ -7300,7 +7387,7 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Session Timeout (Minutes)</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'مهلة الجلسة (دقائق)' : 'Session Timeout (Minutes)'}</label>
                         <input 
                           type="number" 
                           id="settings-session-expire"
@@ -7309,19 +7396,19 @@ export default function AdminDashboard({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Backup Frequency</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'تكرار النسخ الاحتياطي' : 'Backup Frequency'}</label>
                         <select 
                           id="settings-backup-freq"
                           defaultValue={globalSettings.autoBackupFrequency}
                           className="bg-black w-full border border-white/10 text-white p-2 text-[10px] rounded-xs outline-none focus:border-gold-pure"
                         >
-                          <option value="hourly">Every hour (Continuous Sync)</option>
-                          <option value="daily">Daily standard routine (Recommended)</option>
-                          <option value="weekly">Weekly legacy archive</option>
+                          <option value="hourly">{isAr ? 'كل ساعة (مزامنة مستمرة)' : 'Every hour (Continuous Sync)'}</option>
+                          <option value="daily">{isAr ? 'روتين يومي قياسي (موصى به)' : 'Daily standard routine (Recommended)'}</option>
+                          <option value="weekly">{isAr ? 'أرشيف أسبوعي' : 'Weekly legacy archive'}</option>
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[8.5px] uppercase text-zinc-500">Theme Prestige Accent</label>
+                        <label className="text-[8.5px] uppercase text-zinc-500">{isAr ? 'لون التمييز' : 'Theme Prestige Accent'}</label>
                         <select 
                           id="settings-accent-color"
                           defaultValue={globalSettings.accentColor}
@@ -7337,9 +7424,9 @@ export default function AdminDashboard({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                       <div className="bg-black/40 border border-white/5 p-3 rounded-xs flex justify-between items-center">
-                        <div className="space-y-0.5 text-left">
+                        <div className="space-y-0.5 text-start">
                           <strong className="text-white uppercase font-bold text-[9px] block">Two-Factor Authentication (2FA)</strong>
-                          <span className="text-zinc-500 text-[8.5px] block font-sans">Enforce cryptographic verification gates upon login</span>
+                          <span className="text-zinc-500 text-[8.5px] block font-sans">{isAr ? 'فرض بوابات تحقق تشفيرية عند تسجيل الدخول' : 'Enforce cryptographic verification gates upon login'}</span>
                         </div>
                         <button
                           onClick={() => {
@@ -7353,9 +7440,9 @@ export default function AdminDashboard({
                       </div>
 
                       <div className="bg-black/40 border border-white/5 p-3 rounded-xs flex justify-between items-center">
-                        <div className="space-y-0.5 text-left">
-                          <strong className="text-white uppercase font-bold text-[9px] block">System Maintenance Mode</strong>
-                          <span className="text-zinc-500 text-[8.5px] block font-sans">Lock public storefront under heritage construction screen</span>
+                        <div className="space-y-0.5 text-start">
+                          <strong className="text-white uppercase font-bold text-[9px] block">{isAr ? 'وضع صيانة النظام' : 'System Maintenance Mode'}</strong>
+                          <span className="text-zinc-500 text-[8.5px] block font-sans">{isAr ? 'إغلاق واجهة المتجر تحت شاشة إنشاء مؤقتة' : 'Lock public storefront under heritage construction screen'}</span>
                         </div>
                         <button
                           onClick={() => {
@@ -7491,10 +7578,10 @@ export default function AdminDashboard({
 
           {/* XV. TAB: SECURITY AUDIT LOGS */}
           {activeTab === 'logs' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">SYSTEM LOGS</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">SECURITY LOGS</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'السجل' : 'Log'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'سجل النشاط' : 'Activity Log'}</h2>
               </div>
 
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
@@ -7524,9 +7611,9 @@ export default function AdminDashboard({
                 </div>
                 
                 {loadingSystemLogs ? (
-                  <div className="py-8 text-center text-zinc-500 font-mono text-[10px]">Loading audit ledger...</div>
+                  <div className="py-8 text-center text-zinc-500 font-mono text-[10px]">{isAr ? 'جارٍ تحميل سجل التدقيق...' : 'Loading audit ledger...'}</div>
                 ) : systemLogs.length === 0 ? (
-                  <div className="py-8 text-center text-zinc-600 font-mono text-[10px]">No audit logs recorded yet in authoritative database.</div>
+                  <div className="py-8 text-center text-zinc-600 font-mono text-[10px]">{isAr ? 'لا توجد سجلات تدقيق بعد.' : 'No audit logs recorded yet in authoritative database.'}</div>
                 ) : (
                   <div className="divide-y divide-white/5 font-mono text-[9.5px]">
                     {systemLogs.map((log, idx) => (
@@ -7546,12 +7633,12 @@ export default function AdminDashboard({
 
           {/* XVI. TAB: PRINCIPAL OWNER PROFILE */}
           {activeTab === 'profile' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
                 <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">
                   {currentUser?.role === 'owner' ? 'OWNER' : currentUser?.role === 'admin' ? 'ADMINISTRATOR' : currentUser?.role === 'manager' ? 'MANAGER' : currentUser?.role === 'staff' ? 'STAFF' : 'ADMINISTRATOR'} PROFILE
                 </span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">MY PROFILE</h2>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'حسابي' : 'My Account'}</h2>
               </div>
 
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4 max-w-md">
@@ -7564,7 +7651,7 @@ export default function AdminDashboard({
                   </div>
                   <div>
                     <h4 className="text-white font-display text-sm font-bold uppercase">{currentUser?.name || 'System Administrator'}</h4>
-                    <span className="text-[10px] font-mono text-gold-pure block tracking-widest uppercase mt-0.5">Super Administrator</span>
+                    <span className="text-[10px] font-mono text-gold-pure block tracking-widest uppercase mt-0.5">{isAr ? 'مسؤول عام' : 'Super Administrator'}</span>
                   </div>
                 </div>
                 <div className="p-4 bg-black border border-white/5 rounded-xs font-mono text-[10px] text-zinc-400 space-y-2">
@@ -7573,28 +7660,28 @@ export default function AdminDashboard({
                   <p>• Phone Number: {currentUser?.phone || 'Add Phone Number'}</p>
                   <p className="flex items-center gap-1.5">• Account ID: {((currentUser as any)?.id || 'VIP-AC-781').substring(0, 8)} <button onClick={() => navigator.clipboard.writeText((currentUser as any)?.id || 'VIP-AC-781')} className="text-zinc-500 hover:text-gold-pure"><Copy className="w-3 h-3 inline" /></button></p>
                   <p>• Account Status: <span className="text-emerald-400 font-semibold">✔ Verified</span></p>
-                  <p>• Session Status: <span className="text-emerald-400">Active</span></p>
+                  <p>• Session Status: <span className="text-emerald-400">{isAr ? 'نشط' : 'Active'}</span></p>
                   <p>• Security Clearance: Level 1 (Full Access)</p>
                 </div>
 
                 {/* Quick Actions */}
                 <div className="pt-4 border-t border-white/5 space-y-2">
-                  <h4 className="text-[10px] text-gold-pure font-mono uppercase tracking-wider">Quick Actions</h4>
+                  <h4 className="text-[10px] text-gold-pure font-mono uppercase tracking-wider">{isAr ? 'إجراءات سريعة' : 'Quick Actions'}</h4>
                   <div className="grid grid-cols-2 gap-2">
                     {currentUser?.role === 'manager' ? (
                       <>
-                        <button onClick={() => setActiveTab('orders')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Orders</button>
-                        <button onClick={() => setActiveTab('products')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Inventory</button>
-                        <button onClick={() => setActiveTab('dashboard')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Reports</button>
-                        <button onClick={() => setActiveTab('customers')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Staff</button>
+                        <button onClick={() => setActiveTab('orders')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'الطلبات' : 'Orders'}</button>
+                        <button onClick={() => setActiveTab('products')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'المخزون' : 'Inventory'}</button>
+                        <button onClick={() => setActiveTab('dashboard')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'التقارير' : 'Reports'}</button>
+                        <button onClick={() => setActiveTab('customers')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'الموظفون' : 'Staff'}</button>
                       </>
                     ) : (
                       <>
-                        <button onClick={() => setActiveTab('products')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Store Management</button>
-                        <button onClick={() => setActiveTab('customers')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Users</button>
-                        <button onClick={() => setActiveTab('security')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Permissions</button>
-                        <button onClick={() => setActiveTab('logs')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all">Activity Logs</button>
-                        <button onClick={() => setActiveTab('security')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-left transition-all col-span-2">Session Management</button>
+                        <button onClick={() => setActiveTab('products')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'إدارة المتجر' : 'Store Management'}</button>
+                        <button onClick={() => setActiveTab('customers')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'المستخدمون' : 'Users'}</button>
+                        <button onClick={() => setActiveTab('security')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'الصلاحيات' : 'Permissions'}</button>
+                        <button onClick={() => setActiveTab('logs')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all">{isAr ? 'سجل النشاط' : 'Activity Logs'}</button>
+                        <button onClick={() => setActiveTab('security')} className="p-2.5 bg-black border border-white/5 hover:border-gold-pure/30 text-zinc-400 hover:text-white rounded-xs text-[9.5px] uppercase tracking-widest font-bold text-start transition-all col-span-2">{isAr ? 'إدارة الجلسات' : 'Session Management'}</button>
                       </>
                     )}
                   </div>
@@ -7605,7 +7692,7 @@ export default function AdminDashboard({
 
           {/* XVII. TAB: SUPPORT CENTER DASHBOARD */}
           {activeTab === 'support' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Initializing Support Infrastructure...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل الدعم الفني…' : 'Loading support…'}</div>}>
               <SupportCenterDashboard
                 currentUser={currentUser!}
                 orders={orders}
@@ -7617,12 +7704,12 @@ export default function AdminDashboard({
 
           {/* XVIII. TAB: SUPABASE ENTERPRISE STORAGE */}
           {activeTab === 'media' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Syncing Media Assets...</div>}>
-              <div className="space-y-6 text-left animate-fade-in font-sans">
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل الوسائط…' : 'Loading media…'}</div>}>
+              <div className="space-y-6 text-start animate-fade-in font-sans">
                 <div className="border-b border-white/5 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">MEDIA MANAGEMENT</span>
-                    <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">MEDIA HUB</h2>
+                    <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'إدارة الوسائط' : 'MEDIA MANAGEMENT'}</span>
+                    <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'مكتبة الوسائط' : 'Media Library'}</h2>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -7659,7 +7746,7 @@ export default function AdminDashboard({
 
           {/* XIX. UNIFIED ENTERPRISE & EXECUTIVE MODULES */}
           {activeTab === 'warehouses' && (
-            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">Optimizing Warehouse Logistics...</div>}>
+            <React.Suspense fallback={<div className="h-96 flex items-center justify-center text-zinc-500 uppercase tracking-widest text-[10px] animate-pulse">{isAr ? 'جارٍ تحميل المستودعات…' : 'Loading warehouses…'}</div>}>
               <WarehouseManagement 
                 allProducts={allProducts} 
                 addLog={addLog} 
@@ -7668,11 +7755,11 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'coupons' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">PROMOTION CENTER</span>
-                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">COUPON REGISTRY & PRIVILEGES</h2>
+                  <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'مركز الترويج' : 'PROMOTION CENTER'}</span>
+                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'أكواد الخصم' : 'Coupons'}</h2>
                 </div>
                 <button
                   onClick={() => {
@@ -7702,17 +7789,17 @@ export default function AdminDashboard({
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Active Privileges Coupons</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'أكواد الخصم النشطة' : 'Active Privileges Coupons'}</h3>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[11px] font-mono">
+                    <table className="w-full text-start border-collapse text-[11px] font-mono">
                       <thead>
                         <tr className="border-b border-white/10 text-zinc-500 uppercase tracking-wider text-[9px]">
-                          <th className="py-3 px-2">Code</th>
-                          <th className="py-3 px-2">Discount Rate</th>
-                          <th className="py-3 px-2">Type</th>
-                          <th className="py-3 px-2">Limits</th>
-                          <th className="py-3 px-2">Used Count</th>
-                          <th className="py-3 px-2">Action</th>
+                          <th className="py-3 px-2">{isAr ? 'الرمز' : 'Code'}</th>
+                          <th className="py-3 px-2">{isAr ? 'نسبة الخصم' : 'Discount Rate'}</th>
+                          <th className="py-3 px-2">{isAr ? 'النوع' : 'Type'}</th>
+                          <th className="py-3 px-2">{isAr ? 'الحدود' : 'Limits'}</th>
+                          <th className="py-3 px-2">{isAr ? 'مرات الاستخدام' : 'Used Count'}</th>
+                          <th className="py-3 px-2">{isAr ? 'إجراء' : 'Action'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5 text-zinc-300">
@@ -7750,8 +7837,8 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4 text-xs leading-relaxed text-zinc-400">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Campaign Directives</h3>
-                  <p>All active coupon registry codes propagate to the checkout system immediately. Each checkout verifies coupon validity, active date parameters, and client allocation logs.</p>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'الحملات' : 'Campaign Directives'}</h3>
+                  <p>{isAr ? 'تُطبّق جميع أكواد القسائم النشطة على نظام الدفع فورًا. يتحقق كل دفع من صلاحية القسيمة وتواريخها وسجلات التخصيص.' : 'All active coupon registry codes propagate to the checkout system immediately. Each checkout verifies coupon validity, active date parameters, and client allocation logs.'}</p>
                   <p className="p-3 bg-black border border-white/5 rounded-xs text-[10px] text-zinc-500">
                     Protip: Create time-bound VIP coupons during Saudi national celebrations or major Sudanese community thermal gatherings to elevate boutique client yield.
                   </p>
@@ -7761,14 +7848,14 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'legal' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
                 <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">GOVERNANCE & RISK</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">LEGAL COMPLIANCE REGISTRY</h2>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'السياسات القانونية' : 'Legal & Policies'}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Compliance Radar</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'رادار الامتثال' : 'Compliance Radar'}</h3>
                   <div className="space-y-3">
                     {[
                       { title: 'GDPR / Personal Data Protection', desc: 'Secure client information encryption standard', status: 'Compliant' },
@@ -7788,21 +7875,21 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4 col-span-2">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Policy Documents</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'وثائق السياسات' : 'Policy Documents'}</h3>
                   <div className="space-y-4 text-xs text-zinc-400 font-sans">
                     <div className="p-4 bg-black border border-white/5 rounded-xs space-y-2">
                       <div className="flex justify-between text-white font-semibold">
-                        <span>BOUTIQUE TERMS OF SERVICE</span>
+                        <span>{isAr ? 'شروط الخدمة' : 'BOUTIQUE TERMS OF SERVICE'}</span>
                         <span className="text-zinc-500 text-[10px]">v4.1 - Last Modified 2 weeks ago</span>
                       </div>
-                      <p className="text-[11px] leading-relaxed">Defines customer responsibilities, purchase guidelines, and exclusive custom-tailor Sudanese Toob reservations. Protects intellectual property rights of AL ZOAL design collections.</p>
+                      <p className="text-[11px] leading-relaxed">{isAr ? 'يحدد مسؤوليات العميل وإرشادات الشراء وحجوزات التوب السوداني المخصص. يحمي حقوق الملكية الفكرية لمجموعات تصاميم ال زول.' : 'Defines customer responsibilities, purchase guidelines, and exclusive custom-tailor Sudanese Toob reservations. Protects intellectual property rights of AL ZOAL design collections.'}</p>
                     </div>
                     <div className="p-4 bg-black border border-white/5 rounded-xs space-y-2">
                       <div className="flex justify-between text-white font-semibold">
                         <span>BAKERY & COFFEE SANITARY INDEMNITY</span>
                         <span className="text-zinc-500 text-[10px]">v2.0 - Certified Saudi Food & Drug Authority</span>
                       </div>
-                      <p className="text-[11px] leading-relaxed">Guarantees safety parameters for luxury Sudanese thermal tea events, micro-batch coffee roasting, and traditional bakery recipes.</p>
+                      <p className="text-[11px] leading-relaxed">{isAr ? 'يضمن معايير السلامة لفعاليات الشاي السوداني الفاخر وتحضير القهوة والوصفات التقليدية للمخبز.' : 'Guarantees safety parameters for luxury Sudanese thermal tea events, micro-batch coffee roasting, and traditional bakery recipes.'}</p>
                     </div>
                   </div>
                 </div>
@@ -7811,10 +7898,10 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'payments' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">FINANCIAL INFRASTRUCTURE</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">SAUDI PAYMENTS & GATEWAY MATRIX</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'البنية المالية' : 'FINANCIAL INFRASTRUCTURE'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'المدفوعات' : 'Payments'}</h2>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 {[
@@ -7841,7 +7928,7 @@ export default function AdminDashboard({
               </div>
 
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Settlement Ledger & Latency Trend</h3>
+                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'سجل التسويات واتجاه التأخر' : 'Settlement Ledger & Latency Trend'}</h3>
                 <div className="h-60 text-xs">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={[
@@ -7871,11 +7958,11 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'shipping' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                   <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">LOGISTICS & COURIERS</span>
-                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">SHIPPING ZONES & DELIVERY RULES</h2>
+                  <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الشحن' : 'Shipping'}</h2>
                 </div>
                 <button
                   onClick={() => {
@@ -7908,39 +7995,39 @@ export default function AdminDashboard({
               {/* Carrier Overview & Stats cards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs space-y-3">
-                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">ZOAL Local Delivery</span>
+                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">{isAr ? 'توصيل زول المحلي' : 'ZOAL Local Delivery'}</span>
                   <div className="flex justify-between items-baseline">
                     <span className="text-2xl text-white font-bold font-mono">1.5 HR</span>
-                    <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">Sovereign Service</span>
+                    <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">{isAr ? 'خدمة سيادية' : 'Sovereign Service'}</span>
                   </div>
                   <p className="text-[11px] text-zinc-400">Guaranteed dispatch in Hofuf & local microzones. Completely independent of courier APIs.</p>
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs space-y-3">
-                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">SMSA Courier Integration</span>
+                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">{isAr ? 'تكامل SMSA' : 'SMSA Courier Integration'}</span>
                   <div className="flex justify-between items-baseline">
                     <span className="text-2xl text-white font-bold font-mono">1-3 Days</span>
-                    <span className="text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full">Simulated Dev</span>
+                    <span className="text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full">{isAr ? 'محاكاة' : 'Simulated Dev'}</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400">External courier handling for outside provinces. Operates on safely mocked sandbox API.</p>
+                  <p className="text-[11px] text-zinc-400">{isAr ? 'معالجة الشحن الخارجي للمناطق النائية. يعمل على واجهة تجريبية آمنة.' : 'External courier handling for outside provinces. Operates on safely mocked sandbox API.'}</p>
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs space-y-3">
-                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">Active Zones Defined</span>
+                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">{isAr ? 'المناطق المحددة' : 'Active Zones Defined'}</span>
                   <div className="flex justify-between items-baseline">
                     <span className="text-2xl text-white font-bold font-mono">{shippingRules.length} Rules</span>
                     <span className="text-[10px] text-gold-pure font-mono">{shippingRules.filter(r => r.active).length} Active</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400">Delivery configurations matching clients dynamically based on precise addresses.</p>
+                  <p className="text-[11px] text-zinc-400">{isAr ? 'إعدادات توصيل تطابق العملاء ديناميكيًا بناءً على العناوين الدقيقة.' : 'Delivery configurations matching clients dynamically based on precise addresses.'}</p>
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-4 rounded-xs space-y-3">
-                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">Free Shipping Rule</span>
+                  <span className="text-zinc-500 text-[10px] uppercase font-mono tracking-wider block">{isAr ? 'قاعدة الشحن المجاني' : 'Free Shipping Rule'}</span>
                   <div className="flex justify-between items-baseline">
                     <span className="text-2xl text-white font-bold font-mono">500 SAR</span>
-                    <span className="text-[10px] text-zinc-500 font-mono">Global Default</span>
+                    <span className="text-[10px] text-zinc-500 font-mono">{isAr ? 'الافتراضي العام' : 'Global Default'}</span>
                   </div>
-                  <p className="text-[11px] text-zinc-400">Individually configurable thresholds for dynamic local and courier promotions.</p>
+                  <p className="text-[11px] text-zinc-400">{isAr ? 'حدود قابلة للضبط لكل عرض ترويجي للتوصيل المحلي والشحن.' : 'Individually configurable thresholds for dynamic local and courier promotions.'}</p>
                 </div>
               </div>
 
@@ -7953,12 +8040,12 @@ export default function AdminDashboard({
                       <div className="col-span-1 md:col-span-2 relative">
                         <input
                           type="text"
-                          placeholder="Search city, district, name..."
+                          placeholder={isAr ? 'ابحث عن مدينة أو حي أو اسم...' : 'Search city, district, name...'}
                           value={rulesSearchQuery}
                           onChange={(e) => setRulesSearchQuery(e.target.value)}
-                          className="w-full bg-black border border-white/10 text-white text-xs px-3 py-2 pl-8 focus:outline-none focus:border-gold-pure transition-all"
+                          className="w-full bg-black border border-white/10 text-white text-xs px-3 py-2 ps-8 focus:outline-none focus:border-gold-pure transition-all"
                         />
-                        <svg className="w-4 h-4 text-zinc-500 absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-4 h-4 text-zinc-500 absolute start-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                       </div>
@@ -7969,12 +8056,12 @@ export default function AdminDashboard({
                           onChange={(e) => setRulesProviderFilter(e.target.value)}
                           className="w-full bg-black border border-white/10 text-white text-xs px-3 py-2 focus:outline-none focus:border-gold-pure transition-all"
                         >
-                          <option value="all">All Providers</option>
+                          <option value="all">{isAr ? 'جميع المزوّدين' : 'All Providers'}</option>
                           <option value="local">ZOAL Local Delivery</option>
-                          <option value="smsa">SMSA Express</option>
-                          <option value="aramex">Aramex Courier</option>
-                          <option value="spl">Saudi Post (SPL)</option>
-                          <option value="dhl">DHL Worldwide</option>
+                          <option value="smsa">{isAr ? 'سمسا إكسبريس' : 'SMSA Express'}</option>
+                          <option value="aramex">{isAr ? 'أرامكس' : 'Aramex Courier'}</option>
+                          <option value="spl">{isAr ? 'البريد السعودي (SPL)' : 'Saudi Post (SPL)'}</option>
+                          <option value="dhl">{isAr ? 'دي إتش إل العالمية' : 'DHL Worldwide'}</option>
                         </select>
                       </div>
 
@@ -7984,9 +8071,9 @@ export default function AdminDashboard({
                           onChange={(e) => setRulesActiveFilter(e.target.value)}
                           className="w-full bg-black border border-white/10 text-white text-xs px-3 py-2 focus:outline-none focus:border-gold-pure transition-all"
                         >
-                          <option value="all">All Statuses</option>
-                          <option value="active">Active Only</option>
-                          <option value="inactive">Inactive Only</option>
+                          <option value="all">{isAr ? 'جميع الحالات' : 'All Statuses'}</option>
+                          <option value="active">{isAr ? 'النشطة فقط' : 'Active Only'}</option>
+                          <option value="inactive">{isAr ? 'غير النشطة فقط' : 'Inactive Only'}</option>
                         </select>
                       </div>
                     </div>
@@ -7995,7 +8082,7 @@ export default function AdminDashboard({
                   {/* Rules Table / Cards */}
                   <div className="bg-zinc-950 border border-white/5 rounded-xs overflow-hidden">
                     <div className="p-4 border-b border-white/5 flex justify-between items-center">
-                      <h3 className="text-white text-xs font-display uppercase tracking-widest">Active Resolution Matrix</h3>
+                      <h3 className="text-white text-xs font-display uppercase tracking-widest">{isAr ? 'مصفوفة الحلول النشطة' : 'Active Resolution Matrix'}</h3>
                       <button 
                         onClick={fetchShippingRules}
                         className="text-zinc-400 hover:text-white transition-all text-xs flex items-center gap-1 font-mono uppercase"
@@ -8015,11 +8102,11 @@ export default function AdminDashboard({
                     ) : rulesError ? (
                       <div className="p-6 text-center space-y-2">
                         <p className="text-rose-400 font-mono text-xs">❌ Error loading rules: {rulesError}</p>
-                        <button onClick={fetchShippingRules} className="px-3 py-1 bg-white/5 hover:bg-white/10 text-white font-mono text-xs uppercase">Retry Load</button>
+                        <button onClick={fetchShippingRules} className="px-3 py-1 bg-white/5 hover:bg-white/10 text-white font-mono text-xs uppercase">{isAr ? 'إعادة التحميل' : 'Retry Load'}</button>
                       </div>
                     ) : shippingRules.length === 0 ? (
                       <div className="py-12 text-center space-y-4">
-                        <p className="text-zinc-500 font-mono text-xs">No active shipping rules found in Database.</p>
+                        <p className="text-zinc-500 font-mono text-xs">{isAr ? 'لا توجد قواعد شحن نشطة في قاعدة البيانات.' : 'No active shipping rules found in Database.'}</p>
                         <button
                           onClick={fetchShippingRules}
                           className="px-4 py-1.5 bg-gold-pure text-black font-bold font-mono text-xs uppercase"
@@ -8029,16 +8116,16 @@ export default function AdminDashboard({
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs font-mono">
+                        <table className="w-full text-start border-collapse text-xs font-mono">
                           <thead>
                             <tr className="border-b border-white/10 text-zinc-500 uppercase text-[9px] tracking-wider bg-black/40">
                               <th className="py-3 px-4">Priority / Name</th>
-                              <th className="py-3 px-3">Matching Zone</th>
+                              <th className="py-3 px-3">{isAr ? 'المنطقة المطابقة' : 'Matching Zone'}</th>
                               <th className="py-3 px-3">Method & Provider</th>
-                              <th className="py-3 px-3 text-right">Base Fee</th>
-                              <th className="py-3 px-3 text-right">Free Threshold</th>
-                              <th className="py-3 px-3 text-center">Active</th>
-                              <th className="py-3 px-4 text-right">Actions</th>
+                              <th className="py-3 px-3 text-end">{isAr ? 'الرسوم الأساسية' : 'Base Fee'}</th>
+                              <th className="py-3 px-3 text-end">{isAr ? 'حد الشحن المجاني' : 'Free Threshold'}</th>
+                              <th className="py-3 px-3 text-center">{isAr ? 'نشط' : 'Active'}</th>
+                              <th className="py-3 px-4 text-end">{isAr ? 'الإجراءات' : 'Actions'}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/5 text-zinc-300">
@@ -8081,10 +8168,10 @@ export default function AdminDashboard({
                                     </div>
                                     <div className="text-[10px] text-zinc-500 capitalize">{rule.delivery_method.replace('_', ' ')}</div>
                                   </td>
-                                  <td className="py-3.5 px-3 text-right font-bold text-white">
+                                  <td className="py-3.5 px-3 text-end font-bold text-white">
                                     {rule.shipping_fee} {rule.currency}
                                   </td>
-                                  <td className="py-3.5 px-3 text-right text-gold-pure font-bold">
+                                  <td className="py-3.5 px-3 text-end text-gold-pure font-bold">
                                     {rule.free_shipping_threshold !== undefined && rule.free_shipping_threshold !== null 
                                       ? `${rule.free_shipping_threshold} ${rule.currency}` 
                                       : '500 SAR'}
@@ -8101,7 +8188,7 @@ export default function AdminDashboard({
                                       {rule.active ? 'Active' : 'Inactive'}
                                     </button>
                                   </td>
-                                  <td className="py-3.5 px-4 text-right">
+                                  <td className="py-3.5 px-4 text-end">
                                     <div className="flex justify-end gap-2">
                                       <button
                                         onClick={() => {
@@ -8140,17 +8227,17 @@ export default function AdminDashboard({
                   {/* Real-time server-side simulator */}
                   <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
                     <div>
-                      <span className="text-[9px] tracking-widest text-gold-pure uppercase font-mono block mb-1">LOGISTICS DIAGNOSTIC TOOL</span>
-                      <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Rule Preview & Simulation</h3>
+                      <span className="text-[9px] tracking-widest text-gold-pure uppercase font-mono block mb-1">{isAr ? 'أداة تشخيص الخدمات اللوجستية' : 'LOGISTICS DIAGNOSTIC TOOL'}</span>
+                      <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'معاينة القاعدة والمحاكاة' : 'Rule Preview & Simulation'}</h3>
                     </div>
 
                     <p className="text-[11px] text-zinc-400">
                       Submit test address parameters directly to the server to verify which rules trigger and calculate authoritative shipping fees.
                     </p>
 
-                    <form onSubmit={handleTestRules} className="space-y-3 font-mono text-xs text-left">
+                    <form onSubmit={handleTestRules} className="space-y-3 font-mono text-xs text-start">
                       <div className="space-y-1">
-                        <label className="text-zinc-500 text-[10px] block uppercase">Country</label>
+                        <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'الدولة' : 'Country'}</label>
                         <input
                           type="text"
                           value={testAddress.country}
@@ -8161,41 +8248,41 @@ export default function AdminDashboard({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-zinc-500 text-[10px] block uppercase">City (e.g. Al-Hofuf, Riyadh)</label>
+                        <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'المدينة (مثال: الهفوف، الرياض)' : 'City (e.g. Al-Hofuf, Riyadh)'}</label>
                         <input
                           type="text"
                           value={testAddress.city}
                           onChange={(e) => setTestAddress(prev => ({ ...prev, city: e.target.value }))}
-                          placeholder="Type City name..."
+                          placeholder={isAr ? 'اكتب اسم المدينة...' : 'Type City name...'}
                           className="w-full bg-black border border-white/10 text-white p-2 focus:outline-none focus:border-gold-pure"
                           required
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-zinc-500 text-[10px] block uppercase">District</label>
+                        <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'الحي' : 'District'}</label>
                         <input
                           type="text"
                           value={testAddress.district}
                           onChange={(e) => setTestAddress(prev => ({ ...prev, district: e.target.value }))}
-                          placeholder="e.g. Almuallimeen, *"
+                          placeholder={isAr ? 'مثال: المعلمين، *' : 'e.g. Almuallimeen, *'}
                           className="w-full bg-black border border-white/10 text-white p-2 focus:outline-none focus:border-gold-pure"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-zinc-500 text-[10px] block uppercase">Postal Code</label>
+                        <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'الرمز البريدي' : 'Postal Code'}</label>
                         <input
                           type="text"
                           value={testAddress.postal_code}
                           onChange={(e) => setTestAddress(prev => ({ ...prev, postal_code: e.target.value }))}
-                          placeholder="e.g. 36361, *"
+                          placeholder={isAr ? 'مثال: 36361، *' : 'e.g. 36361, *'}
                           className="w-full bg-black border border-white/10 text-white p-2 focus:outline-none focus:border-gold-pure"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-zinc-500 text-[10px] block uppercase">Cart Subtotal (SAR)</label>
+                        <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'المجموع الفرعي للسلة (ر.س)' : 'Cart Subtotal (SAR)'}</label>
                         <input
                           type="number"
                           value={testAddress.subtotal}
@@ -8274,12 +8361,12 @@ export default function AdminDashboard({
 
                   {/* Quick Guide */}
                   <div className="p-4 bg-zinc-950 border border-white/5 rounded-xs text-xs text-zinc-400 space-y-2">
-                    <h4 className="text-white font-bold uppercase text-[10px]">Logistics Guide & Precedence</h4>
-                    <ul className="list-disc pl-4 space-y-1 text-[11px]">
+                    <h4 className="text-white font-bold uppercase text-[10px]">{isAr ? 'دليل لوغستيكس والأسبقية' : 'Logistics Guide & Precedence'}</h4>
+                    <ul className="list-disc ps-4 space-y-1 text-[11px]">
                       <li>Rules are evaluated from highest priority (e.g. P10) to lowest priority (e.g. P1).</li>
-                      <li>For overlapping regions, rules with higher priority value supersede lower ones.</li>
+                      <li>{isAr ? 'للمناطق المتداخلة، القواعد ذات الأولوية الأعلى تتجاوز الأدنى.' : 'For overlapping regions, rules with higher priority value supersede lower ones.'}</li>
                       <li>Use <strong className="text-white">*</strong> for matching any District or Postal Code.</li>
-                      <li>Local delivery zones override courier systems for Al-Hofuf.</li>
+                      <li>{isAr ? 'مناطق التوصيل المحلي تتجاوز أنظمة الشحن في الهفوف.' : 'Local delivery zones override courier systems for Al-Hofuf.'}</li>
                     </ul>
                   </div>
                 </div>
@@ -8311,19 +8398,19 @@ export default function AdminDashboard({
                     <form onSubmit={handleSaveRule} className="p-5 space-y-4 text-xs font-mono">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="col-span-2 space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Rule Name</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'اسم القاعدة' : 'Rule Name'}</label>
                           <input
                             type="text"
                             value={selectedRuleForEdit.name}
                             onChange={(e) => updateEditForm({ name: e.target.value })}
-                            placeholder="e.g. Hofuf Local Delivery Standard"
+                            placeholder={isAr ? 'مثال: توصيل الهفوف المحلي القياسي' : 'e.g. Hofuf Local Delivery Standard'}
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                             required
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Country</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'الدولة' : 'Country'}</label>
                           <input
                             type="text"
                             value={selectedRuleForEdit.country}
@@ -8334,43 +8421,43 @@ export default function AdminDashboard({
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">City (Case Insensitive)</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'المدينة (غير حساس لحالة الأحرف)' : 'City (Case Insensitive)'}</label>
                           <input
                             type="text"
                             value={selectedRuleForEdit.city}
                             onChange={(e) => updateEditForm({ city: e.target.value })}
-                            placeholder="e.g. Al-Hofuf, Riyadh, or *"
+                            placeholder={isAr ? 'مثال: الهفوف، الرياض، أو *' : 'e.g. Al-Hofuf, Riyadh, or *'}
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                             required
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">District</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'الحي' : 'District'}</label>
                           <input
                             type="text"
                             value={selectedRuleForEdit.district}
                             onChange={(e) => updateEditForm({ district: e.target.value })}
-                            placeholder="e.g. Almuallimeen, or *"
+                            placeholder={isAr ? 'مثال: المعلمين، أو *' : 'e.g. Almuallimeen, or *'}
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                             required
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Postal Code</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'الرمز البريدي' : 'Postal Code'}</label>
                           <input
                             type="text"
                             value={selectedRuleForEdit.postal_code}
                             onChange={(e) => updateEditForm({ postal_code: e.target.value })}
-                            placeholder="e.g. 36361, or *"
+                            placeholder={isAr ? 'مثال: 36361، أو *' : 'e.g. 36361, or *'}
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                             required
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Delivery Method</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'طريقة التوصيل' : 'Delivery Method'}</label>
                           <select
                             value={selectedRuleForEdit.delivery_method}
                             onChange={(e) => {
@@ -8383,30 +8470,30 @@ export default function AdminDashboard({
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                           >
                             <option value="local_delivery">ZOAL Local Delivery</option>
-                            <option value="smsa">SMSA Express Standard</option>
-                            <option value="aramex">Aramex VIP Courier</option>
-                            <option value="spl">Saudi Post (SPL) Standard</option>
-                            <option value="dhl">DHL Worldwide Premium</option>
+                            <option value="smsa">{isAr ? 'سمسا إكسبريس القياسي' : 'SMSA Express Standard'}</option>
+                            <option value="aramex">{isAr ? 'أرامكس VIP' : 'Aramex VIP Courier'}</option>
+                            <option value="spl">{isAr ? 'البريد السعودي القياسي' : 'Saudi Post (SPL) Standard'}</option>
+                            <option value="dhl">{isAr ? 'دي إتش إل العالمية المميزة' : 'DHL Worldwide Premium'}</option>
                           </select>
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Carrier Provider</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'مزوّد الشحن' : 'Carrier Provider'}</label>
                           <select
                             value={selectedRuleForEdit.shipping_provider}
                             onChange={(e) => updateEditForm({ shipping_provider: e.target.value as any })}
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                           >
-                            <option value="local">ZOAL Local</option>
-                            <option value="smsa">SMSA Courier</option>
-                            <option value="aramex">Aramex VIP</option>
-                            <option value="spl">Saudi Post (SPL)</option>
-                            <option value="dhl">DHL Premium</option>
+                            <option value="local">{isAr ? 'زول المحلي' : 'ZOAL Local'}</option>
+                            <option value="smsa">{isAr ? 'سمسا' : 'SMSA Courier'}</option>
+                            <option value="aramex">{isAr ? 'أرامكس VIP' : 'Aramex VIP'}</option>
+                            <option value="spl">{isAr ? 'البريد السعودي (SPL)' : 'Saudi Post (SPL)'}</option>
+                            <option value="dhl">{isAr ? 'دي إتش إل المميزة' : 'DHL Premium'}</option>
                           </select>
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Base Shipping Fee (SAR)</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'رسوم الشحن الأساسية (ر.س)' : 'Base Shipping Fee (SAR)'}</label>
                           <input
                             type="number"
                             value={selectedRuleForEdit.shipping_fee}
@@ -8418,7 +8505,7 @@ export default function AdminDashboard({
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Free Shipping Threshold (SAR)</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'حد الشحن المجاني (ر.س)' : 'Free Shipping Threshold (SAR)'}</label>
                           <input
                             type="number"
                             value={selectedRuleForEdit.free_shipping_threshold !== undefined && selectedRuleForEdit.free_shipping_threshold !== null ? selectedRuleForEdit.free_shipping_threshold : 500}
@@ -8430,17 +8517,17 @@ export default function AdminDashboard({
                         </div>
 
                         <div className="space-y-1 col-span-2">
-                          <label className="text-zinc-500 text-[10px] block uppercase">Rule Priority Index</label>
+                          <label className="text-zinc-500 text-[10px] block uppercase">{isAr ? 'أولوية القاعدة' : 'Rule Priority Index'}</label>
                           <input
                             type="number"
                             value={selectedRuleForEdit.priority}
                             onChange={(e) => updateEditForm({ priority: Number(e.target.value) })}
-                            placeholder="e.g. 5 (higher overrides lower)"
+                            placeholder={isAr ? 'مثال: 5 (الأعلى يتجاوز الأدنى)' : 'e.g. 5 (higher overrides lower)'}
                             className="w-full bg-black border border-white/10 text-white p-2.5 focus:outline-none focus:border-gold-pure"
                             min="0"
                             required
                           />
-                          <p className="text-[9px] text-zinc-500">Overlapping criteria are sorted by priority. Highest number matches first.</p>
+                          <p className="text-[9px] text-zinc-500">{isAr ? 'تُرتّب المعايير المتداخلة حسب الأولوية. الأعلى يطابق أولًا.' : 'Overlapping criteria are sorted by priority. Highest number matches first.'}</p>
                         </div>
                       </div>
 
@@ -8452,7 +8539,7 @@ export default function AdminDashboard({
                             onChange={(e) => updateEditForm({ smsa_allowed: e.target.checked })}
                             className="accent-gold-pure"
                           />
-                          <span className="text-zinc-300">Allow SMSA Tracking Systems</span>
+                          <span className="text-zinc-300">{isAr ? 'السماح بأنظمة تتبع سمسا' : 'Allow SMSA Tracking Systems'}</span>
                         </label>
 
                         <label className="flex items-center gap-2 cursor-pointer">
@@ -8462,7 +8549,7 @@ export default function AdminDashboard({
                             onChange={(e) => updateEditForm({ active: e.target.checked })}
                             className="accent-gold-pure"
                           />
-                          <span className="text-zinc-300">Rule Active</span>
+                          <span className="text-zinc-300">{isAr ? 'القاعدة نشطة' : 'Rule Active'}</span>
                         </label>
                       </div>
 
@@ -8492,14 +8579,14 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'taxes' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">TAX MANAGEMENT</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">CORPORATE TAX & VAT LEDGER</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'إدارة الضرائب' : 'TAX MANAGEMENT'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الضرائب' : 'Taxes'}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">VAT Overview (Saudi Arabia)</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'نظرة عامة على ضريبة القيمة المضافة (السعودية)' : 'VAT Overview (Saudi Arabia)'}</h3>
                   <div className="space-y-3 font-mono text-xs">
                     <div className="flex justify-between p-3 bg-black border border-white/5 rounded-xs">
                       <span className="text-zinc-500">Standard VAT Rate:</span>
@@ -8521,7 +8608,7 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs col-span-2 space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">ZATCA Quarter Tax Filing Progress</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'تقدم تقديم ضريبة الربع (ZATCA)' : 'ZATCA Quarter Tax Filing Progress'}</h3>
                   <div className="space-y-4 font-sans">
                     {[
                       { quarter: 'Q1 Compliance Report', date: 'Submitted (15 Apr 2026)', progress: 100 },
@@ -8546,12 +8633,12 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'third_party' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/10 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                  <span className="text-xs tracking-[0.3em] text-gold-pure uppercase font-mono block mb-1 font-semibold">INTEGRATIONS PLATFORM</span>
-                  <h2 className="text-xl md:text-2xl font-bold tracking-widest font-display uppercase text-white">3RD PARTY SYSTEM WORKSPACE</h2>
-                  <p className="text-xs text-zinc-400 font-mono mt-1">Production configuration mode • GTM is database-backed; other third-party integrations remain intentionally empty.</p>
+                  <span className="text-xs tracking-[0.3em] text-gold-pure uppercase font-mono block mb-1 font-semibold">{isAr ? 'التكاملات' : 'Integrations'}</span>
+                  <h2 className="text-xl md:text-2xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الخدمات المتصلة' : 'Connected Services'}</h2>
+                  <p className="text-xs text-zinc-400 font-mono mt-1">{isAr ? 'اربط الخدمات الخارجية التي يستخدمها متجرك. خدمة Google Tag Manager محفوظة في قاعدة البيانات، وباقي الخدمات تبقى فارغة حتى تضيفها.' : 'Connect the services your store uses. Google Tag Manager is saved in the database. Other services stay empty until you add them.'}</p>
                 </div>
                 {/* Sub Tabs Selector */}
                 <div className="flex bg-zinc-950 p-1 border border-white/10 rounded-xs self-start md:self-auto">
@@ -8578,7 +8665,7 @@ export default function AdminDashboard({
               {thirdPartySubTab === 'gtm' && (
                 <div className="space-y-6">
                   {/* Notice Banner */}
-                  <div className="bg-amber-500/10 border border-amber-500/20 p-3.5 rounded-xs flex items-center gap-3 text-left">
+                  <div className="bg-amber-500/10 border border-amber-500/20 p-3.5 rounded-xs flex items-center gap-3 text-start">
                     <Info className="w-4 h-4 text-amber-400 shrink-0" />
                     <p className="text-amber-300 text-xs font-mono leading-relaxed">
                       Production GTM configuration • Container ID is stored in Supabase and site injection is consent-aware
@@ -8589,8 +8676,8 @@ export default function AdminDashboard({
                     {/* Left Area: GTM configuration Form */}
                     <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs space-y-5">
                       <div className="border-b border-white/10 pb-3">
-                        <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">GTM Container Setup</h3>
-                        <p className="text-zinc-400 text-xs font-mono mt-1">Configure global tagging container properties (UI Draft)</p>
+                        <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">{isAr ? 'إعداد حاوية GTM' : 'GTM Container Setup'}</h3>
+                        <p className="text-zinc-400 text-xs font-mono mt-1">{isAr ? 'اضبط خصائص حاوية الوسوم العامة (مسودة)' : 'Configure global tagging container properties (UI Draft)'}</p>
                       </div>
 
                       {gtmFeedback && (
@@ -8605,7 +8692,7 @@ export default function AdminDashboard({
 
                       <div className="space-y-4">
                         <div className="space-y-1.5">
-                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">GTM Container ID</label>
+                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">{isAr ? 'معرّف حاوية GTM' : 'GTM Container ID'}</label>
                           <input
                             type="text"
                             value={gtmContainerId}
@@ -8613,39 +8700,39 @@ export default function AdminDashboard({
                               setGtmContainerId(e.target.value);
                               setGtmFeedback(null);
                             }}
-                            placeholder="e.g. GTM-XXXXXX"
+                            placeholder={isAr ? 'مثال: GTM-XXXXXX' : 'e.g. GTM-XXXXXX'}
                             className="w-full bg-black border border-white/15 text-gold-pure p-3 text-sm outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure font-mono font-semibold tracking-wider rounded-xs placeholder:text-zinc-600"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">Environment</label>
+                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">{isAr ? 'البيئة' : 'Environment'}</label>
                           <select
                             value={gtmEnvironment}
                             onChange={(e: any) => setGtmEnvironment(e.target.value)}
                             className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                           >
-                            <option value="Production">Production</option>
-                            <option value="Staging">Staging</option>
-                            <option value="Development">Development</option>
+                            <option value="Production">{isAr ? 'إنتاج' : 'Production'}</option>
+                            <option value="Staging">{isAr ? 'تجهيز' : 'Staging'}</option>
+                            <option value="Development">{isAr ? 'تطوير' : 'Development'}</option>
                           </select>
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">Consent Mode</label>
+                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">{isAr ? 'وضع الموافقة' : 'Consent Mode'}</label>
                           <select
                             value={gtmConsentMode}
                             onChange={(e: any) => setGtmConsentMode(e.target.value)}
                             className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                           >
-                            <option value="Not Configured">Not Configured</option>
-                            <option value="Consent Required">Consent Required</option>
-                            <option value="Consent Confirmed">Consent Confirmed</option>
+                            <option value="Not Configured">{isAr ? 'غير مهيأ' : 'Not Configured'}</option>
+                            <option value="Consent Required">{isAr ? 'الموافقة مطلوبة' : 'Consent Required'}</option>
+                            <option value="Consent Confirmed">{isAr ? 'تمت الموافقة' : 'Consent Confirmed'}</option>
                           </select>
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">Status</label>
+                          <label className="text-zinc-300 text-xs block uppercase font-mono font-semibold">{isAr ? 'الحالة' : 'Status'}</label>
                           <div className="p-3 bg-black border border-white/10 text-xs font-mono rounded-xs flex items-center justify-between">
                             <span className="text-zinc-400">Current State:</span>
                             <span className={`px-2.5 py-1 rounded-full text-xs uppercase font-semibold font-mono border ${
@@ -8665,7 +8752,7 @@ export default function AdminDashboard({
                           <textarea
                             value={gtmDescription}
                             onChange={(e) => setGtmDescription(e.target.value)}
-                            placeholder="Enter notes about tagging triggers or custom configuration variables..."
+                            placeholder={isAr ? 'أدخل ملاحظات حول مشغلات الوسم أو متغيرات الإعداد المخصصة...' : 'Enter notes about tagging triggers or custom configuration variables...'}
                             className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono h-24 resize-none outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                           />
                         </div>
@@ -8791,30 +8878,30 @@ export default function AdminDashboard({
                     {/* Right Area: GTM Versions history Table */}
                     <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs col-span-2 space-y-4 flex flex-col">
                       <div className="border-b border-white/10 pb-3">
-                        <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">GTM Version History</h3>
-                        <p className="text-zinc-400 text-xs font-mono mt-1">Audited version snapshots (UI Drafts)</p>
+                        <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">{isAr ? 'سجل إصدارات GTM' : 'GTM Version History'}</h3>
+                        <p className="text-zinc-400 text-xs font-mono mt-1">{isAr ? 'لقطات إصدارات مدققة (مسودات)' : 'Audited version snapshots (UI Drafts)'}</p>
                       </div>
 
                       <div className="flex-grow overflow-auto min-h-[300px]">
                         {gtmVersions.length === 0 ? (
                           <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3 border border-dashed border-white/10 rounded-xs">
                             <Clock className="w-8 h-8 text-zinc-600 mb-1" />
-                            <h4 className="text-white text-xs font-mono font-bold uppercase tracking-wider">No GTM Draft Versions Recorded</h4>
+                            <h4 className="text-white text-xs font-mono font-bold uppercase tracking-wider">{isAr ? 'لا توجد إصدارات مسودة GTM مسجلة' : 'No GTM Draft Versions Recorded'}</h4>
                             <p className="text-zinc-400 text-xs font-mono max-w-md">
                               Click &quot;Activate Site Configuration&quot; in the GTM Container Setup panel to create a local configuration snapshot.
                             </p>
                           </div>
                         ) : (
                           <div className="overflow-x-auto border border-white/10 rounded-xs">
-                            <table className="w-full text-left text-xs font-mono">
+                            <table className="w-full text-start text-xs font-mono">
                               <thead className="bg-white/5 text-zinc-400 uppercase tracking-wider border-b border-white/10">
                                 <tr>
-                                  <th className="p-3">Version</th>
-                                  <th className="p-3">Status</th>
-                                  <th className="p-3">Created By</th>
-                                  <th className="p-3">Created At</th>
-                                  <th className="p-3">Snapshot Date</th>
-                                  <th className="p-3 text-right">Action</th>
+                                  <th className="p-3">{isAr ? 'الإصدار' : 'Version'}</th>
+                                  <th className="p-3">{isAr ? 'الحالة' : 'Status'}</th>
+                                  <th className="p-3">{isAr ? 'أنشأه' : 'Created By'}</th>
+                                  <th className="p-3">{isAr ? 'تاريخ الإنشاء' : 'Created At'}</th>
+                                  <th className="p-3">{isAr ? 'تاريخ اللقطة' : 'Snapshot Date'}</th>
+                                  <th className="p-3 text-end">{isAr ? 'إجراء' : 'Action'}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-white/5 text-zinc-300">
@@ -8829,7 +8916,7 @@ export default function AdminDashboard({
                                     <td className="p-3">{v.createdBy}</td>
                                     <td className="p-3 text-zinc-400">{v.createdAt}</td>
                                     <td className="p-3 text-zinc-400">{v.publishedAt}</td>
-                                    <td className="p-3 text-right space-x-2">
+                                    <td className="p-3 text-end space-x-2">
                                       <button
                                         onClick={() => {
                                           setGtmFeedback(`Viewing UI snapshot properties of release ${v.version}. (UI Read-only)`);
@@ -8864,7 +8951,7 @@ export default function AdminDashboard({
               {thirdPartySubTab === 'integrations' && (
                 <div className="space-y-6">
                   {/* Notice Banner */}
-                  <div className="bg-amber-500/10 border border-amber-500/20 p-3.5 rounded-xs flex items-center gap-3 text-left">
+                  <div className="bg-amber-500/10 border border-amber-500/20 p-3.5 rounded-xs flex items-center gap-3 text-start">
                     <Info className="w-4 h-4 text-amber-400 shrink-0" />
                     <p className="text-amber-300 text-xs font-mono leading-relaxed">
                       Production integration registry • Server-backed encrypted credentials with Owner/Admin access control.
@@ -8876,13 +8963,13 @@ export default function AdminDashboard({
                     <div className="flex-1 flex flex-col sm:flex-row gap-2">
                       {/* Search */}
                       <div className="relative flex-1">
-                        <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                        <Search className="w-4 h-4 text-zinc-500 absolute start-3 top-3" />
                         <input
                           type="text"
                           value={searchIntegration}
                           onChange={(e) => setSearchIntegration(e.target.value)}
-                          placeholder="Search integrations by name or provider..."
-                          className="w-full bg-black border border-white/15 text-white pl-9 pr-4 py-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
+                          placeholder={isAr ? 'ابحث عن التكاملات بالاسم أو المزوّد...' : 'Search integrations by name or provider...'}
+                          className="w-full bg-black border border-white/15 text-white ps-9 pe-4 py-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                         />
                       </div>
                       {/* Filter Category */}
@@ -8890,16 +8977,16 @@ export default function AdminDashboard({
                         <select
                           value={filterCategory}
                           onChange={(e) => setFilterCategory(e.target.value)}
-                          className="bg-black border border-white/15 text-white px-3 py-2.5 text-xs font-mono outline-none focus:border-gold-pure rounded-xs appearance-none min-w-[150px] pr-8"
+                          className="bg-black border border-white/15 text-white px-3 py-2.5 text-xs font-mono outline-none focus:border-gold-pure rounded-xs appearance-none min-w-[150px] pe-8"
                         >
-                          <option value="All">All Categories</option>
-                          <option value="Payments">Payments</option>
-                          <option value="Shipping">Shipping</option>
+                          <option value="All">{isAr ? 'جميع التصنيفات' : 'All Categories'}</option>
+                          <option value="Payments">{isAr ? 'المدفوعات' : 'Payments'}</option>
+                          <option value="Shipping">{isAr ? 'الشحن' : 'Shipping'}</option>
                           <option value="ERP">ERP</option>
                           <option value="CRM">CRM</option>
-                          <option value="Marketing">Marketing</option>
+                          <option value="Marketing">{isAr ? 'التسويق' : 'Marketing'}</option>
                         </select>
-                        <ChevronDown className="w-3.5 h-3.5 text-zinc-500 absolute right-3 top-3.5 pointer-events-none" />
+                        <ChevronDown className="w-3.5 h-3.5 text-zinc-500 absolute end-3 top-3.5 pointer-events-none" />
                       </div>
                     </div>
 
@@ -8944,7 +9031,7 @@ export default function AdminDashboard({
                   {/* Integrations Table Grid */}
                   <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs space-y-4">
                     <div className="border-b border-white/10 pb-3">
-                      <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">Integration Registry</h3>
+                      <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">{isAr ? 'سجل التكاملات' : 'Integration Registry'}</h3>
                       <p className="text-zinc-400 text-xs font-mono mt-1">Federated ecosystem configurations & encrypted server-side credential mappings</p>
                     </div>
 
@@ -8956,7 +9043,7 @@ export default function AdminDashboard({
                     }).length === 0 ? (
                       <div className="py-12 px-6 border border-dashed border-white/10 rounded-xs flex flex-col items-center justify-center text-center space-y-3">
                         <Plug className="w-10 h-10 text-zinc-600" />
-                        <h4 className="text-white text-sm font-mono font-bold uppercase tracking-wider">No Integrations Configured</h4>
+                        <h4 className="text-white text-sm font-mono font-bold uppercase tracking-wider">{isAr ? 'لا توجد تكاملات مُعدّة' : 'No Integrations Configured'}</h4>
                         <p className="text-zinc-400 text-xs font-mono max-w-md">
                           No third-party integration nodes are currently configured in this session. Add a supported integration credential below. It is encrypted server-side and remains inactive until deliberately enabled.
                         </p>
@@ -8993,17 +9080,17 @@ export default function AdminDashboard({
                       </div>
                     ) : (
                       <div className="overflow-x-auto border border-white/10 rounded-xs">
-                        <table className="w-full text-left text-xs font-mono">
+                        <table className="w-full text-start text-xs font-mono">
                           <thead className="bg-white/5 text-zinc-400 uppercase tracking-wider border-b border-white/10">
                             <tr>
-                              <th className="p-3">Integration</th>
-                              <th className="p-3">Provider</th>
-                              <th className="p-3">Category</th>
-                              <th className="p-3">Status</th>
-                              <th className="p-3">Environment</th>
-                              <th className="p-3">Last Tested</th>
-                              <th className="p-3">Last Updated</th>
-                              <th className="p-3 text-right">Actions</th>
+                              <th className="p-3">{isAr ? 'التكامل' : 'Integration'}</th>
+                              <th className="p-3">{isAr ? 'المزوّد' : 'Provider'}</th>
+                              <th className="p-3">{isAr ? 'التصنيف' : 'Category'}</th>
+                              <th className="p-3">{isAr ? 'الحالة' : 'Status'}</th>
+                              <th className="p-3">{isAr ? 'البيئة' : 'Environment'}</th>
+                              <th className="p-3">{isAr ? 'آخر اختبار' : 'Last Tested'}</th>
+                              <th className="p-3">{isAr ? 'آخر تحديث' : 'Last Updated'}</th>
+                              <th className="p-3 text-end">{isAr ? 'الإجراءات' : 'Actions'}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/5 text-zinc-300">
@@ -9038,7 +9125,7 @@ export default function AdminDashboard({
                                   <td className="p-3 text-zinc-400">{item.environment}</td>
                                   <td className="p-3 text-zinc-400">{item.lastTested}</td>
                                   <td className="p-3 text-zinc-400">{item.lastUpdated}</td>
-                                  <td className="p-3 text-right space-x-2">
+                                  <td className="p-3 text-end space-x-2">
                                     <button
                                       onClick={() => {
                                         setIntegrationFeedback(`View: ${item.name} is configured via provider ${item.provider}.`);
@@ -9110,10 +9197,10 @@ export default function AdminDashboard({
                   </div>
 
                   {/* Failure Isolation Warning Callout Card */}
-                  <div className="bg-red-950/20 border border-red-500/30 p-5 rounded-xs flex gap-3.5 items-start text-left">
+                  <div className="bg-red-950/20 border border-red-500/30 p-5 rounded-xs flex gap-3.5 items-start text-start">
                     <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center border border-red-500/40 text-red-300 text-xs font-mono font-bold shrink-0">!</div>
                     <div>
-                      <h4 className="text-red-300 text-xs font-display uppercase tracking-widest font-bold">Failure Isolation Protocol</h4>
+                      <h4 className="text-red-300 text-xs font-display uppercase tracking-widest font-bold">{isAr ? 'بروتوكول عزل الأعطال' : 'Failure Isolation Protocol'}</h4>
                       <p className="text-zinc-300 text-xs leading-relaxed mt-1">
                         Third-party integrations must remain isolated from core ZOAL operations. An integration failure must not interrupt storefront, checkout, orders, inventory, or customer services.
                       </p>
@@ -9123,26 +9210,26 @@ export default function AdminDashboard({
                   {/* Audit History Panel */}
                   <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs space-y-4">
                     <div className="border-b border-white/10 pb-3">
-                      <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">Audit & Activity Log</h3>
-                      <p className="text-zinc-400 text-xs font-mono mt-1">Server audit events are written to the production activity ledger.</p>
+                      <h3 className="text-white text-sm font-display uppercase tracking-widest font-bold">{isAr ? 'التدقيق وسجل النشاط' : 'Audit & Activity Log'}</h3>
+                      <p className="text-zinc-400 text-xs font-mono mt-1">{isAr ? 'تُكتب أحداث تدقيق الخادم في سجل النشاط الإنتاجي.' : 'Server audit events are written to the production activity ledger.'}</p>
                     </div>
 
                     <div className="overflow-y-auto max-h-[250px]">
                       {integrationAuditLogs.length === 0 ? (
                         <div className="py-8 flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-white/10 rounded-xs">
                           <FileText className="w-6 h-6 text-zinc-600 mb-1" />
-                          <span className="text-zinc-400 text-xs font-mono">No integration activity recorded yet.</span>
+                          <span className="text-zinc-400 text-xs font-mono">{isAr ? 'لم يتم تسجيل أي نشاط تكامل بعد.' : 'No integration activity recorded yet.'}</span>
                         </div>
                       ) : (
                         <div className="border border-white/10 rounded-xs">
-                          <table className="w-full text-left text-xs font-mono">
+                          <table className="w-full text-start text-xs font-mono">
                             <thead className="bg-white/5 text-zinc-400 uppercase tracking-wider border-b border-white/10">
                               <tr>
-                                <th className="p-3">Action</th>
-                                <th className="p-3">User</th>
-                                <th className="p-3">Timestamp</th>
-                                <th className="p-3">Environment</th>
-                                <th className="p-3">Result</th>
+                                <th className="p-3">{isAr ? 'إجراء' : 'Action'}</th>
+                                <th className="p-3">{isAr ? 'المستخدم' : 'User'}</th>
+                                <th className="p-3">{isAr ? 'الوقت' : 'Timestamp'}</th>
+                                <th className="p-3">{isAr ? 'البيئة' : 'Environment'}</th>
+                                <th className="p-3">{isAr ? 'النتيجة' : 'Result'}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5 text-zinc-300">
@@ -9175,13 +9262,13 @@ export default function AdminDashboard({
               {/* Add / Edit Integration Modal Workspace */}
               {isAddIntegrationOpen && (
                 <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-                  <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-3xl max-h-[90vh] shadow-2xl animate-fade-in flex flex-col font-sans text-left">
+                  <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-3xl max-h-[90vh] shadow-2xl animate-fade-in flex flex-col font-sans text-start">
                     <div className="p-4 border-b border-white/10 flex items-center justify-between">
                       <div>
                         <h3 className="text-white text-base font-display uppercase tracking-widest font-bold">
                           {editingIntegration ? 'Edit Integration Workspace' : 'Add Integration Workspace'}
                         </h3>
-                        <p className="text-zinc-400 text-xs font-mono mt-0.5">Configure a supported integration and store its credential securely on the server.</p>
+                        <p className="text-zinc-400 text-xs font-mono mt-0.5">{isAr ? 'هيّئ تكاملًا مدعومًا واحفظ بيانات اعتماده بأمان على الخادم.' : 'Configure a supported integration and store its credential securely on the server.'}</p>
                       </div>
                       <button onClick={() => setIsAddIntegrationOpen(false)} className="text-zinc-400 hover:text-white transition-colors cursor-pointer p-1">
                         <X className="w-5 h-5" />
@@ -9198,7 +9285,7 @@ export default function AdminDashboard({
 
                       {/* Section A: Basic Information */}
                       <div className="space-y-4">
-                        <h4 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/10 pb-2 font-bold">Basic Information</h4>
+                        <h4 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/10 pb-2 font-bold">{isAr ? 'المعلومات الأساسية' : 'Basic Information'}</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-1.5">
                             <label className="text-zinc-300 text-xs block font-mono font-semibold">Integration Name *</label>
@@ -9206,7 +9293,7 @@ export default function AdminDashboard({
                               type="text"
                               value={integrationForm.name}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, name: e.target.value })}
-                              placeholder="e.g. PayPal Checkout Node"
+                              placeholder={isAr ? 'مثال: عقدة دفع PayPal' : 'e.g. PayPal Checkout Node'}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                               required
                             />
@@ -9223,38 +9310,38 @@ export default function AdminDashboard({
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Category</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'التصنيف' : 'Category'}</label>
                             <select
                               value={integrationForm.category}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, category: e.target.value })}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                             >
-                              <option value="Payments">Payments</option>
-                              <option value="Shipping">Shipping</option>
+                              <option value="Payments">{isAr ? 'المدفوعات' : 'Payments'}</option>
+                              <option value="Shipping">{isAr ? 'الشحن' : 'Shipping'}</option>
                               <option value="ERP">ERP</option>
                               <option value="CRM">CRM</option>
-                              <option value="Marketing">Marketing</option>
-                              <option value="Other">Other</option>
+                              <option value="Marketing">{isAr ? 'التسويق' : 'Marketing'}</option>
+                              <option value="Other">{isAr ? 'أخرى' : 'Other'}</option>
                             </select>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Target Environment</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'البيئة المستهدفة' : 'Target Environment'}</label>
                             <select
                               value={integrationForm.environment}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, environment: e.target.value })}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                             >
-                              <option value="Production">Production</option>
-                              <option value="Staging">Staging</option>
-                              <option value="Development">Development</option>
+                              <option value="Production">{isAr ? 'إنتاج' : 'Production'}</option>
+                              <option value="Staging">{isAr ? 'تجهيز' : 'Staging'}</option>
+                              <option value="Development">{isAr ? 'تطوير' : 'Development'}</option>
                             </select>
                           </div>
                           <div className="space-y-1.5 md:col-span-2">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Description</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'الوصف' : 'Description'}</label>
                             <textarea
                               value={integrationForm.description}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, description: e.target.value })}
-                              placeholder="Describe the operational purpose of this systems integration node..."
+                              placeholder={isAr ? 'صف الغرض التشغيلي لعقدة تكامل الأنظمة هذه...' : 'Describe the operational purpose of this systems integration node...'}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono h-16 resize-none outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                             />
                           </div>
@@ -9263,10 +9350,10 @@ export default function AdminDashboard({
 
                       {/* Section B: API Configuration & Masked Credentials */}
                       <div className="space-y-4">
-                        <h4 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/10 pb-2 font-bold">API & Transport Configuration</h4>
+                        <h4 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/10 pb-2 font-bold">{isAr ? 'إعدادات API والنقل' : 'API & Transport Configuration'}</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Base URL</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'عنوان URL الأساسي' : 'Base URL'}</label>
                             <input
                               type="url"
                               value={integrationForm.baseUrl}
@@ -9276,28 +9363,28 @@ export default function AdminDashboard({
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">API Version</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'إصدار API' : 'API Version'}</label>
                             <input
                               type="text"
                               value={integrationForm.apiVersion}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, apiVersion: e.target.value })}
-                              placeholder="e.g. v2 / 2026-01-01"
+                              placeholder={isAr ? 'مثال: v2 / 2026-01-01' : 'e.g. v2 / 2026-01-01'}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure font-mono rounded-xs"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Authentication Type</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'نوع المصادقة' : 'Authentication Type'}</label>
                             <select
                               value={integrationForm.authType}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, authType: e.target.value })}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                             >
-                              <option value="None">None</option>
-                              <option value="API Key">API Key</option>
-                              <option value="Bearer Token">Bearer Token</option>
-                              <option value="OAuth">OAuth 2.0 Client Credentials</option>
-                              <option value="Basic Authentication">Basic Auth</option>
-                              <option value="Custom">Custom Headers</option>
+                              <option value="None">{isAr ? 'بلا' : 'None'}</option>
+                              <option value="API Key">{isAr ? 'مفتاح API' : 'API Key'}</option>
+                              <option value="Bearer Token">{isAr ? 'رمز Bearer' : 'Bearer Token'}</option>
+                              <option value="OAuth">{isAr ? 'بيانات عميل OAuth 2.0' : 'OAuth 2.0 Client Credentials'}</option>
+                              <option value="Basic Authentication">{isAr ? 'المصادقة الأساسية' : 'Basic Auth'}</option>
+                              <option value="Custom">{isAr ? 'ترويسات مخصصة' : 'Custom Headers'}</option>
                             </select>
                           </div>
                         </div>
@@ -9311,7 +9398,7 @@ export default function AdminDashboard({
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               {integrationForm.authType === 'API Key' && (
                                 <div className="space-y-1.5 md:col-span-2">
-                                  <label className="text-zinc-300 text-xs block font-mono font-semibold">API Key</label>
+                                  <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'مفتاح API' : 'API Key'}</label>
                                   <input
                                     type="password"
                                     value={integrationForm.apiKey}
@@ -9324,7 +9411,7 @@ export default function AdminDashboard({
 
                               {integrationForm.authType === 'Bearer Token' && (
                                 <div className="space-y-1.5 md:col-span-2">
-                                  <label className="text-zinc-300 text-xs block font-mono font-semibold">Access Bearer Token</label>
+                                  <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'رمز الوصول Bearer' : 'Access Bearer Token'}</label>
                                   <input
                                     type="password"
                                     value={integrationForm.accessToken}
@@ -9338,7 +9425,7 @@ export default function AdminDashboard({
                               {integrationForm.authType === 'OAuth' && (
                                 <>
                                   <div className="space-y-1.5">
-                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">Client ID</label>
+                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'معرّف العميل' : 'Client ID'}</label>
                                     <input
                                       type="password"
                                       value={integrationForm.clientId}
@@ -9348,7 +9435,7 @@ export default function AdminDashboard({
                                     />
                                   </div>
                                   <div className="space-y-1.5">
-                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">Client Secret</label>
+                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'سر العميل' : 'Client Secret'}</label>
                                     <input
                                       type="password"
                                       value={integrationForm.clientSecret}
@@ -9363,22 +9450,22 @@ export default function AdminDashboard({
                               {integrationForm.authType === 'Basic Authentication' && (
                                 <>
                                   <div className="space-y-1.5">
-                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">Username</label>
+                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'اسم المستخدم' : 'Username'}</label>
                                     <input
                                       type="text"
                                       value={integrationForm.clientId}
                                       onChange={(e) => setIntegrationForm({ ...integrationForm, clientId: e.target.value })}
-                                      placeholder="Username"
+                                      placeholder={isAr ? 'اسم المستخدم' : 'Username'}
                                       className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                                     />
                                   </div>
                                   <div className="space-y-1.5">
-                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">Password</label>
+                                    <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'كلمة المرور' : 'Password'}</label>
                                     <input
                                       type="password"
                                       value={integrationForm.clientSecret}
                                       onChange={(e) => setIntegrationForm({ ...integrationForm, clientSecret: e.target.value })}
-                                      placeholder="Password"
+                                      placeholder={isAr ? 'كلمة المرور' : 'Password'}
                                       className="w-full bg-black border border-white/15 text-white p-2.5 text-xs outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure font-mono rounded-xs"
                                     />
                                   </div>
@@ -9391,10 +9478,10 @@ export default function AdminDashboard({
 
                       {/* Section C: Webhooks UI SubSection */}
                       <div className="space-y-4">
-                        <h4 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/10 pb-2 font-bold">Webhooks Subscription</h4>
+                        <h4 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/10 pb-2 font-bold">{isAr ? 'اشتراك Webhooks' : 'Webhooks Subscription'}</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-1.5 md:col-span-2">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Webhook URL</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'عنوان URL للويب هوك' : 'Webhook URL'}</label>
                             <input
                               type="url"
                               value={integrationForm.webhookUrl}
@@ -9404,7 +9491,7 @@ export default function AdminDashboard({
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Event Trigger</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'مشغّل الحدث' : 'Event Trigger'}</label>
                             <select
                               value={integrationForm.webhookEvent}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, webhookEvent: e.target.value })}
@@ -9418,7 +9505,7 @@ export default function AdminDashboard({
                             </select>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">HTTP Method</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'طريقة HTTP' : 'HTTP Method'}</label>
                             <select
                               value={integrationForm.webhookMethod}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, webhookMethod: e.target.value })}
@@ -9430,18 +9517,18 @@ export default function AdminDashboard({
                             </select>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Status</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'الحالة' : 'Status'}</label>
                             <select
                               value={integrationForm.webhookStatus}
                               onChange={(e) => setIntegrationForm({ ...integrationForm, webhookStatus: e.target.value })}
                               className="w-full bg-black border border-white/15 text-white p-2.5 text-xs font-mono outline-none focus:border-gold-pure focus:ring-1 focus:ring-gold-pure rounded-xs"
                             >
-                              <option value="Active">Active</option>
-                              <option value="Inactive">Inactive</option>
+                              <option value="Active">{isAr ? 'نشط' : 'Active'}</option>
+                              <option value="Inactive">{isAr ? 'غير نشط' : 'Inactive'}</option>
                             </select>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-zinc-300 text-xs block font-mono font-semibold">Secret Token</label>
+                            <label className="text-zinc-300 text-xs block font-mono font-semibold">{isAr ? 'رمز السر' : 'Secret Token'}</label>
                             <input
                               type="password"
                               value={integrationForm.webhookSecret}
@@ -9455,19 +9542,19 @@ export default function AdminDashboard({
 
                       {/* Section D: Integration Lifecycle Display */}
                       <div className="bg-zinc-900 border border-white/10 p-4 rounded-xs">
-                        <div className="text-xs font-mono uppercase text-zinc-400 tracking-wider mb-2 font-bold">Lifecycle State Roadmap</div>
+                        <div className="text-xs font-mono uppercase text-zinc-400 tracking-wider mb-2 font-bold">{isAr ? 'خريطة دورة الحياة' : 'Lifecycle State Roadmap'}</div>
                         <div className="flex flex-wrap items-center gap-1.5 md:gap-3 text-xs font-mono text-zinc-400">
-                          <span className="text-gold-pure font-bold">Configure</span>
+                          <span className="text-gold-pure font-bold">{isAr ? 'إعداد' : 'Configure'}</span>
                           <span>→</span>
-                          <span className="text-white">Save Draft</span>
+                          <span className="text-white">{isAr ? 'حفظ مسودة' : 'Save Draft'}</span>
                           <span>→</span>
-                          <span className="text-white">Validate</span>
+                          <span className="text-white">{isAr ? 'تحقق' : 'Validate'}</span>
                           <span>→</span>
-                          <span>Test Connection</span>
+                          <span>{isAr ? 'اختبار الاتصال' : 'Test Connection'}</span>
                           <span>→</span>
-                          <span>Enable</span>
+                          <span>{isAr ? 'تفعيل' : 'Enable'}</span>
                           <span>→</span>
-                          <span>Publish</span>
+                          <span>{isAr ? 'نشر' : 'Publish'}</span>
                         </div>
                       </div>
                     </div>
@@ -9534,14 +9621,14 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'security' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">FORTRESS SHIELD</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">FORTRESS SECURITY COMMAND & THREAT MONITOR</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الحماية' : 'Protection'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الأمان' : 'Security'}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Active Security Metrics</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'مقاييس الأمان النشطة' : 'Active Security Metrics'}</h3>
                   <div className="space-y-3 font-mono text-xs">
                     <div className="flex justify-between p-3 bg-black border border-white/5 rounded-xs">
                       <span className="text-zinc-500">Security Clearance Level:</span>
@@ -9563,15 +9650,15 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs col-span-2 space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Real-time Fortress Security Event Ledger</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'سجل أحداث أمان القلعة في الوقت الفعلي' : 'Real-time Fortress Security Event Ledger'}</h3>
                   <div className="space-y-2 text-xs font-mono text-zinc-400">
                     <div className="p-2 bg-black border border-white/5 rounded-xs flex justify-between">
                       <span className="text-zinc-500">[05:12:01] CSRF Secure Origin Verification:</span>
-                      <span className="text-emerald-400">SUCCESS</span>
+                      <span className="text-emerald-400">{isAr ? 'نجاح' : 'SUCCESS'}</span>
                     </div>
                     <div className="p-2 bg-black border border-white/5 rounded-xs flex justify-between">
                       <span className="text-zinc-500">[04:30:15] TLS 1.3 Secure Socket Handshake:</span>
-                      <span className="text-emerald-400">SUCCESS</span>
+                      <span className="text-emerald-400">{isAr ? 'نجاح' : 'SUCCESS'}</span>
                     </div>
                     <div className="p-2 bg-black border border-white/5 rounded-xs flex justify-between">
                       <span className="text-zinc-500">[03:15:22] Brute Force Login Shield verification:</span>
@@ -9579,7 +9666,7 @@ export default function AdminDashboard({
                     </div>
                     <div className="p-2 bg-black border border-white/5 rounded-xs flex justify-between">
                       <span className="text-zinc-500">[01:00:54] Automated Database Backup Snapshot:</span>
-                      <span className="text-emerald-400">COMPLETED</span>
+                      <span className="text-emerald-400">{isAr ? 'مكتمل' : 'COMPLETED'}</span>
                     </div>
                   </div>
                   <div className="pt-2">
@@ -9603,22 +9690,22 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'rbac' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ROLE SHIELD POLICY</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">ROLE-BASED ACCESS CONTROL SHIELD</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الصلاحيات' : 'Access'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions'}</h2>
               </div>
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Granular Access Level Privileges Matrix</h3>
+                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'مصفوفة صلاحيات مستوى الوصول التفصيلي' : 'Granular Access Level Privileges Matrix'}</h3>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs font-mono">
+                  <table className="w-full text-start border-collapse text-xs font-mono">
                     <thead>
                       <tr className="border-b border-white/10 text-zinc-500 uppercase text-[9px] tracking-wider">
-                        <th className="py-3 px-2">System Privilege Scope</th>
-                        <th className="py-3 px-2 text-center">Owner</th>
-                        <th className="py-3 px-2 text-center">Admin</th>
-                        <th className="py-3 px-2 text-center">Staff Supervisor</th>
-                        <th className="py-3 px-2 text-center">Standard Client</th>
+                        <th className="py-3 px-2">{isAr ? 'نطاق الصلاحية' : 'System Privilege Scope'}</th>
+                        <th className="py-3 px-2 text-center">{isAr ? 'المالك' : 'Owner'}</th>
+                        <th className="py-3 px-2 text-center">{isAr ? 'مسؤول' : 'Admin'}</th>
+                        <th className="py-3 px-2 text-center">{isAr ? 'مشرف موظفين' : 'Staff Supervisor'}</th>
+                        <th className="py-3 px-2 text-center">{isAr ? 'عميل عادي' : 'Standard Client'}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 text-zinc-300">
@@ -9646,33 +9733,33 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'executive_dashboard' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">SOVEREIGN EXECUTIVE CENTER</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">EXECUTIVE BOARDROOM DIRECTIVES</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'الإدارة' : 'Leadership'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'نظرة الإدارة' : 'Executive Overview'}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="p-6 bg-zinc-950 border border-white/5 rounded-xs space-y-4">
-                  <span className="text-[10px] tracking-widest text-zinc-500 uppercase block">Ultimate Gross Revenues</span>
+                  <span className="text-[10px] tracking-widest text-zinc-500 uppercase block">{isAr ? 'إجمالي الإيرادات' : 'Ultimate Gross Revenues'}</span>
                   <span className="text-3xl font-mono text-gold-pure font-bold block">354,200 SAR</span>
                   <span className="text-[9px] text-[#D4AF37] flex items-center gap-1 font-mono">
                     <TrendingUp className="w-3.5 h-3.5" /> +18.4% Month-Over-Month
                   </span>
                 </div>
                 <div className="p-6 bg-zinc-950 border border-white/5 rounded-xs space-y-4">
-                  <span className="text-[10px] tracking-widest text-zinc-500 uppercase block">Total Electronic Volume</span>
+                  <span className="text-[10px] tracking-widest text-zinc-500 uppercase block">{isAr ? 'الحجم الإلكتروني الإجمالي' : 'Total Electronic Volume'}</span>
                   <span className="text-3xl font-mono text-white font-bold block">1,824 Orders</span>
                   <span className="text-[9px] text-zinc-500 block">Across 5 Boutique Pillars</span>
                 </div>
                 <div className="p-6 bg-zinc-950 border border-white/5 rounded-xs space-y-4">
-                  <span className="text-[10px] tracking-widest text-zinc-500 uppercase block">Client Lifetime Value (LTV)</span>
+                  <span className="text-[10px] tracking-widest text-zinc-500 uppercase block">{isAr ? 'القيمة الدائمة للعميل (LTV)' : 'Client Lifetime Value (LTV)'}</span>
                   <span className="text-3xl font-mono text-gold-pure font-bold block">1,135 SAR</span>
-                  <span className="text-[9px] text-zinc-500 block">VIP Segment Leading check yield</span>
+                  <span className="text-[9px] text-zinc-500 block">{isAr ? 'أداء شريحة VIP' : 'VIP Segment Leading check yield'}</span>
                 </div>
               </div>
 
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Strategic Executive Directives Checklist</h3>
+                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'قائمة التوجيهات التنفيذية الاستراتيجية' : 'Strategic Executive Directives Checklist'}</h3>
                 <div className="space-y-3 font-sans text-xs">
                   {[
                     { directive: 'Diversify Sudanese Bakery distribution networks in Riyadh Core Area.', status: 'Active' },
@@ -9690,14 +9777,14 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'bi' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">ENTERPRISE BI ENGINE</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">BUSINESS INTELLIGENCE COHERENCE</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'رؤى الأعمال' : 'Business insights'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'رؤى الأعمال' : 'Business Insights'}</h2>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4 font-sans">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Client Cohort Retention Analysis</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'تحليل احتفاظ cohorts العملاء' : 'Client Cohort Retention Analysis'}</h3>
                   <div className="space-y-4 text-xs font-mono">
                     <div>
                       <div className="flex justify-between text-zinc-400">
@@ -9721,7 +9808,7 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs col-span-2 space-y-4">
-                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Pillar Segment Profitability Ratio</h3>
+                  <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'نسبة ربحية segment الركائز' : 'Pillar Segment Profitability Ratio'}</h3>
                   <div className="h-60 text-xs">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={[
@@ -9750,32 +9837,32 @@ export default function AdminDashboard({
           )}
 
           {activeTab === 'financial' && (
-            <div className="space-y-6 text-left animate-fade-in font-sans">
+            <div className="space-y-6 text-start animate-fade-in font-sans">
               <div className="border-b border-white/5 pb-4">
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">FINANCIAL ANALYSIS</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">FINANCIAL INTELLIGENCE REPORT</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'المالية' : 'Finance'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'المالية' : 'Finance'}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-center font-mono">
                 <div className="p-5 bg-zinc-950 border border-white/5 rounded-xs">
-                  <span className="text-zinc-500 text-[10px] block">GROSS CORPORATE INCOME</span>
+                  <span className="text-zinc-500 text-[10px] block">{isAr ? 'الدخل الإجمالي' : 'GROSS CORPORATE INCOME'}</span>
                   <span className="text-2xl text-white font-bold block mt-2">412,000 SAR</span>
                 </div>
                 <div className="p-5 bg-zinc-950 border border-white/5 rounded-xs">
-                  <span className="text-zinc-500 text-[10px] block">COST OF GOODS SOLD (COGS)</span>
+                  <span className="text-zinc-500 text-[10px] block">{isAr ? 'تكلفة البضاعة المباعة' : 'COST OF GOODS SOLD (COGS)'}</span>
                   <span className="text-2xl text-zinc-400 font-bold block mt-2">128,500 SAR</span>
                 </div>
                 <div className="p-5 bg-zinc-950 border border-white/5 rounded-xs">
-                  <span className="text-zinc-500 text-[10px] block">ACQUISITION CAC (AVERAGE)</span>
+                  <span className="text-zinc-500 text-[10px] block">{isAr ? 'تكلفة الاكتساب (CAC)' : 'ACQUISITION CAC (AVERAGE)'}</span>
                   <span className="text-2xl text-gold-pure font-bold block mt-2">48 SAR</span>
                 </div>
                 <div className="p-5 bg-zinc-950 border border-white/10 rounded-xs">
-                  <span className="text-gold-pure text-[10px] block">NET OPERATIONS EBITDA</span>
+                  <span className="text-gold-pure text-[10px] block">{isAr ? 'EBITDA' : 'NET OPERATIONS EBITDA'}</span>
                   <span className="text-2xl text-emerald-400 font-bold block mt-2">283,500 SAR</span>
                 </div>
               </div>
 
               <div className="bg-zinc-950 border border-white/5 p-6 rounded-xs space-y-4">
-                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">Monthly Cashflow Yield & Spend Distribution</h3>
+                <h3 className="text-white text-xs font-display uppercase tracking-widest border-b border-white/5 pb-2">{isAr ? 'عائد التدفق النقدي الشهري وتوزيع الإنفاق' : 'Monthly Cashflow Yield & Spend Distribution'}</h3>
                 <div className="h-60 text-xs">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={[
@@ -9817,8 +9904,8 @@ export default function AdminDashboard({
           {activeTab === 'health' && (
             <div className="space-y-6 animate-fade-in">
               <div>
-                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">LIVE TELEMETRY</span>
-                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">ENTERPRISE SYSTEM HEALTH MONITOR</h2>
+                <span className="text-[9px] tracking-[0.4em] text-gold-pure uppercase font-mono block mb-1">{isAr ? 'مراقبة مباشرة' : 'Live status'}</span>
+                <h2 className="text-xl font-bold tracking-widest font-display uppercase text-white">{isAr ? 'صحة النظام' : 'System Health'}</h2>
               </div>
               <EnterpriseHealthMonitor />
             </div>
@@ -9865,23 +9952,23 @@ export default function AdminDashboard({
         {/* Bulk Category Update Modal */}
         {isBulkCategoryModalOpen && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-left">
-              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">Bulk Update Category</h3>
+            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-start">
+              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">{isAr ? 'تحديث تصنيف جماعي' : 'Bulk Update Category'}</h3>
               <p className="text-zinc-400 text-xs mb-6 font-sans">Select the target category division for the <span className="text-white font-bold">{selectedProductIds.length}</span> selected items.</p>
               
               <div className="space-y-4">
                 <div>
-                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">Category Division</label>
+                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">{isAr ? 'تقسيم الفئة' : 'Category Division'}</label>
                   <select
                     value={bulkCategoryInput}
                     onChange={(e) => setBulkCategoryInput(e.target.value)}
                     className="w-full bg-black border border-white/10 text-white p-3 rounded-xs outline-none focus:border-gold-pure text-xs cursor-pointer"
                   >
-                    <option value="coffee">Coffee Cafe</option>
-                    <option value="bakery">Bakery Heritage</option>
-                    <option value="market">Organic Market</option>
-                    <option value="fashion">Premium Toob</option>
-                    <option value="thobes">Luxury Thobes</option>
+                    <option value="coffee">{isAr ? 'مقهى القهوة' : 'Coffee Cafe'}</option>
+                    <option value="bakery">{isAr ? 'مخبز تراثي' : 'Bakery Heritage'}</option>
+                    <option value="market">{isAr ? 'سوق عضوي' : 'Organic Market'}</option>
+                    <option value="fashion">{isAr ? 'توب فاخر' : 'Premium Toob'}</option>
+                    <option value="thobes">{isAr ? 'ثياب فاخرة' : 'Luxury Thobes'}</option>
                   </select>
                 </div>
               </div>
@@ -9907,16 +9994,16 @@ export default function AdminDashboard({
         {/* Bulk Brand Update Modal */}
         {isBulkBrandModalOpen && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-left">
-              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">Bulk Update Brand</h3>
+            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-start">
+              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">{isAr ? 'تحديث علامة تجارية جماعية' : 'Bulk Update Brand'}</h3>
               <p className="text-zinc-400 text-xs mb-6 font-sans">Specify the corporate brand designation for the <span className="text-white font-bold">{selectedProductIds.length}</span> selected artisanal items.</p>
               
               <div className="space-y-4">
                 <div>
-                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">New Brand Name</label>
+                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">{isAr ? 'اسم العلامة الجديدة' : 'New Brand Name'}</label>
                   <input
                     type="text"
-                    placeholder="Enter brand name..."
+                    placeholder={isAr ? 'أدخل اسم العلامة...' : 'Enter brand name...'}
                     value={bulkBrandInput}
                     onChange={(e) => setBulkBrandInput(e.target.value)}
                     className="w-full bg-black border border-white/10 text-white p-3 rounded-xs outline-none focus:border-gold-pure text-xs"
@@ -9946,15 +10033,15 @@ export default function AdminDashboard({
         {/* Add Category Modal */}
         {isAddCategoryModalOpen && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-left">
-              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">Register New Category</h3>
+            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-start">
+              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">{isAr ? 'تسجيل تصنيف جديد' : 'Register New Category'}</h3>
               
               <div className="space-y-4">
                 <div>
-                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">Category Name</label>
+                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">{isAr ? 'اسم الفئة' : 'Category Name'}</label>
                   <input
                     type="text"
-                    placeholder="e.g. Specialty Beans, Luxury Oudh"
+                    placeholder={isAr ? 'مثال: حبوب مميزة، عود فاخر' : 'e.g. Specialty Beans, Luxury Oudh'}
                     value={addCategoryName}
                     onChange={(e) => setAddCategoryName(e.target.value)}
                     className="w-full bg-black border border-white/10 text-white p-3 rounded-xs outline-none focus:border-gold-pure text-xs"
@@ -9962,9 +10049,9 @@ export default function AdminDashboard({
                   />
                 </div>
                 <div>
-                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">Description</label>
+                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">{isAr ? 'الوصف' : 'Description'}</label>
                   <textarea
-                    placeholder="Brief description of the category focus..."
+                    placeholder={isAr ? 'وصف موجز لتركيز الفئة...' : 'Brief description of the category focus...'}
                     value={addCategoryDesc}
                     onChange={(e) => setAddCategoryDesc(e.target.value)}
                     className="w-full bg-black border border-white/10 text-white p-3 rounded-xs outline-none focus:border-gold-pure text-xs h-24 resize-none"
@@ -9993,15 +10080,15 @@ export default function AdminDashboard({
         {/* Add Brand Modal */}
         {isAddBrandModalOpen && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-left">
-              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">Register New Brand</h3>
+            <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-md shadow-2xl animate-fade-in text-start">
+              <h3 className="text-white text-lg font-display uppercase tracking-widest border-b border-white/10 pb-3 mb-5">{isAr ? 'تسجيل علامة تجارية جديدة' : 'Register New Brand'}</h3>
               
               <div className="space-y-4">
                 <div>
-                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">Brand Name</label>
+                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">{isAr ? 'اسم العلامة' : 'Brand Name'}</label>
                   <input
                     type="text"
-                    placeholder="e.g. Al Zoal Heritage, Royal Sudanese"
+                    placeholder={isAr ? 'مثال: تراث ال زول، سوداني ملكي' : 'e.g. Al Zoal Heritage, Royal Sudanese'}
                     value={addBrandName}
                     onChange={(e) => setAddBrandName(e.target.value)}
                     className="w-full bg-black border border-white/10 text-white p-3 rounded-xs outline-none focus:border-gold-pure text-xs"
@@ -10009,9 +10096,9 @@ export default function AdminDashboard({
                   />
                 </div>
                 <div>
-                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">Brand Description</label>
+                  <label className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block mb-2">{isAr ? 'وصف العلامة' : 'Brand Description'}</label>
                   <textarea
-                    placeholder="Strategic partner description..."
+                    placeholder={isAr ? 'وصف الشريك الاستراتيجي...' : 'Strategic partner description...'}
                     value={addBrandDesc}
                     onChange={(e) => setAddBrandDesc(e.target.value)}
                     className="w-full bg-black border border-white/10 text-white p-3 rounded-xs outline-none focus:border-gold-pure text-xs h-24 resize-none"
@@ -10043,7 +10130,7 @@ export default function AdminDashboard({
             <div className="bg-zinc-950 border border-white/10 p-6 rounded-xs w-full max-w-4xl max-h-[85vh] shadow-2xl animate-fade-in flex flex-col">
               <div className="p-4 border-b border-white/10 flex items-center justify-between">
                 <div>
-                  <h3 className="text-white text-lg font-display uppercase tracking-widest">Import Data Preview</h3>
+                  <h3 className="text-white text-lg font-display uppercase tracking-widest">{isAr ? 'معاينة بيانات الاستيراد' : 'Import Data Preview'}</h3>
                   <p className="text-zinc-500 text-[10px] font-mono uppercase mt-1">File: {importFileName}</p>
                 </div>
                 <button onClick={() => setImportPreviewData(null)} className="text-zinc-500 hover:text-white transition-colors">
@@ -10054,20 +10141,20 @@ export default function AdminDashboard({
               <div className="flex-1 overflow-auto p-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
                   <div className="bg-black/40 border border-white/5 p-3 rounded-xs">
-                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">Total Rows</span>
+                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">{isAr ? 'إجمالي الصفوف' : 'Total Rows'}</span>
                     <span className="text-xl font-bold text-white">{importSuccessCount + importFailureCount}</span>
                   </div>
                   <div className="bg-black/40 border border-green-500/20 p-3 rounded-xs">
-                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">Valid Records</span>
+                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">{isAr ? 'سجلات صالحة' : 'Valid Records'}</span>
                     <span className="text-xl font-bold text-green-400">{importSuccessCount}</span>
                   </div>
                   <div className="bg-black/40 border border-red-500/20 p-3 rounded-xs">
-                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">Invalid Rows</span>
+                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">{isAr ? 'صفوف غير صالحة' : 'Invalid Rows'}</span>
                     <span className="text-xl font-bold text-red-400">{importFailureCount}</span>
                   </div>
                   <div className="bg-black/40 border border-white/5 p-3 rounded-xs">
-                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">Target Action</span>
-                    <span className="text-xs font-bold text-gold-pure uppercase">Bulk Insert</span>
+                    <span className="text-[9px] text-zinc-500 font-mono uppercase block mb-1">{isAr ? 'الإجراء المستهدف' : 'Target Action'}</span>
+                    <span className="text-xs font-bold text-gold-pure uppercase">{isAr ? 'إدراج مجمّع' : 'Bulk Insert'}</span>
                   </div>
                 </div>
 
@@ -10087,14 +10174,14 @@ export default function AdminDashboard({
                 )}
 
                 <div className="overflow-x-auto border border-white/5 rounded-xs">
-                  <table className="w-full text-left text-[10px] font-mono">
+                  <table className="w-full text-start text-[10px] font-mono">
                     <thead className="bg-white/5 text-zinc-500 uppercase tracking-widest">
                       <tr>
-                        <th className="p-3">Product Name</th>
+                        <th className="p-3">{isAr ? 'اسم المنتج' : 'Product Name'}</th>
                         <th className="p-3">SKU</th>
-                        <th className="p-3">Category</th>
-                        <th className="p-3">Price</th>
-                        <th className="p-3">Stock</th>
+                        <th className="p-3">{isAr ? 'التصنيف' : 'Category'}</th>
+                        <th className="p-3">{isAr ? 'السعر' : 'Price'}</th>
+                        <th className="p-3">{isAr ? 'المخزون' : 'Stock'}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
