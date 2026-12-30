@@ -48,6 +48,15 @@ export default React.memo(function Navbar({
   connectionStatus = 'connected',
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
   const [isScrolled, setIsScrolled] = React.useState(false);
   const { t, i18n } = useTranslation();
   const { settings } = useBranding();
@@ -195,10 +204,10 @@ export default React.memo(function Navbar({
                   {link.name}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 left-0 h-[1px] w-full origin-left scale-x-0 bg-[#D4AF37]/70 transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 rtl:origin-right"
+                    className="pointer-events-none absolute bottom-0 start-0 h-[1px] w-full origin-left scale-x-0 bg-[#D4AF37]/70 transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 rtl:origin-right"
                   />
                   {isActive && (
-                    <span className="absolute bottom-0 left-0 w-full h-[1px] bg-[#D4AF37]" />
+                    <span className="absolute bottom-0 start-0 w-full h-[1px] bg-[#D4AF37]" />
                   )}
                 </button>
               );
@@ -211,7 +220,7 @@ export default React.memo(function Navbar({
             {/* Language Switcher */}
             <button
               onClick={() => changeLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
-              className="flex items-center gap-1.5 text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold ml-4 rtl:mr-4 rtl:ml-0"
+              className="flex items-center gap-1.5 min-h-[44px] text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold"
               title={i18n.language === 'ar' ? 'English' : 'العربية'}
               aria-label="Switch Language"
             >
@@ -310,7 +319,7 @@ export default React.memo(function Navbar({
               </button>
 
               {currentUser && (
-                <div className="absolute right-0 top-full mt-1 w-64 bg-zinc-950 border border-white/10 rounded-xs shadow-[0_12px_40px_rgba(0,0,0,0.95)] opacity-0 pointer-events-none group-hover/nav-profile:opacity-100 group-hover/nav-profile:pointer-events-auto transition-all duration-300 z-50 p-3">
+                <div className="absolute end-0 top-full mt-1 w-64 bg-zinc-950 border border-white/10 rounded-xs shadow-[0_12px_40px_rgba(0,0,0,0.95)] opacity-0 pointer-events-none group-hover/nav-profile:opacity-100 group-hover/nav-profile:pointer-events-auto transition-all duration-300 z-50 p-3">
                   {/* User Header & Account Status */}
                   <div className="p-2 border-b border-white/5 text-start mb-2 space-y-1">
                     <div className="flex items-center gap-2">
@@ -534,7 +543,7 @@ export default React.memo(function Navbar({
                   setMobileMenuOpen(false);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`block w-full text-start text-xs uppercase tracking-widest py-2.5 ${
+                className={`flex w-full min-h-[44px] items-center text-start text-xs uppercase tracking-widest py-2.5 ${
                   isActive ? 'text-gold-pure' : 'text-zinc-400'
                 }`}
               >
@@ -568,7 +577,7 @@ export default React.memo(function Navbar({
                   }
                   setMobileMenuOpen(false);
                 }}
-                className="text-xs uppercase tracking-wider text-zinc-400 hover:text-gold-pure flex items-center gap-1 cursor-pointer"
+                className="text-xs uppercase tracking-wider text-zinc-400 hover:text-gold-pure flex items-center gap-1 cursor-pointer min-h-[44px]"
               >
                 <User className="w-4 h-4" /> {t('nav.account')}
               </button>
@@ -580,7 +589,7 @@ export default React.memo(function Navbar({
                 changeLanguage(i18n.language === 'ar' ? 'en' : 'ar');
                 setMobileMenuOpen(false);
               }}
-              className="flex items-center gap-1.5 text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold ml-4 rtl:mr-4 rtl:ml-0"
+              className="flex items-center gap-1.5 min-h-[44px] text-zinc-400 hover:text-[#D4AF37] transition-colors duration-300 cursor-pointer text-[10px] tracking-widest font-semibold"
               title={i18n.language === 'ar' ? 'English' : 'العربية'}
               aria-label="Switch Language"
             >
