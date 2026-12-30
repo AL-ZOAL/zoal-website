@@ -50,7 +50,7 @@ test('swipe action respects threshold and direction', () => {
 });
 
 test('autoplay advances after the configured interval (source uses AUTOPLAY_INTERVAL_MS)', () => {
-  assert.equal(AUTOPLAY_INTERVAL_MS, 3800);
+  assert.equal(AUTOPLAY_INTERVAL_MS, 5000);
   assert.match(carouselSource, /setInterval\(\(\) => \{\s*\n\s*goNext\(\);/);
   assert.match(carouselSource, /AUTOPLAY_INTERVAL_MS/);
 });

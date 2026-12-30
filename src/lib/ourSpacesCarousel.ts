@@ -2,7 +2,7 @@
 // Kept separate so the navigation/positioning logic can be unit tested
 // without a DOM or React rendering environment.
 
-export const AUTOPLAY_INTERVAL_MS = 3800;
+export const AUTOPLAY_INTERVAL_MS = 5000;
 export const SWIPE_THRESHOLD_PX = 40;
 
 export function goNextIndex(prev: number, count: number): number {
