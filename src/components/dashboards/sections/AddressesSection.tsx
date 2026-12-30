@@ -1,16 +1,38 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { useDashboard } from '../DashboardContext'
+import { motion, AnimatePresence } from 'motion/react';
+import { useDashboard } from '../DashboardContext';
 import { AddressSection } from '../../AddressSection';
+import { formatCurrency } from '../../../utils';
+import { formatPhone } from '../../../lib/accountFormat';
 
 export default function AddressesSection() {
   const ctx = useDashboard();
   const {
   currentUser,
-  customerSubTab,
   isAr,
+  formatPhone,
   onUpdateCurrentUser,
+  setCurrentPage,
+  setBrandedAddressKey,
+  setBrandedAddressLabel,
+  setBrandedAddressTabLabel,
+  setBrandedAddressToastTitle,
+  setAddressValidationError,
+  setAddressValidationKey,
+  addressValidationError,
+  addressValidationKey,
+  validateBrandedAddress,
+  validateBrandedAddressError,
+  setAddressValidating,
+  addressValidating,
+  savingAddress,
+  setSavingAddress,
+  attemptSaveAddress,
+  brandedAddressKey,
+  brandedAddressLabel,
+  brandedAddressTabLabel,
+  brandedAddressToastTitle,
 } = ctx;
+  if (customerSubTab !== 'addresses') return null;
   return (
                     <motion.div
                       key="addresses-tab"

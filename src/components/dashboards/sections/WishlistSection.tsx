@@ -1,29 +1,23 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { useDashboard } from '../DashboardContext'
-import { Bookmark, Search, Loader2 } from 'lucide-react';
-import { SafeImage } from '../../../imageRegistry';
+import { motion, AnimatePresence } from 'motion/react';
+import { useDashboard } from '../DashboardContext';
+import { Bell, X, Check, Heart } from 'lucide-react';
 import { formatCurrency } from '../../../utils';
+import { customerStatusLabel, formatAccountDate } from '../../../lib/accountFormat';
 
 export default function WishlistSection() {
   const ctx = useDashboard();
   const {
-  allProducts,
-  customerSubTab,
-  formatCurrency,
   isAr,
-  onAddToCart,
-  onToggleWishlist,
   setCurrentPage,
-  setWishlistActionError,
-  setWishlistAddingId,
   setWishlistSearch,
-  t,
+  setWishlistAddingId,
+  setWishlistActionError,
   wishlist,
-  wishlistActionError,
   wishlistAddingId,
+  wishlistActionError,
   wishlistSearch,
 } = ctx;
+  if (customerSubTab !== 'wishlist') return null;
   return (
                     <motion.div
                       key="wishlist-tab"

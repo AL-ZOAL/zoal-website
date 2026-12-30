@@ -1,17 +1,20 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { useDashboard } from '../DashboardContext'
+import { motion, AnimatePresence } from 'motion/react';
+import { useDashboard } from '../DashboardContext';
 import { AccountSettingsSection } from '../../AccountSettingsSection';
+import { formatCurrency } from '../../../utils';
+import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
 
 export default function SettingsSection() {
   const ctx = useDashboard();
   const {
   currentUser,
-  customerSubTab,
   isAr,
-  onUpdateCurrentUser,
-  settings,
+  formatAccountDate,
+  formatCurrency,
+  customerStatusLabel,
+  setCurrentPage,
 } = ctx;
+  if (customerSubTab !== 'settings') return null;
   return (
                     <motion.div
                       key="settings-tab"

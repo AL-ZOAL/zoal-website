@@ -1,5 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
 import { Bell, X, Check } from 'lucide-react';
 import { formatAccountDate } from '../../../lib/accountFormat';
@@ -8,10 +7,8 @@ export default function NotificationsSection() {
   const ctx = useDashboard();
   const {
   activeNotificationEngine,
-  customerSubTab,
   formatAccountDate,
   isAr,
-  orders,
   setCurrentPage,
 } = ctx;
   return (

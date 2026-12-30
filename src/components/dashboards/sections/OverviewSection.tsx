@@ -1,6 +1,6 @@
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
-import { Star, ArrowUpRight, Sparkles, Bell, ClipboardList, ChevronRight, AlertCircle, Camera, Heart } from 'lucide-react';
+import { Star, ArrowUpRight, Sparkles, Bell, ClipboardList, ChevronRight, Camera, Heart } from 'lucide-react';
 import { formatCurrency } from '../../../utils';
 import { customerStatusLabel, formatAccountDate } from '../../../lib/accountFormat';
 
@@ -10,18 +10,13 @@ export default function OverviewSection() {
   activeNotificationEngine,
   currentUser,
   customerOrders,
-  customerOrdersError,
-  customerOrdersLoading,
   customerReviews,
   customerStatusLabel,
-  customerSubTab,
   formatAccountDate,
   formatCurrency,
   isAr,
   orders,
   setCurrentPage,
-  setCustomerOrdersRetryKey,
-  setCustomerSubTab,
   setSelectedOrder,
   t,
   wishlist,

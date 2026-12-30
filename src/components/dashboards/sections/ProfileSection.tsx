@@ -1,21 +1,22 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
-import { formatPhone } from '../../../lib/accountFormat';
+import { Camera, Check, Mail } from 'lucide-react';
+import { formatCurrency } from '../../../utils';
+import { customerStatusLabel, formatAccountDate, formatPhone, formatMemberSince } from '../../../lib/accountFormat';
 
 export default function ProfileSection() {
   const ctx = useDashboard();
   const {
   currentUser,
-  customerOrders,
-  customerOrdersLoading,
-  customerSubTab,
-  formatMemberSince,
-  formatPhone,
   isAr,
+  formatAccountDate,
+  formatCurrency,
+  customerStatusLabel,
+  formatMemberSince,
+  t,
   setCustomerSubTab,
-  settings,
 } = ctx;
+  if (customerSubTab !== 'profile') return null;
   return (
                     <motion.div
                       key="profile-tab"

@@ -1,31 +1,29 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { useDashboard } from '../DashboardContext'
-import { Star } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { useDashboard } from '../DashboardContext';
+import { Star, Camera } from 'lucide-react';
 import { dispatchNotification } from '../../../lib/notificationDispatcher';
+import { formatCurrency } from '../../../utils';
+import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
 
 export default function ReviewsSection() {
   const ctx = useDashboard();
   const {
-  allProducts,
-  customerOrders,
   customerReviews,
-  customerSubTab,
-  editingReviewId,
   isAr,
-  orders,
-  setCustomerReviews,
-  setCustomerSubTab,
   setEditingReviewId,
-  t,
+  setCustomerReviews,
+  dispatchNotification,
+  currentUser,
+  formatAccountDate,
 } = ctx;
+  if (customerSubTab !== 'reviews') return null;
   return (
                     <motion.div
                       key="reviews-tab"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-start animate-fade-in"
+                      className="space-y-6 text-left animate-fade-in"
                     >
                       {/* Page Header */}
                       <div className="space-y-1">
@@ -326,7 +324,7 @@ export default function ReviewsSection() {
                         ) : (
                           <div className="space-y-4">
                             {customerReviews.map((rev) => (
-                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-start">
+                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-left ltr:text-left rtl:text-right">
                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                   <div className="flex items-center gap-3">
                                     <img 
@@ -352,7 +350,7 @@ export default function ReviewsSection() {
                                   <span className="text-zinc-500 font-mono text-[10px]">{rev.date}</span>
                                 </div>
 
-                                <p className="text-zinc-300 text-xs font-sans leading-relaxed ps-13">{rev.comment}</p>
+                                <p className="text-zinc-300 text-xs font-sans leading-relaxed rtl:pr-13 ltr:pl-13">{rev.comment}</p>
 
                                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
                                   <button

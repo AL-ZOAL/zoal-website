@@ -1,16 +1,14 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { useDashboard } from '../DashboardContext'
+import { motion, AnimatePresence } from 'motion/react';
+import { useDashboard } from '../DashboardContext';
 import TrackOrder from '../../TrackOrder';
 
 export default function TrackSection() {
   const ctx = useDashboard();
   const {
   customerOrders,
-  customerSubTab,
-  orders,
   setCurrentPage,
 } = ctx;
+  if (customerSubTab !== 'track') return null;
   return (
                     <motion.div
                       key="track-tab"
