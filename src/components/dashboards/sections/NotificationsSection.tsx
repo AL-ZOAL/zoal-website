@@ -1,144 +1,29 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import {
-  User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
-  MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
-  Clock, CreditCard, X, Gift, ClipboardList, Check, Mail, PackageCheck, LogOut,
-  Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
-  Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle
-} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
+import { Bell, X, Check, ClipboardList, Heart, Camera, CheckCircle, AlertCircle, Loader2, Search, Bookmark } from 'lucide-react';
+import { formatAccountDate } from '../../../lib/accountFormat';
 import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
+import { formatPhone, customerStatusLabel } from '../../../lib/accountFormat';
 
 export default function NotificationsSection() {
   const ctx = useDashboard();
   const {
-SupabaseStoragePanel,
-activeDashboardTab,
-activeNotificationEngine,
-allProducts,
-authoritativeCustomerOrders,
-brandName,
-copiedSchema,
-currentPage,
-currentUser,
-customerOrders,
-customerOrdersError,
-customerOrdersLoading,
-customerOrdersRetryKey,
-customerReviews,
-customerStatusLabel,
-customerSubTab,
-deliveryZones,
-editingReviewId,
-fallbackNotificationEngine,
-fetchSupabaseStatus,
-fetchingStatus,
-formatAccountDate,
-formatCurrency,
-formatMemberSince,
-formatPhone,
-groupMetrics,
-handleCopySchema,
-handleSyncData,
-i18n,
-initialSubTab,
-inventoryStatusList,
-isAr,
-memberSinceFormatter,
-notificationEngine,
-onAddToCart,
-onLogout,
-onOpenNotifications,
-onSelectProduct,
-onToggleWishlist,
-onUpdateCurrentUser,
-onUpdateDeliveryZones,
-onUpdateOrderStatus,
-orderSearch,
-orderStatusFilter,
-orders,
-prefersReducedMotion,
-returnsConfig,
-selectedBranchFilter,
-selectedDetailedOrder,
-selectedInvoice,
-selectedOrder,
-selectedStaffOrder,
-setActiveDashboardTab,
-setAuthModalOpen,
-setAuthoritativeCustomerOrders,
-setCurrentPage,
-setCustomerOrdersError,
-setCustomerOrdersLoading,
-setCustomerOrdersRetryKey,
-setCustomerReviews,
-setCustomerSubTab,
-setEditingReviewId,
-setLocalReturnsConfig,
-setLocalShippingConfig,
-setOrderSearch,
-setOrderStatusFilter,
-setOrders,
-setSelectedBranchFilter,
-setSelectedDetailedOrder,
-setSelectedInvoice,
-setSelectedOrder,
-setSelectedStaffOrder,
-setSidebarOpen,
-setStaffCustomerSearch,
-setStaffDutyStatus,
-setStaffInventoryFilter,
-setStaffLogs,
-setStaffNotificationFilter,
-setStaffNotificationSearch,
-setStaffOrderSearch,
-setStaffOrderStatusFilter,
-setStaffProductCategoryFilter,
-setStaffProductSearch,
-setStaffSidebarOpen,
-setStaffSubTab,
-setWishlistActionError,
-setWishlistAddingId,
-setWishlistSearch,
-settings,
-shippingConfig,
-sidebarGroups,
-sidebarOpen,
-staffCustomerSearch,
-staffDutyStatus,
-staffInventoryFilter,
-staffLogs,
-staffNotificationFilter,
-staffNotificationSearch,
-staffOrderSearch,
-staffOrderStatusFilter,
-staffProductCategoryFilter,
-staffProductSearch,
-staffSidebarOpen,
-staffSubTab,
-supabaseStatus,
-syncError,
-syncResult,
-syncingData,
-t,
-uniqueCustomers,
-userRole,
-userWishlistProducts,
-wishlist,
-wishlistActionError,
-wishlistAddingId,
-wishlistSearch
-  } = ctx;
-  if (customerSubTab !== 'notifications') return null;
+  activeNotificationEngine,
+  formatAccountDate,
+  isAr,
+  setCurrentPage,
+  customerSubTab,
+  formatCurrency,
+  formatPhone,
+  customerStatusLabel,
+} = ctx;
   return (
                     <motion.div
                       key="notifications-tab"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left"
+                      className="space-y-6 text-start"
                     >
                       <div className="space-y-1">
                         <h3 className="text-white text-base font-display font-bold uppercase tracking-wider flex items-center gap-2">
@@ -192,10 +77,10 @@ wishlistSearch
                                 key={notif.id}
                                 onClick={() => activeNotificationEngine.markAsRead(notif.id)}
                                 className={`p-4 flex items-start justify-between gap-4 cursor-pointer transition-colors ${
-                                  !notif.read ? 'bg-[#D4AF37]/[0.03] border-l-2 border-[#D4AF37]' : 'opacity-60'
+                                  !notif.read ? 'bg-[#D4AF37]/[0.03] border-s-2 border-[#D4AF37]' : 'opacity-60'
                                 }`}
                               >
-                                <div className="space-y-1 text-left">
+                                <div className="space-y-1 text-start">
                                   <div className="flex items-center gap-2">
                                     {!notif.read && <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />}
                                     <h4 className="text-white font-semibold text-xs font-sans uppercase tracking-wide">{notif.title}</h4>
