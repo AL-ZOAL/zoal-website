@@ -1,6 +1,27 @@
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
-import EnterpriseOrderManagement from '../../EnterpriseOrderManagement';
+import { Bell, X, Check, ClipboardList, Heart, Camera, CheckCircle, AlertCircle, Loader2, Search, Bookmark } from 'lucide-react';
+import { EnterpriseOrderManagement } from '../../EnterpriseOrderManagement';
+import { MobileWishlistDrawer } from '../../../wrappers/MobileWishlistDrawer';
+import { SafeImage } from '../../../imageRegistry';
+import { dispatchNotification } from '../../../lib/notificationDispatcher';
+import { WishlistPage } from '../../WishlistPage';
+import { CustomerInvoices } from '../../CustomerInvoices';
+import { AddressSection } from '../../AddressSection';
+import { SavedAddresses } from '../../SavedAddresses';
+import { TrackOrder } from '../../TrackOrder';
+import { CustomerSupport } from '../../CustomerSupport';
+import { ReviewsSection } from '../sections/ReviewsSection';
+import { SettingsSection } from '../sections/SettingsSection';
+import { NotificationsSection } from '../sections/NotificationsSection';
+import { OverviewSection } from '../sections/OverviewSection';
+import { TrackSection } from '../sections/TrackSection';
+import { WishlistSection } from '../sections/WishlistSection';
+import { AddressesSection } from '../sections/AddressesSection';
+import { ProfileSection } from '../sections/ProfileSection';
+import { formatCurrency } from '../../../utils';
+import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
 
 export default function OrdersSection() {
   const ctx = useDashboard();

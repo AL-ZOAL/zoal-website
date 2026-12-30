@@ -7,11 +7,14 @@ import { customerStatusLabel, formatAccountDate, formatPhone, formatMemberSince 
 export default function ProfileSection() {
   const ctx = useDashboard();
   const {
+  customerSubTab,
   currentUser,
   isAr,
   formatAccountDate,
   formatCurrency,
   customerStatusLabel,
+  customerOrders,
+  customerOrdersLoading,
   formatMemberSince,
   t,
   setCustomerSubTab,

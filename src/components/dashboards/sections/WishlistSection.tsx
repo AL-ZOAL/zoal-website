@@ -16,6 +16,12 @@ export default function WishlistSection() {
   wishlistAddingId,
   wishlistActionError,
   wishlistSearch,
+  onAddToCart,
+  onToggleWishlist,
+  allProducts,
+  t,
+  SafeImage,
+  Loader2,
 } = ctx;
   if (customerSubTab !== 'wishlist') return null;
   return (

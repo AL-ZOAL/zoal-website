@@ -1,8 +1,11 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
-import { Star, ArrowUpRight, Sparkles, Bell, ClipboardList, ChevronRight, Camera, Heart } from 'lucide-react';
+import { Star, ArrowUpRight, Sparkles, Bell, ClipboardList, ChevronRight, Camera, Heart, AlertCircle } from 'lucide-react';
 import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate } from '../../../lib/accountFormat';
+import { customerStatusLabel, formatAccountDate, formatWishlistPhrase } from '../../../lib/accountFormat';
+import { dispatchNotification } from '../../../lib/notificationDispatcher';
+import { SafeImage } from '../../../imageRegistry';
+import { MobileWishlistDrawer } from '../../../wrappers/MobileWishlistDrawer';
 
 export default function OverviewSection() {
   const ctx = useDashboard();
@@ -10,16 +13,34 @@ export default function OverviewSection() {
   activeNotificationEngine,
   currentUser,
   customerOrders,
+  customerOrdersLoading,
+  customerOrdersError,
   customerReviews,
   customerStatusLabel,
+  customerSubTab,
   formatAccountDate,
   formatCurrency,
   isAr,
   orders,
   setCurrentPage,
+  setCustomerOrdersRetryKey,
+  setCustomerSubTab,
   setSelectedOrder,
   t,
   wishlist,
+  dispatchNotification,
+  onAddToCart,
+  onToggleWishlist,
+  SafeImage,
+  MobileWishlistDrawer,
+  setWishlistSearch,
+  setWishlistAddingId,
+  setWishlistActionError,
+  wishlistSearch,
+  wishlistAddingId,
+  wishlistActionError,
+  allProducts,
+  Loader2,
 } = ctx;
   return (
                     <motion.div

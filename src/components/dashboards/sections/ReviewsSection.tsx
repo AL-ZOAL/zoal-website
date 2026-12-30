@@ -1,7 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useDashboard } from '../DashboardContext';
 import { Star, Camera } from 'lucide-react';
-import { dispatchNotification } from '../../../lib/notificationDispatcher';
 import { formatCurrency } from '../../../utils';
 import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
 
@@ -12,7 +11,6 @@ export default function ReviewsSection() {
   isAr,
   setEditingReviewId,
   setCustomerReviews,
-  dispatchNotification,
   currentUser,
   formatAccountDate,
 } = ctx;
