@@ -1,148 +1,43 @@
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import {
-  User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
-  MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
-  Clock, CreditCard, X, Gift, ClipboardList, Check, Mail, PackageCheck, LogOut,
-  Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
-  Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle
-} from 'lucide-react';
 import { useDashboard } from '../DashboardContext';
+import { Star, ArrowUpRight, Sparkles, Bell, ClipboardList, ChevronRight, AlertCircle, Camera, Heart } from 'lucide-react';
 import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
+import { customerStatusLabel, formatAccountDate } from '../../../lib/accountFormat';
 
 export default function OverviewSection() {
   const ctx = useDashboard();
   const {
-SupabaseStoragePanel,
-activeDashboardTab,
-activeNotificationEngine,
-allProducts,
-authoritativeCustomerOrders,
-brandName,
-copiedSchema,
-currentPage,
-currentUser,
-customerOrders,
-customerOrdersError,
-customerOrdersLoading,
-customerOrdersRetryKey,
-customerReviews,
-customerStatusLabel,
-customerSubTab,
-deliveryZones,
-editingReviewId,
-fallbackNotificationEngine,
-fetchSupabaseStatus,
-fetchingStatus,
-formatAccountDate,
-formatCurrency,
-formatMemberSince,
-formatPhone,
-groupMetrics,
-handleCopySchema,
-handleSyncData,
-i18n,
-initialSubTab,
-inventoryStatusList,
-isAr,
-memberSinceFormatter,
-notificationEngine,
-onAddToCart,
-onLogout,
-onOpenNotifications,
-onSelectProduct,
-onToggleWishlist,
-onUpdateCurrentUser,
-onUpdateDeliveryZones,
-onUpdateOrderStatus,
-orderSearch,
-orderStatusFilter,
-orders,
-prefersReducedMotion,
-returnsConfig,
-selectedBranchFilter,
-selectedDetailedOrder,
-selectedInvoice,
-selectedOrder,
-selectedStaffOrder,
-setActiveDashboardTab,
-setAuthModalOpen,
-setAuthoritativeCustomerOrders,
-setCurrentPage,
-setCustomerOrdersError,
-setCustomerOrdersLoading,
-setCustomerOrdersRetryKey,
-setCustomerReviews,
-setCustomerSubTab,
-setEditingReviewId,
-setLocalReturnsConfig,
-setLocalShippingConfig,
-setOrderSearch,
-setOrderStatusFilter,
-setOrders,
-setSelectedBranchFilter,
-setSelectedDetailedOrder,
-setSelectedInvoice,
-setSelectedOrder,
-setSelectedStaffOrder,
-setSidebarOpen,
-setStaffCustomerSearch,
-setStaffDutyStatus,
-setStaffInventoryFilter,
-setStaffLogs,
-setStaffNotificationFilter,
-setStaffNotificationSearch,
-setStaffOrderSearch,
-setStaffOrderStatusFilter,
-setStaffProductCategoryFilter,
-setStaffProductSearch,
-setStaffSidebarOpen,
-setStaffSubTab,
-setWishlistActionError,
-setWishlistAddingId,
-setWishlistSearch,
-settings,
-shippingConfig,
-sidebarGroups,
-sidebarOpen,
-staffCustomerSearch,
-staffDutyStatus,
-staffInventoryFilter,
-staffLogs,
-staffNotificationFilter,
-staffNotificationSearch,
-staffOrderSearch,
-staffOrderStatusFilter,
-staffProductCategoryFilter,
-staffProductSearch,
-staffSidebarOpen,
-staffSubTab,
-supabaseStatus,
-syncError,
-syncResult,
-syncingData,
-t,
-uniqueCustomers,
-userRole,
-userWishlistProducts,
-wishlist,
-wishlistActionError,
-wishlistAddingId,
-wishlistSearch
-  } = ctx;
-  if (customerSubTab !== 'overview') return null;
+  activeNotificationEngine,
+  currentUser,
+  customerOrders,
+  customerOrdersError,
+  customerOrdersLoading,
+  customerReviews,
+  customerStatusLabel,
+  customerSubTab,
+  formatAccountDate,
+  formatCurrency,
+  isAr,
+  orders,
+  setCurrentPage,
+  setCustomerOrdersRetryKey,
+  setCustomerSubTab,
+  setSelectedOrder,
+  t,
+  wishlist,
+} = ctx;
   return (
                     <motion.div
                       key="overview-tab"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-4 sm:space-y-3.5 text-left"
+                      className="space-y-4 sm:space-y-3.5 text-start"
                     >
                       {/* Welcome Banner Card */}
                       <div className="relative overflow-hidden bg-gradient-to-br from-zinc-950 via-zinc-900 to-black border border-[#D4AF37]/20 rounded-xs p-1.5 xs:p-2 sm:p-6 md:py-3 md:px-4 shadow-2xl md:-mt-5 lg:-mt-5">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37] opacity-5 blur-2xl rounded-full pointer-events-none"></div>
-                        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 relative z-10 text-center sm:text-left">
+                        <div className="absolute top-0 end-0 w-32 h-32 bg-[#D4AF37] opacity-5 blur-2xl rounded-full pointer-events-none"></div>
+                        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 relative z-10 text-center sm:text-start">
                           
                           {/* Avatar Display */}
                           <div className="hidden md:flex w-10 h-10 sm:w-16 sm:h-16 rounded-full border-2 border-[#D4AF37] overflow-hidden bg-zinc-950 items-center justify-center text-base sm:text-xl font-bold text-[#D4AF37] shadow-[0_0_15px_rgba(212,175,55,0.15)] shrink-0 relative group">
@@ -306,7 +201,7 @@ wishlistSearch
                               <button
                                 key={i}
                                 onClick={act.action}
-                                className="w-full text-left p-2.5 bg-black hover:bg-[#D4AF37]/5 border border-white/5 hover:border-[#D4AF37]/25 rounded-xs duration-200 flex justify-between items-center group cursor-pointer"
+                                className="w-full text-start p-2.5 bg-black hover:bg-[#D4AF37]/5 border border-white/5 hover:border-[#D4AF37]/25 rounded-xs duration-200 flex justify-between items-center group cursor-pointer"
                                 dir={isAr ? 'rtl' : 'ltr'}
                               >
                                 <div>

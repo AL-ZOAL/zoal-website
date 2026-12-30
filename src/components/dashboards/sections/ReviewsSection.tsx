@@ -1,145 +1,31 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import {
-  User, Shield, Landmark, Bookmark, BarChart3, Package, Truck, Compass,
-  MapPin, CheckCircle, Users, RefreshCw, Star, ArrowUpRight, TrendingUp, Sparkles, Bell,
-  Clock, CreditCard, X, Gift, ClipboardList, Check, Mail, PackageCheck, LogOut,
-  Lock, Menu, ChevronRight, ArrowLeft, Search, Filter, Trash2, Edit3, Download, FileText, Printer, CheckCircle2, AlertCircle, Loader2,
-  Database, Copy, Server, Camera, Settings, Heart, Pencil, ShoppingBag, MessageCircle
-} from 'lucide-react';
 import { useDashboard } from '../DashboardContext'
+import { Star } from 'lucide-react';
 import { dispatchNotification } from '../../../lib/notificationDispatcher';
-import { formatCurrency } from '../../../utils';
-import { customerStatusLabel, formatAccountDate, formatPhone } from '../../../lib/accountFormat';
 
 export default function ReviewsSection() {
   const ctx = useDashboard();
   const {
-SupabaseStoragePanel,
-activeDashboardTab,
-activeNotificationEngine,
-allProducts,
-authoritativeCustomerOrders,
-brandName,
-copiedSchema,
-currentPage,
-currentUser,
-customerOrders,
-customerOrdersError,
-customerOrdersLoading,
-customerOrdersRetryKey,
-customerReviews,
-customerStatusLabel,
-customerSubTab,
-deliveryZones,
-editingReviewId,
-fallbackNotificationEngine,
-fetchSupabaseStatus,
-fetchingStatus,
-formatAccountDate,
-formatCurrency,
-formatMemberSince,
-formatPhone,
-groupMetrics,
-handleCopySchema,
-handleSyncData,
-i18n,
-initialSubTab,
-inventoryStatusList,
-isAr,
-memberSinceFormatter,
-notificationEngine,
-onAddToCart,
-onLogout,
-onOpenNotifications,
-onSelectProduct,
-onToggleWishlist,
-onUpdateCurrentUser,
-onUpdateDeliveryZones,
-onUpdateOrderStatus,
-orderSearch,
-orderStatusFilter,
-orders,
-prefersReducedMotion,
-returnsConfig,
-selectedBranchFilter,
-selectedDetailedOrder,
-selectedInvoice,
-selectedOrder,
-selectedStaffOrder,
-setActiveDashboardTab,
-setAuthModalOpen,
-setAuthoritativeCustomerOrders,
-setCurrentPage,
-setCustomerOrdersError,
-setCustomerOrdersLoading,
-setCustomerOrdersRetryKey,
-setCustomerReviews,
-setCustomerSubTab,
-setEditingReviewId,
-setLocalReturnsConfig,
-setLocalShippingConfig,
-setOrderSearch,
-setOrderStatusFilter,
-setOrders,
-setSelectedBranchFilter,
-setSelectedDetailedOrder,
-setSelectedInvoice,
-setSelectedOrder,
-setSelectedStaffOrder,
-setSidebarOpen,
-setStaffCustomerSearch,
-setStaffDutyStatus,
-setStaffInventoryFilter,
-setStaffLogs,
-setStaffNotificationFilter,
-setStaffNotificationSearch,
-setStaffOrderSearch,
-setStaffOrderStatusFilter,
-setStaffProductCategoryFilter,
-setStaffProductSearch,
-setStaffSidebarOpen,
-setStaffSubTab,
-setWishlistActionError,
-setWishlistAddingId,
-setWishlistSearch,
-settings,
-shippingConfig,
-sidebarGroups,
-sidebarOpen,
-staffCustomerSearch,
-staffDutyStatus,
-staffInventoryFilter,
-staffLogs,
-staffNotificationFilter,
-staffNotificationSearch,
-staffOrderSearch,
-staffOrderStatusFilter,
-staffProductCategoryFilter,
-staffProductSearch,
-staffSidebarOpen,
-staffSubTab,
-supabaseStatus,
-syncError,
-syncResult,
-syncingData,
-t,
-uniqueCustomers,
-userRole,
-userWishlistProducts,
-wishlist,
-wishlistActionError,
-wishlistAddingId,
-wishlistSearch
-  } = ctx;
-  if (customerSubTab !== 'reviews') return null;
+  allProducts,
+  customerOrders,
+  customerReviews,
+  customerSubTab,
+  editingReviewId,
+  isAr,
+  orders,
+  setCustomerReviews,
+  setCustomerSubTab,
+  setEditingReviewId,
+  t,
+} = ctx;
   return (
                     <motion.div
                       key="reviews-tab"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="space-y-6 text-left animate-fade-in"
+                      className="space-y-6 text-start animate-fade-in"
                     >
                       {/* Page Header */}
                       <div className="space-y-1">
@@ -440,7 +326,7 @@ wishlistSearch
                         ) : (
                           <div className="space-y-4">
                             {customerReviews.map((rev) => (
-                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-left ltr:text-left rtl:text-right">
+                              <div key={rev.id} className="p-4 bg-black border border-white/10 rounded-xs space-y-3 relative text-start ltr:text-start rtl:text-end">
                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                   <div className="flex items-center gap-3">
                                     <img 
