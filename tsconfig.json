@@ -26,6 +26,7 @@
   "exclude": [
     "src/app/api",
     "api",
-    "server.ts"
+    "server.ts",
+    "scripts"
   ]
 }
